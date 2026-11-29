@@ -1,11 +1,8 @@
 # 🚀 MissAV & Jable 综合增强助手
 
 ![Version](https://img.shields.io/badge/version-1.7.1-blue.svg)
-
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
-
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
-
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
 三站点（**MissAV / Jable / 123AV**）适配，移动端 / 桌面端双识别：自动判断运行环境并切换到对应的策略。
