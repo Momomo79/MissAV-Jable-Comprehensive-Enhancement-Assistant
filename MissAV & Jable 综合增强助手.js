@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable 综合增强助手
 // @namespace    http://tampermonkey.net/
-// @version      1.7.2
+// @version      1.7.3
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -6639,10 +6639,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             store.set('quickBar', on);
             if (!on) {
                 teardownQuickControls();
+                if (av123Bridge.outer) av123BridgeRemoveBar();
                 log('🎬 已关闭快捷条');
                 return;
             }
             log('🎬 已开启快捷条');
+            if (av123Bridge.outer) av123BridgeSync();
             if (state.video && state.container) bindPlayer(state.video, state.container, true);
         }, true);
         moduleCard.append(infoHubRow, quickBarRow);
@@ -8237,8 +8239,24 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }, true);
         av123BridgePaint(null);
     }
+    function av123BridgeRemoveBar() {
+        if (av123Bridge.bar) av123Bridge.bar.remove();
+        if (av123Bridge.loopMenu) av123Bridge.loopMenu.remove();
+        av123Bridge.bar = null;
+        av123Bridge.playBtn = null;
+        av123Bridge.loopBtn = null;
+        av123Bridge.loopMenu = null;
+        if (av123Bridge.dock) {
+            av123Bridge.dock.remove();
+            av123Bridge.dock = null;
+        }
+    }
     function av123BridgeEnsureDock() {
         if (!av123Bridge.outer) return null;
+        if (!settings.quickBar) {
+            av123BridgeRemoveBar();
+            return null;
+        }
         const box = document.querySelector('.player');
         if (!box || !box.parentElement) return null;
         let dock = av123Bridge.dock;
