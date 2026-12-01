@@ -1,4 +1,4 @@
-# 🚀 MissAV & Jable 综合增强助手
+# 🚀 MissAV & Jable & 123AV 综合增强助手
 
 ![Version](https://img.shields.io/badge/version-1.7.3-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
