@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      1.7.4
+// @version      1.8.0
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -3337,6 +3337,36 @@
         .av-actress-grid[data-view="wall"] .av-actress-avatar { width: 48px; height: 48px; font-size: 18px; }
         .av-actress-grid[data-view="grid"] .av-actress-name, .av-actress-grid[data-view="wall"] .av-actress-name { font-size: 12px; text-align: center; }
         .av-actress-grid[data-view="wall"] .av-actress-meta, .av-actress-grid[data-view="wall"] .av-actress-tagline, .av-actress-grid[data-view="wall"] .av-actress-del { display: none; }
+        .av-actress-actions > button { white-space: nowrap; word-break: keep-all; }
+        .av-actress-follow-toggle { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(244,114,182,.45); background: rgba(244,114,182,.1); color: #f472b6; font: 600 11px/1.3 inherit; cursor: pointer; white-space: nowrap; word-break: keep-all; flex: 0 0 auto; }
+        .av-actress-follow-toggle:hover { background: rgba(244,114,182,.22); }
+        .av-actress-follow-toggle.is-on { background: #f472b6; border-color: #f472b6; color: #fff; }
+        .av-actress-follow-new { display: inline-block; flex: 0 0 auto; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(239,68,68,.18); color: #fca5a5; font-size: 10px; white-space: nowrap; }
+        .av-actress-grid[data-view="grid"] .av-actress-actions,
+        .av-actress-grid[data-view="wall"] .av-actress-actions { width: 100%; margin: auto 0 0; padding: 0 1px; justify-content: center; flex-wrap: nowrap; gap: 4px; }
+        .av-actress-grid[data-view="grid"] .av-actress-actions > button,
+        .av-actress-grid[data-view="wall"] .av-actress-actions > button { flex: 1 1 0; min-width: 0; max-width: 64px; height: 24px; min-height: 24px; padding: 0 6px; font-size: 11px; line-height: 22px; overflow: hidden; }
+        .av-actress-grid[data-view="wall"] .av-actress-actions > button { max-width: 50px; padding: 0 4px; font-size: 10.5px; }
+        .av-actress-grid[data-view="grid"] .av-actress-tagline,
+        .av-actress-grid[data-view="wall"] .av-actress-tagline { display: none; }
+        .av-actress-grid[data-view="grid"] .av-actress-row,
+        .av-actress-grid[data-view="wall"] .av-actress-row { gap: 5px; padding: 10px 8px 10px; border-radius: 12px; transition: border-color .15s, background .15s, transform .15s; }
+        .av-actress-grid[data-view="grid"] .av-actress-row:hover,
+        .av-actress-grid[data-view="wall"] .av-actress-row:hover { border-color: rgba(143,178,255,.4); background: rgba(143,178,255,.07); }
+        .av-actress-grid[data-view="grid"] .av-actress-avatar,
+        .av-actress-grid[data-view="wall"] .av-actress-avatar { border-radius: 50%; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+        .av-actress-grid[data-view="grid"] .av-actress-meta,
+        .av-actress-grid[data-view="wall"] .av-actress-meta { font-size: 10.5px; line-height: 1.5; opacity: .78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .av-actress-grid[data-view="wall"] .av-actress-meta { display: none; }
+        .av-actress-grid[data-view="grid"] .av-actress-star-row,
+        .av-actress-grid[data-view="wall"] .av-star { transform-origin: center; }
+        .av-actress-row .av-actress-follow-new { margin-left: 4px; vertical-align: middle; white-space: nowrap; flex: 0 0 auto; }
+        .av-actress-grid[data-view="wall"] .av-actress-follow-new { margin-left: 3px; padding: 0 5px; font-size: 9.5px; }
+        .av-actress-grid[data-view="grid"] .av-actress-name, .av-actress-grid[data-view="wall"] .av-actress-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .av-actress-grid[data-view="grid"] .av-actress-stars, .av-actress-grid[data-view="wall"] .av-actress-stars { margin-top: 0; }
+        .av-actress-grid[data-view="grid"] .av-actress-info, .av-actress-grid[data-view="wall"] .av-actress-info { gap: 2px; }
+        .av-actress-row { transition: background .15s, border-color .15s; }
+        .av-actress-row:hover .av-actress-name { color: #cfe0ff; }
         .av-actress-sheet { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 6, 23, .74); backdrop-filter: blur(3px); }
         .av-actress-sheet-card { box-sizing: border-box; width: min(560px, 100%); max-height: min(86vh, 760px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; border-radius: 14px; border: 1px solid rgba(148, 163, 184, .24); background: rgba(15, 23, 42, .97); color: #e2e8f0; font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); }
         .av-sheet-head { display: flex; gap: 12px; align-items: flex-start; }
@@ -5815,11 +5845,845 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         setCollapsed(mobilePanel, false);
         return { loginPanel, filterPanel, mobilePanel };
     }
+    const FOLLOW_KINDS = ['actress', 'actor', 'director', 'genre', 'maker', 'label', 'series', 'tag'];
+    const FOLLOW_KIND_LABEL = {
+        actress: '女演员', actor: '男演员', director: '导演', genre: '题材',
+        maker: '发行商', label: '厂牌', series: '系列', tag: '标签'
+    };
+    const FOLLOW_SEGMENT_KIND = {
+        actresses: 'actress', actress: 'actress', models: 'actress',
+        actors: 'actor', actor: 'actor', 'male-actors': 'actor', 'male-actor': 'actor',
+        directors: 'director', director: 'director',
+        genres: 'genre', genre: 'genre', categories: 'genre', category: 'genre',
+        makers: 'maker', maker: 'maker', studios: 'maker', studio: 'maker',
+        labels: 'label', label: 'label',
+        series: 'series',
+        stars: 'actress', star: 'actress', idols: 'actress', idol: 'actress', performers: 'actress', performer: 'actress', pornstars: 'actress',
+        tags: 'tag', tag: 'tag'
+    };
+    const FOLLOW_PERSON = new Set(['actress', 'actor', 'director']);
+    const FOLLOW_STUDIO = new Set(['maker', 'label', 'series']);
+    const FOLLOW_STORE_PREFIX = 'followWatch_v1';
+    const FOLLOW_CHECK_INTERVAL = 21600000;
+    const FOLLOW_LOCK_KEY = 'followCheckLock';
+    const FOLLOW_LOCK_TTL = 60000;
+    const FOLLOW_MAX_SEEN = 400;
+    const FOLLOW_MAX_ENTRIES = 200;
+    const FOLLOW_CODE_RE = /([A-Za-z]{2,6})-(\d{2,5})/g;
+    const FOLLOW_FC2_RE = /FC2[-_\s]?PPV[-_\s]?(\d{6,8})/gi;
+    const FOLLOW_CSS_ID = 'av-follow-style';
+    let followMemo = null;
+    let followGridRef = null;
+    let followChecking = false;
+    let followPicked = new Set();
+    let followSelectMode = false;
+
+    function followStoreKey() {
+        return FOLLOW_STORE_PREFIX + '@' + (typeof SITE_TAG === 'string' ? SITE_TAG : 'site');
+    }
+    function followList() {
+        if (followMemo) return followMemo;
+        let parsed = [];
+        try {
+            const raw = store.get(followStoreKey());
+            const data = raw ? JSON.parse(raw) : null;
+            if (Array.isArray(data)) parsed = data;
+        } catch (error) {
+            debugLog(error, 'follow-read');
+            parsed = [];
+        }
+        followMemo = parsed.filter(item => item && item.id && FOLLOW_KINDS.indexOf(item.kind) >= 0).map(item => ({
+            id: String(item.id),
+            kind: item.kind,
+            name: String(item.name || ''),
+            path: String(item.path || ''),
+            cover: String(item.cover || ''),
+            fresh: Array.isArray(item.fresh) ? item.fresh.filter(Boolean).slice(0, 200) : [],
+            seen: Array.isArray(item.seen) ? item.seen.filter(Boolean).slice(-FOLLOW_MAX_SEEN) : [],
+            checkedAt: Number(item.checkedAt) || 0,
+            baseline: Boolean(item.baseline)
+        }));
+        return followMemo;
+    }
+    function followSave() {
+        const list = followList().slice(0, FOLLOW_MAX_ENTRIES);
+        followMemo = list;
+        try {
+            store.set(followStoreKey(), JSON.stringify(list));
+        } catch (error) {
+            debugLog(error, 'follow-write');
+        }
+    }
+    function followGroup(kind) {
+        if (FOLLOW_PERSON.has(kind)) return 'person';
+        if (FOLLOW_STUDIO.has(kind)) return 'studio';
+        return 'tag';
+    }
+    function followMonogram(name) {
+        const text = String(name || '').trim();
+        const ascii = text.replace(/[^a-zA-Z0-9]/g, '');
+        if (ascii.length >= 2) return ascii.slice(0, 2).toUpperCase();
+        if (text) return text.slice(0, 1);
+        return '?';
+    }
+    function followSlug(raw) {
+        let text = String(raw || '').trim();
+        try {
+            text = decodeURIComponent(text);
+        } catch (error) {
+            debugLog(error, 'follow-slug');
+        }
+        return text.normalize('NFC').trim();
+    }
+    function classifyFollowTarget(raw) {
+        let target = null;
+        try {
+            target = new URL(String(raw || ''), location.origin);
+        } catch (error) {
+            return null;
+        }
+        if (target.origin !== location.origin) return null;
+        const parts = target.pathname.split('/').filter(Boolean);
+        if (parts.length < 2) return null;
+        const kind = FOLLOW_SEGMENT_KIND[(parts[parts.length - 2] || '').toLowerCase()];
+        if (!kind) return null;
+        const slug = followSlug(parts[parts.length - 1]);
+        if (!slug || /^\d+$/.test(slug)) return null;
+        const path = target.pathname.replace(/\/+$/, '');
+        return { id: kind + ':' + slug.toLowerCase(), kind, name: slug, path };
+    }
+    function followCoverNear(link) {
+        try {
+            const scope = link.closest('.video-img-box, .thumbnail, article, li, .card, .video-item, .list-item') || link.parentElement;
+            const img = scope && scope.querySelector ? scope.querySelector('img[src], img[data-src]') : null;
+            const src = img ? String(img.getAttribute('src') || img.getAttribute('data-src') || '') : '';
+            return /^https?:/i.test(src) ? src : '';
+        } catch (error) {
+            return '';
+        }
+    }
+    function collectFollowCandidates(root) {
+        const scope = root || document;
+        const out = [];
+        const seen = new Set();
+        for (const link of scope.querySelectorAll('a[href]')) {
+            if (link.closest('.custom-ui-layer, .custom-control-panel, .custom-quick-controls, .avx-pane, .av-filter-bar')) continue;
+            const hit = classifyFollowTarget(link.getAttribute('href'));
+            if (!hit || seen.has(hit.id)) continue;
+            const label = String(link.textContent || '').trim();
+            seen.add(hit.id);
+            out.push(Object.assign({}, hit, { name: label || hit.name, cover: followCoverNear(link) }));
+            if (out.length >= 40) break;
+        }
+        return out;
+    }
+    function followFind(id) {
+        return followList().find(item => item.id === id) || null;
+    }
+    function followToggle(candidate) {
+        const list = followList();
+        const index = list.findIndex(item => item.id === candidate.id);
+        if (index >= 0) {
+            list.splice(index, 1);
+            followSave();
+            return false;
+        }
+        list.unshift({
+            id: candidate.id,
+            kind: candidate.kind,
+            name: candidate.name,
+            path: candidate.path,
+            cover: candidate.cover || '',
+            fresh: [],
+            seen: [],
+            checkedAt: 0,
+            baseline: false
+        });
+        followSave();
+        return true;
+    }
+    function followRemove(ids) {
+        const drop = new Set(ids);
+        if (!drop.size) return 0;
+        const list = followList();
+        const next = list.filter(item => !drop.has(item.id));
+        const removed = list.length - next.length;
+        followMemo = next;
+        followSave();
+        return removed;
+    }
+    function followAddManual(text) {
+        const hit = classifyFollowTarget(text);
+        if (!hit) return { ok: false, message: '无法识别，请粘贴演员/导演/题材/厂商/系列页面链接' };
+        const list = followList();
+        if (list.some(item => item.id === hit.id)) return { ok: false, message: '已经在关注列表里了' };
+        followToggle({ id: hit.id, kind: hit.kind, name: hit.name, path: hit.path, cover: '' });
+        return { ok: true, message: '已关注：' + hit.name + '（' + FOLLOW_KIND_LABEL[hit.kind] + '）' };
+    }
+    function followUnreadTotal() {
+        return followList().reduce((sum, item) => sum + item.fresh.length, 0);
+    }
+    function followCodesOf(html) {
+        const text = String(html || '');
+        const out = new Set();
+        FOLLOW_CODE_RE.lastIndex = 0;
+        let match = FOLLOW_CODE_RE.exec(text);
+        while (match) {
+            const raw = match[0];
+            const upper = raw.toUpperCase();
+            const before = match.index > 0 ? text.charAt(match.index - 1) : '';
+            const after = text.charAt(match.index + raw.length);
+            const headOk = before === '' || /[\s"'<>(/\]]/.test(before);
+            const tailOk = after === '' || /[\s"'<>)\],:;?/]/.test(after);
+            if (headOk && tailOk && (raw === upper || (before === '/' && /[\/"'?#]/.test(after)))) out.add(upper);
+            match = FOLLOW_CODE_RE.exec(text);
+            if (out.size >= 400) break;
+        }
+        FOLLOW_FC2_RE.lastIndex = 0;
+        let fc2 = FOLLOW_FC2_RE.exec(text);
+        while (fc2) {
+            out.add('FC2-' + fc2[1]);
+            fc2 = FOLLOW_FC2_RE.exec(text);
+        }
+        return [...out];
+    }
+    function followEntryUrl(entry) {
+        return /^https?:/i.test(entry.path) ? entry.path : location.origin + (entry.path.startsWith('/') ? entry.path : '/' + entry.path);
+    }
+    async function followCheckOne(entry, force) {
+        const html = await fetchHtml(followEntryUrl(entry), { timeout: 6000, skipProxy: true });
+        if (!html) return 0;
+        const codes = followCodesOf(html);
+        if (!codes.length) return 0;
+        const known = new Set(entry.seen);
+        const fresh = [];
+        for (const code of codes) {
+            if (known.has(code)) continue;
+            fresh.push(code);
+            known.add(code);
+        }
+        if (!entry.baseline) {
+            entry.baseline = true;
+            entry.seen = [...known].slice(-FOLLOW_MAX_SEEN);
+            entry.fresh = [];
+            entry.checkedAt = Date.now();
+            return 0;
+        }
+        entry.seen = [...known].slice(-FOLLOW_MAX_SEEN);
+        entry.checkedAt = Date.now();
+        if (!fresh.length) {
+            entry.fresh = [];
+            return 0;
+        }
+        const merged = [...entry.fresh];
+        for (const code of fresh) if (merged.indexOf(code) < 0) merged.push(code);
+        entry.fresh = merged.slice(-100);
+        return fresh.length;
+    }
+    async function runFollowCheck(force) {
+        if (followChecking) return { checked: 0, discovered: 0 };
+        const list = followList();
+        const now = Date.now();
+        const due = list.filter(item => force || !item.checkedAt || now - item.checkedAt >= FOLLOW_CHECK_INTERVAL);
+        if (!due.length) return { checked: 0, discovered: 0, skipped: true };
+        let lockFree = true;
+        try {
+            const raw = store.get(FOLLOW_LOCK_KEY);
+            const until = Number(raw) || 0;
+            if (!force && until > now) lockFree = false;
+            if (lockFree) store.set(FOLLOW_LOCK_KEY, String(now + FOLLOW_LOCK_TTL));
+        } catch (error) {
+            debugLog(error, 'follow-lock');
+        }
+        if (!lockFree) return { checked: 0, discovered: 0, skipped: true };
+        followChecking = true;
+        refreshFollowBadges();
+        let checked = 0;
+        let discovered = 0;
+        try {
+            for (const entry of due) {
+                try {
+                    const found = await followCheckOne(entry, force);
+                    checked += 1;
+                    discovered += found;
+                } catch (error) {
+                    debugLog(error, 'follow-check-one');
+                }
+            }
+        } finally {
+            followChecking = false;
+            followSave();
+            refreshFollowBadges();
+            renderFollowList();
+        }
+        return { checked, discovered };
+    }
+    function markFollowRead(code) {
+        const normalized = String(code || '').trim().toUpperCase();
+        if (!normalized) return false;
+        let changed = false;
+        for (const entry of followList()) {
+            const index = entry.fresh.indexOf(normalized);
+            if (index < 0) continue;
+            entry.fresh.splice(index, 1);
+            changed = true;
+        }
+        if (!changed) return false;
+        followSave();
+        refreshFollowBadges();
+        renderFollowList();
+        return true;
+    }
+    function followBadgeHost() {
+        const root = state.panel && state.panel.isConnected ? state.panel : document;
+        return root.querySelector('.avx-tab[data-tab="follow"]') || null;
+    }
+    function refreshFollowBadges() {
+        const total = followUnreadTotal();
+        const tab = followBadgeHost();
+        if (tab) {
+            let dot = tab.querySelector('.avx-follow-dot');
+            if (total > 0) {
+                if (!dot) {
+                    dot = document.createElement('i');
+                    dot.className = 'avx-follow-dot';
+                    tab.appendChild(dot);
+                }
+                dot.textContent = total > 99 ? '99+' : String(total);
+            } else if (dot) {
+                dot.remove();
+            }
+        }
+        const capsule = (state.panel && state.panel.isConnected ? state.panel : document).querySelector('.avx-capsule');
+        if (capsule) {
+            let badge = capsule.querySelector('.avx-follow-dot');
+            if (total > 0) {
+                if (!badge) {
+                    badge = document.createElement('i');
+                    badge.className = 'avx-follow-dot avx-follow-dot--capsule';
+                    capsule.appendChild(badge);
+                }
+                badge.textContent = total > 99 ? '99+' : String(total);
+            } else if (badge) {
+                badge.remove();
+            }
+        }
+        return total;
+    }
+    function ensureFollowStyle() {
+        if (document.getElementById(FOLLOW_CSS_ID)) return;
+        const css = `
+.avx-follow-dot { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: #ef4444; color: #fff; font-size: 9.5px; font-style: normal; font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.avx-tab { position: relative; }
+.avx-follow-dot--capsule { top: -4px; right: -4px; min-width: 16px; height: 16px; line-height: 16px; }
+.avx-follow-tools { display: flex; gap: 6px; align-items: center; }
+.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 11.5px; }
+.avx-follow-input::placeholder { color: var(--muted); }
+.avx-follow-hint { font-size: 10.5px; color: var(--muted); margin: 6px 0 0; min-height: 14px; }
+.avx-follow-hint.is-error { color: #f87171; }
+.avx-follow-hint.is-ok { color: #4ade80; }
+.avx-follow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.avx-follow-card { position: relative; display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 10px; border: 1px solid rgba(148,163,184,.16); background: rgba(255,255,255,.03); min-width: 0; }
+.avx-follow-card.is-person { border-color: rgba(96,165,250,.24); }
+.avx-follow-card.is-studio { border-color: rgba(251,191,36,.24); }
+.avx-follow-card.has-fresh { box-shadow: inset 0 0 0 1px rgba(239,68,68,.35); }
+.avx-follow-avatar { flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(148,163,184,.28); background: rgba(255,255,255,.05); color: rgba(226,232,240,.9); font-size: 11.5px; font-weight: 600; }
+.avx-follow-avatar.is-person { border-radius: 50%; }
+.avx-follow-avatar.is-studio, .avx-follow-avatar.is-tag { border-radius: 8px; }
+.avx-follow-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avx-follow-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.avx-follow-name { font-size: 11.5px; font-weight: 600; color: var(--text); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avx-follow-meta { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.avx-follow-kind { font-size: 9.5px; padding: 1px 5px; border-radius: 5px; border: 1px solid rgba(148,163,184,.28); color: var(--muted); }
+.avx-follow-kind.is-person { color: #93c5fd; border-color: rgba(96,165,250,.4); }
+.avx-follow-kind.is-studio { color: #fbbf24; border-color: rgba(251,191,36,.4); }
+.avx-follow-kind.is-tag { color: #4ade80; border-color: rgba(74,222,128,.4); }
+.avx-follow-new { font-size: 9.5px; padding: 1px 5px; border-radius: 5px; background: rgba(239,68,68,.18); color: #fca5a5; }
+.avx-follow-x { position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; line-height: 1; padding: 0; opacity: 0; transition: opacity .15s; }
+.avx-follow-card:hover .avx-follow-x { opacity: 1; }
+.avx-follow-x:hover { background: rgba(239,68,68,.2); color: #fca5a5; }
+.avx-follow-pick { position: absolute; top: 4px; left: 4px; width: 15px; height: 15px; accent-color: #3b82f6; }
+.avx-follow-fav { width: 17px; height: 17px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 11px; line-height: 17px; cursor: pointer; }
+.avx-follow-fav:hover { background: rgba(244,114,182,.18); color: #f472b6; }
+.avx-follow-fav.is-on { color: #f472b6; }
+.avx-follow-empty { padding: 18px 8px; text-align: center; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+.av-follow-page-btn { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 12.5px; font-weight: 600; line-height: 1.25; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
+.av-follow-page-btn:hover { background: rgba(244,114,182,.26); }
+.av-follow-page-btn.is-on { background: #f472b6; border-color: #f472b6; color: #fff; }
+.av-follow-page-btn svg { width: 13px; height: 13px; }
+`;
+        try {
+            GM_addStyle(css);
+        } catch (error) {
+            debugLog(error, 'follow-style');
+        }
+    }
+    const followAvatarTried = new Set();
+    function followApplyCover(node, entry) {
+        if (!node || !entry.cover || node.querySelector('img')) return;
+        const img = document.createElement('img');
+        img.src = entry.cover;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', () => img.remove());
+        node.replaceChildren(img);
+    }
+    function followPaintAvatar(node, entry) {
+        const profile = actressProfileOf(entry.name);
+        const url = actressAvatarSource(profile);
+        if (url) {
+            actressPaintAvatar(node, entry.name)
+                .then(applied => { if (!applied) followApplyCover(node, entry); })
+                .catch(error => {
+                    debugLog(error, 'follow-avatar');
+                    followApplyCover(node, entry);
+                });
+            return;
+        }
+        if (entry.cover) {
+            followApplyCover(node, entry);
+            return;
+        }
+        if (followAvatarTried.has(entry.name)) return;
+        followAvatarTried.add(entry.name);
+        queueFollowAvatarCascade(entry.name).then(() => {
+            if (!node.isConnected) return null;
+            return actressPaintAvatar(node, entry.name);
+        }).then(applied => {
+            if (!applied) followApplyCover(node, entry);
+        }).catch(error => {
+            debugLog(error, 'follow-avatar-cascade');
+            followApplyCover(node, entry);
+        });
+    }
+    function followAvatarNode(entry) {
+        const group = followGroup(entry.kind);
+        const node = document.createElement('span');
+        node.className = 'avx-follow-avatar is-' + group;
+        if (group === 'tag') {
+            node.textContent = '#';
+        } else if (group === 'person') {
+            node.textContent = followMonogram(entry.name);
+            followPaintAvatar(node, entry);
+        } else {
+            node.textContent = followMonogram(entry.name);
+        }
+        return node;
+    }
+    function renderFollowList() {
+        const host = followGridRef || document.querySelector('.avx-follow-grid');
+        if (!host) return;
+        const hint = document.querySelector('.avx-follow-hint');
+        followPicked = new Set([...followPicked].filter(id => followFind(id)));
+        const list = followList();
+        host.replaceChildren();
+        if (!list.length) {
+            const empty = document.createElement('div');
+            empty.className = 'avx-follow-empty';
+            empty.textContent = '还没有关注任何对象。在影片页点击「关注本页」，或在上方粘贴演员/导演/题材/厂商/系列页面链接。';
+            host.appendChild(empty);
+            if (hint) hint.textContent = '';
+            return;
+        }
+        for (const entry of list) {
+            const group = followGroup(entry.kind);
+            const card = document.createElement('div');
+            card.className = 'avx-follow-card is-' + group + (entry.fresh.length ? ' has-fresh' : '');
+            card.dataset.followId = entry.id;
+            if (followSelectMode) {
+                const pick = document.createElement('input');
+                pick.type = 'checkbox';
+                pick.className = 'avx-follow-pick';
+                pick.checked = followPicked.has(entry.id);
+                pick.setAttribute('aria-label', '选择 ' + entry.name);
+                pick.addEventListener('change', () => {
+                    if (pick.checked) followPicked.add(entry.id);
+                    else followPicked.delete(entry.id);
+                });
+                card.appendChild(pick);
+            }
+            card.appendChild(followAvatarNode(entry));
+            const body = document.createElement('div');
+            body.className = 'avx-follow-body';
+            const name = document.createElement('a');
+            name.className = 'avx-follow-name';
+            name.href = followEntryUrl(entry);
+            name.target = '_blank';
+            name.rel = 'noopener noreferrer';
+            name.textContent = entry.name;
+            name.title = entry.name;
+            const meta = document.createElement('div');
+            meta.className = 'avx-follow-meta';
+            const kind = document.createElement('span');
+            kind.className = 'avx-follow-kind is-' + group;
+            kind.textContent = FOLLOW_KIND_LABEL[entry.kind] || entry.kind;
+            meta.appendChild(kind);
+            if (entry.fresh.length) {
+                const fresh = document.createElement('span');
+                fresh.className = 'avx-follow-new';
+                fresh.textContent = entry.fresh.length + ' 部新片';
+                fresh.title = entry.fresh.slice(0, 12).join(' / ');
+                meta.appendChild(fresh);
+            }
+            const favBtn = followCardFavButton(entry);
+            if (favBtn) meta.appendChild(favBtn);
+            body.append(name, meta);
+            card.appendChild(body);
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'avx-follow-x';
+            close.textContent = '×';
+            close.title = '取消关注';
+            close.setAttribute('aria-label', '取消关注 ' + entry.name);
+            close.addEventListener('click', () => {
+                followRemove([entry.id]);
+                renderFollowList();
+                refreshFollowBadges();
+            });
+            card.appendChild(close);
+            host.appendChild(card);
+        }
+        if (hint) {
+            const pending = list.filter(item => !item.checkedAt).length;
+            hint.textContent = pending ? `${list.length} 个关注，${pending} 个待首次检查` : `${list.length} 个关注`;
+        }
+    }
+    function followPageNameEl() {
+        const selectors = ['.ahero__name', '.actress-name', 'h4.text-nord6', '.content-header .title-box h2', '.title-with-avatar h2', '.actress__name', '.ahero h1', 'h1'];
+        for (const selector of selectors) {
+            const node = document.querySelector(selector);
+            if (node && node.isConnected) return node;
+        }
+        return null;
+    }
+    function followPageAvatar() {
+        const img = document.querySelector('.ahero__avatar img, .ahero img, .actress__avatar img, img[src*="/actress/"], .content-header img');
+        const src = img ? String(img.getAttribute('src') || '') : '';
+        return /^https?:/i.test(src) ? src : '';
+    }
+    function followPageEntry() {
+        const snapshot = actressSiteSnapshot();
+        const nameEl = followPageNameEl();
+        let hit = classifyFollowTarget(location.pathname);
+        if (!hit || !FOLLOW_PERSON.has(hit.kind)) {
+            const looksActress = Boolean(nameEl) && /(關注者|关注者|追蹤者|追踪者|影片|作品|出道|生日|身高)/.test(String(document.body ? document.body.textContent : '').slice(0, 4000));
+            if (!looksActress) return null;
+            const slug = String(location.pathname || '').split('/').filter(Boolean).pop() || '';
+            if (!slug) return null;
+            hit = { id: 'actress:' + slug.toLowerCase(), kind: 'actress', name: slug, path: location.pathname.replace(/\/+$/, '') };
+        }
+        const raw = (snapshot && snapshot.name) || (nameEl ? nameEl.textContent : '') || hit.name;
+        const name = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!name) return null;
+        return {
+            id: hit.id,
+            kind: hit.kind,
+            name,
+            path: hit.path,
+            cover: (snapshot && snapshot.avatar) || followPageAvatar(),
+            nameEl
+        };
+    }
+    function followPageActionAnchor(entry) {
+        const nameEl = entry && entry.nameEl;
+        const scope = nameEl ? (nameEl.closest('.ahero, .content-header, .title-with-avatar, header, section, article') || nameEl.parentElement) : null;
+        const roots = scope ? [scope, document] : [document];
+        const hitRe = /(收藏|追蹤|追踪|关注|關注|女優消息|女优消息|favorite|follow|お気に入り|メッセージ)/i;
+        const tabRe = /(最高|最多|最新|最熱|最热|最舊|最旧|排行|排序|全部)/;
+        let best = null;
+        let bestScore = 0;
+        for (const root of roots) {
+            for (const node of root.querySelectorAll('button, a')) {
+                if (node.closest('.av-follow-page-btn, .custom-control-panel, .avx-pane, .av-actress-actions')) continue;
+                const text = String(node.textContent || '').replace(/\s+/g, '');
+                if (!text || text.length > 12 || !hitRe.test(text) || tabRe.test(text)) continue;
+                let score = 1;
+                if (node.tagName === 'BUTTON') score += 2;
+                if (/^(已)?(收藏|关注|關注|追蹤|追踪)/.test(text)) score += 3;
+                if (node.closest('nav, [role="tablist"], ul, ol, .tabs, .sort, .filter-bar, [class*="tab"]')) score -= 6;
+                const parent = node.parentElement;
+                if (parent && parent.children.length > 5) score -= 2;
+                if (nameEl) {
+                    const shared = parent && nameEl.parentElement === parent ? 2 : 0;
+                    score += shared;
+                    const box = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
+                    const nameBox = nameEl.getBoundingClientRect ? nameEl.getBoundingClientRect() : null;
+                    if (box && nameBox && box.width && nameBox.width) {
+                        const dy = Math.abs(box.top - nameBox.top);
+                        if (dy < 220) score += 2;
+                        else if (dy > 600) score -= 2;
+                    }
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = node;
+                }
+            }
+            if (best) break;
+        }
+        if (bestScore >= 3) return best;
+        if (!nameEl) return null;
+        const container = nameEl.parentElement;
+        if (container) {
+            const fallback = [...container.querySelectorAll('button, a')].filter(node => {
+                if (node.closest('.av-follow-page-btn, .custom-control-panel, .avx-pane, .av-actress-actions')) return false;
+                const text = String(node.textContent || '').trim();
+                return text && text.length <= 16;
+            });
+            if (fallback.length) return fallback[fallback.length - 1];
+        }
+        return null;
+    }
+    function followEntryFromActress(name, url) {
+        let path = '';
+        try {
+            path = new URL(String(url || ''), location.origin).pathname.replace(/\/+$/, '');
+        } catch (error) {
+            return null;
+        }
+        const hit = classifyFollowTarget(path);
+        if (hit) return Object.assign({}, hit, { name: String(name || hit.name) });
+        const slug = path.split('/').filter(Boolean).pop() || '';
+        if (!slug) return null;
+        return { id: 'actress:' + slug.toLowerCase(), kind: 'actress', name: String(name || slug), path, cover: '' };
+    }
+    function followOfActressName(name) {
+        const folded = foldActressName(name);
+        if (!folded) return null;
+        return followList().find(item => item.kind === 'actress' && foldActressName(item.name) === folded) || null;
+    }
+    function actressFollowNewBadge(name) {
+        const entry = followOfActressName(name);
+        if (!entry || !entry.fresh.length) return null;
+        const badge = document.createElement('span');
+        badge.className = 'av-actress-follow-new';
+        badge.textContent = entry.fresh.length + ' 新';
+        badge.title = entry.fresh.slice(0, 8).join(' / ');
+        return badge;
+    }
+    function actressFavFollowButton(item) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'av-actress-follow-toggle';
+        const sync = () => {
+            const has = Boolean(followOfActressName(item.name));
+            button.textContent = has ? '已追番' : '追番';
+            button.classList.toggle('is-on', has);
+            button.title = has ? `取消追番 ${item.name}` : `追番 ${item.name}，有新片时提醒`;
+            button.setAttribute('aria-pressed', has ? 'true' : 'false');
+        };
+        sync();
+        button.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const candidate = followEntryFromActress(item.name, actressEntryUrl(item));
+            if (!candidate) return;
+            followToggle(candidate);
+            sync();
+            refreshFollowBadges();
+            renderFollowList();
+        });
+        return button;
+    }
+    function followCardFavButton(entry) {
+        if (entry.kind !== 'actress') return null;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'avx-follow-fav';
+        const url = location.origin + entry.path;
+        const sync = () => {
+            const has = actressFavHas(SITE_TAG, entry.name);
+            button.classList.toggle('is-on', has);
+            button.textContent = has ? '♥' : '♡';
+            button.title = has ? '已在女优收藏中，点击移除' : '收藏到女优收藏大屏';
+        };
+        sync();
+        button.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (actressFavHas(SITE_TAG, entry.name)) {
+                actressFavRemove(SITE_TAG, entry.name);
+            } else {
+                const profile = actressProfileOf(entry.name);
+                const slug = entry.path.split('/').filter(Boolean).pop() || '';
+                actressFavAdd(SITE_TAG, { name: entry.name, url, slug, avatar: (profile && profile.avatar) || entry.cover || '' });
+            }
+            sync();
+        });
+        return button;
+    }
+    let followAvatarQueue = [];
+    let followAvatarActive = 0;
+    function pumpFollowAvatarQueue() {
+        while (followAvatarActive < 2 && followAvatarQueue.length) {
+            const job = followAvatarQueue.shift();
+            followAvatarActive += 1;
+            Promise.resolve()
+                .then(() => fetchActressProfileCascade(job.name))
+                .then(job.resolve, job.resolve)
+                .then(() => {
+                    followAvatarActive -= 1;
+                    pumpFollowAvatarQueue();
+                });
+        }
+    }
+    function queueFollowAvatarCascade(name) {
+        return new Promise((resolve, reject) => {
+            followAvatarQueue.push({ name, resolve, reject });
+            pumpFollowAvatarQueue();
+        });
+    }
+    function injectFollowPageButton() {
+        if (!document.body) return;
+        const entry = followPageEntry();
+        if (!entry || !entry.nameEl) return;
+        const existing = document.querySelector('.av-follow-page-btn');
+        const followed = Boolean(followFind(entry.id));
+        if (existing) {
+            if (existing.dataset.followId === entry.id) {
+                existing.classList.toggle('is-on', followed);
+                existing.textContent = followed ? '已追番' : '追番';
+                return;
+            }
+            existing.remove();
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'av-follow-page-btn' + (followed ? ' is-on' : '');
+        btn.dataset.followId = entry.id;
+        btn.textContent = followed ? '已追番' : '追番';
+        btn.title = followed ? '点击取消追番' : '关注这位女优，有新片时提醒';
+        btn.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const on = followToggle({ id: entry.id, kind: entry.kind, name: entry.name, path: entry.path, cover: entry.cover });
+            btn.classList.toggle('is-on', on);
+            btn.textContent = on ? '已追番' : '追番';
+            btn.title = on ? '点击取消追番' : '关注这位女优，有新片时提醒';
+            refreshFollowBadges();
+            renderFollowList();
+            log(on ? `⭐ 已追番：${entry.name}` : `🗑 已取消追番：${entry.name}`);
+        });
+        const actionAnchor = followPageActionAnchor(entry);
+        if (actionAnchor && actionAnchor.parentElement) actionAnchor.insertAdjacentElement('afterend', btn);
+        else entry.nameEl.insertAdjacentElement('afterend', btn);
+    }
+    function buildFollowPane(pane) {
+        ensureFollowStyle();
+        const tools = document.createElement('div');
+        tools.className = 'avx-follow-tools';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'avx-follow-input';
+        input.placeholder = '粘贴演员/导演/题材/厂商/系列页面链接';
+        const addBtn = avxBtn('添加', { small: true });
+        tools.append(input, addBtn);
+        const hint = document.createElement('p');
+        hint.className = 'avx-follow-hint';
+        const actions = document.createElement('div');
+        actions.className = 'avx-follow-tools';
+        const fromPageBtn = avxBtn('关注本页', { small: true, variant: 'primary' });
+        const checkBtn = avxBtn('检查更新', { small: true });
+        const pickBtn = avxBtn('批量', { small: true, variant: 'ghost' });
+        const delBtn = avxBtn('删除选中', { small: true, variant: 'danger' });
+        actions.append(fromPageBtn, checkBtn, pickBtn, delBtn);
+        const grid = document.createElement('div');
+        grid.className = 'avx-follow-grid';
+        followGridRef = grid;
+        pane.append(tools, hint, actions, grid);
+        const say = (text, kind) => {
+            hint.textContent = text;
+            hint.classList.toggle('is-error', kind === 'error');
+            hint.classList.toggle('is-ok', kind === 'ok');
+            if (kind) setTimeout(() => hint.classList.remove('is-error', 'is-ok'), 2600);
+        };
+        addBtn.addEventListener('click', () => {
+            const text = input.value.trim();
+            if (!text) return say('先粘贴一个页面链接', 'error');
+            const res = followAddManual(text);
+            say(res.message, res.ok ? 'ok' : 'error');
+            if (res.ok) {
+                input.value = '';
+                renderFollowList();
+                refreshFollowBadges();
+            }
+        });
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                addBtn.click();
+            }
+        });
+        fromPageBtn.addEventListener('click', () => {
+            const candidates = collectFollowCandidates(document);
+            if (!candidates.length) return say('本页没有识别到可关注的演员/导演/题材/厂商/系列', 'error');
+            const list = followList();
+            let added = 0;
+            for (const candidate of candidates) {
+                if (list.some(item => item.id === candidate.id)) continue;
+                followToggle(candidate);
+                added += 1;
+            }
+            renderFollowList();
+            refreshFollowBadges();
+            say(added ? `已关注本页 ${added} 个对象` : '本页对象都已在关注列表里', added ? 'ok' : 'error');
+        });
+        checkBtn.addEventListener('click', async () => {
+            if (followChecking) return say('正在检查中…');
+            say('正在检查更新…');
+            const res = await runFollowCheck(true);
+            if (res.discovered > 0) say(`检查 ${res.checked} 个关注，发现 ${res.discovered} 部新片`, 'ok');
+            else if (!res.checked) say('没有可检查的关注', 'error');
+            else say(`检查 ${res.checked} 个关注，暂无新片`, 'ok');
+        });
+        pickBtn.addEventListener('click', () => {
+            followSelectMode = !followSelectMode;
+            pickBtn.textContent = followSelectMode ? '取消批量' : '批量';
+            followPicked.clear();
+            renderFollowList();
+        });
+        delBtn.addEventListener('click', () => {
+            if (!followPicked.size) return say('先勾选要删除的关注', 'error');
+            const removed = followRemove([...followPicked]);
+            followPicked.clear();
+            renderFollowList();
+            refreshFollowBadges();
+            say(`已取消关注 ${removed} 个`, 'ok');
+        });
+        renderFollowList();
+        refreshFollowBadges();
+    }
+    let followInited = false;
+    function initFollowWatch() {
+        if (followInited) return;
+        followInited = true;
+        ensureFollowStyle();
+        refreshFollowBadges();
+        injectFollowPageButton();
+        markFollowRead(getPageVideoCode());
+        setTimeout(() => refreshFollowBadges(), 400);
+        if (typeof runtime !== 'undefined' && runtime && typeof runtime.on === 'function') {
+            runtime.on(window, 'turbo:html-updated', () => {
+                setTimeout(() => {
+                    refreshFollowBadges();
+                    injectFollowPageButton();
+                    markFollowRead(getPageVideoCode());
+                }, 400);
+            }, { passive: true });
+        }
+        setTimeout(() => {
+            const res = runFollowCheck(false);
+            if (res && typeof res.catch === 'function') res.catch(error => debugLog(error, 'follow-auto'));
+        }, 6000);
+    }
+
     const AVX_TABS = [
         { key: 'play', label: '播放', icon: '<path d="M8 5v14l11-7z"/>' },
         { key: 'sub', label: '字幕', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M7 11h3"/>' },
         { key: 'audio', label: '音频', icon: '<path d="M4 14v-4M8 17V7M12 20V4M16 16V8M20 13v-2"/>' },
         { key: 'filter', label: '过滤', icon: '<path d="M13 2 4 14h7l-2 8 11-12h-7z"/>' },
+        { key: 'follow', label: '追番', icon: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' },
         { key: 'data', label: '数据', icon: '<path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/>' },
         { key: 'setup', label: '设置', icon: '<path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3M2 15h4M10 8h4M18 17h4"/>' }
     ];
@@ -6553,6 +7417,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         );
         dataPane.appendChild(favCard);
 
+        const followPane = paneOf('follow');
+        buildFollowPane(followPane);
+        initFollowWatch();
         const setupPane = paneOf('setup');
         const lookCard = avxCard('面板外观', '实时预览');
         lookCard.appendChild(sliderRow);
@@ -9325,6 +10192,54 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             }
         });
     }
+    let followProbeFrame = null;
+    function readViaFrame(url, timeout) {
+        return new Promise(resolve => {
+            let target = null;
+            try {
+                target = new URL(String(url || ''), location.href);
+            } catch (error) {
+                return resolve('');
+            }
+            if (target.origin !== location.origin) return resolve('');
+            if (followProbeFrame) return resolve('');
+            const frame = document.createElement('iframe');
+            followProbeFrame = frame;
+            let done = false;
+            let timer = 0;
+            let poll = 0;
+            const finish = value => {
+                if (done) return;
+                done = true;
+                if (poll) clearInterval(poll);
+                if (timer) clearTimeout(timer);
+                followProbeFrame = null;
+                frame.remove();
+                resolve(value);
+            };
+            frame.setAttribute('aria-hidden', 'true');
+            frame.tabIndex = -1;
+            frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:1024px;height:768px;opacity:0;pointer-events:none;border:0;';
+            timer = setTimeout(() => finish(''), Math.max(1500, Math.min(9000, Number(timeout) || 6000)));
+            poll = setInterval(() => {
+                let doc = null;
+                try {
+                    doc = frame.contentDocument;
+                } catch (error) {
+                    return;
+                }
+                if (!doc || doc.readyState !== 'complete') return;
+                const href = doc.location && doc.location.href;
+                if (!href || href === 'about:blank') return;
+                const html = '<!doctype html>' + doc.documentElement.outerHTML;
+                if (isChallengeHtml(html)) return;
+                if (!doc.querySelector('a[href], h1, h2, .video-img-box, article, .card')) return;
+                finish(html);
+            }, 180);
+            frame.src = target.href + (target.hash ? '' : '#__avprobe=1');
+            document.body.appendChild(frame);
+        });
+    }
     async function sameOriginFetch(url, timeout) {
         try {
             if (typeof fetch !== 'function') return '';
@@ -9369,6 +10284,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         } catch (error) {
             debugLog(error, 'fetch-direct');
         }
+        const frameHtml = await readViaFrame(url, budgetLeft());
+        if (frameHtml) return frameHtml;
         if (skipProxy) return '';
         if (directStatus >= 400 && directStatus < 500 && directStatus !== 403 && directStatus !== 429) return '';
         const remaining = budgetLeft();
@@ -12156,6 +13073,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         meta.className = 'av-actress-meta';
         meta.textContent = actressMetaLine(item);
         info.append(name, meta, actressStarRow(item.name));
+        const followFresh = actressFollowNewBadge(item.name);
+        if (followFresh) info.appendChild(followFresh);
         const tagLine = actressTagLine(item.name);
         if (tagLine) info.appendChild(tagLine);
         const social = document.createElement('span');
@@ -12167,6 +13086,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         social.appendChild(idle);
         const actions = document.createElement('span');
         actions.className = 'av-actress-actions';
+        actions.appendChild(actressFavFollowButton(item));
         const detail = document.createElement('button');
         detail.type = 'button';
         detail.className = 'av-actress-detail';
@@ -15835,6 +16755,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         return false;
     }
     function initPage() {
+        if (location.hash.indexOf('__avprobe=1') >= 0) {
+            debugLog('skip-init-in-probe-frame', 'initPage');
+            return;
+        }
         if (avIsCfChallengePage(true)) {
             debugLog('skip-init-on-cf-challenge', 'initPage');
             return;
