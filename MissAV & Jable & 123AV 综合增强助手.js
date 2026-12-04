@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      1.8.0
+// @version      1.9.0
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -5873,6 +5873,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     const FOLLOW_FC2_RE = /FC2[-_\s]?PPV[-_\s]?(\d{6,8})/gi;
     const FOLLOW_CSS_ID = 'av-follow-style';
     let followMemo = null;
+    let followStamp = 0;
     let followGridRef = null;
     let followChecking = false;
     let followPicked = new Set();
@@ -5908,6 +5909,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function followSave() {
         const list = followList().slice(0, FOLLOW_MAX_ENTRIES);
         followMemo = list;
+        followStamp += 1;
         try {
             store.set(followStoreKey(), JSON.stringify(list));
         } catch (error) {
@@ -5977,8 +5979,21 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         return out;
     }
+    let followIndexCache = { stamp: -1, map: null };
+
+    function followIndex() {
+        const stamp = followStamp;
+        if (followIndexCache.stamp === stamp && followIndexCache.map) return followIndexCache.map;
+        const map = new Map();
+        for (const item of followList()) {
+            if (item && item.id) map.set(item.id, item);
+        }
+        followIndexCache = { stamp, map };
+        return map;
+    }
+
     function followFind(id) {
-        return followList().find(item => item.id === id) || null;
+        return followIndex().get(id) || null;
     }
     function followToggle(candidate) {
         const list = followList();
@@ -6643,7 +6658,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             followPicked.clear();
             renderFollowList();
         });
-        delBtn.addEventListener('click', () => {
+        delBtn.addEventListener('click', async () => {
             if (!followPicked.size) return say('先勾选要删除的关注', 'error');
             const removed = followRemove([...followPicked]);
             followPicked.clear();
@@ -19072,6 +19087,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         updateFilterBarStats();
         return bar;
     }
+    function isSitePlaylistPage() {
+        const path = String(location.pathname || '');
+        if (/\/playlists?(?:\/|$)/i.test(path)) return true;
+        if (/\/my\/playlist/i.test(path)) return true;
+        return false;
+    }
     function syncFilterBar() {
         if (settings.filterBarVisible && state.filterBar && state.filterBar.isConnected && state.filterBarGen === state.domGen) return;
         const host = state.filterHost && state.filterHost.isConnected ? state.filterHost : document.querySelector('.av-filter-host');
@@ -19080,7 +19101,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             state.filterBarGen = state.domGen;
             return;
         }
-        if (!settings.filterBarVisible || (state.video && state.video.isConnected) || findMainVideo() || !firstUsableCard()) {
+        if (!settings.filterBarVisible || isSitePlaylistPage() || (state.video && state.video.isConnected) || findMainVideo() || !firstUsableCard()) {
             state.filterBar?.remove();
             state.filterBar = null;
             if (host && host.classList && host.classList.contains('av-filter-host')) host.remove();
@@ -25921,6 +25942,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             prefix: '',
             missing: '',
             progress: '',
+            playlist: '',
             query: '',
             view: state.settings.view || 'grid',
             sort: state.settings.sort || 'rank',
@@ -26404,7 +26426,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             searchBtn.dataset.code = item.code;
             searchBtn.title = '在 JavDB 搜索该番号';
             searchBtn.appendChild(icon(ICONS.search));
-            actions.append(copyBtn, searchBtn);
+            const listBtn = el('button', 'fs-icon-btn');
+            listBtn.type = 'button';
+            listBtn.dataset.act = 'pl';
+            listBtn.dataset.code = item.code;
+            listBtn.title = '加入片单';
+            listBtn.appendChild(icon('<path d="M12 5v14M5 12h14"/>'));
+            actions.append(copyBtn, searchBtn, listBtn);
             media.appendChild(actions);
         }
 
@@ -26498,10 +26526,41 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         drop.type = 'button';
         drop.title = '只从大屏移除，并加入忽略列表（不影响站点收藏，同步也不再收录）';
         drop.addEventListener('click', dropSelectedLocal);
+        const toList = el('button', 'fs-btn fs-btn-mini', '加入片单');
+        toList.type = 'button';
+        toList.title = '把选中的影片加入片单';
+        toList.addEventListener('click', () => {
+            const codes = [...ui.selected].map(id => {
+                const item = allItems().find(entry => entry.id === id);
+                return item ? item.code : '';
+            }).filter(Boolean);
+            if (!codes.length) return;
+            openPlaylistPicker(toList, codes);
+        });
+        const inPlaylist = Boolean(ui.filter.playlist && ui.filter.playlist !== '__none__');
+        const pullOut = el('button', 'fs-btn fs-btn-mini', '移出片单');
+        pullOut.type = 'button';
+        pullOut.title = '只从当前片单移出，不取消收藏';
+        pullOut.hidden = !inPlaylist;
+        pullOut.addEventListener('click', () => {
+            const id = ui.filter.playlist;
+            const codes = [...ui.selected].map(mid => {
+                const item = allItems().find(entry => entry.id === mid);
+                return item ? item.code : '';
+            }).filter(Boolean);
+            const removed = removeCodesFromPlaylist(id, codes);
+            ui.selected.clear();
+            keepScrollPosition(() => {
+                paintPlaylistSection();
+                paintWall();
+            });
+            updateSelectBar();
+            pushLog(`－ 已从片单移出 ${removed} 部`);
+        });
         const exit = el('button', 'fs-btn fs-btn-mini', '退出');
         exit.type = 'button';
         exit.addEventListener('click', () => setSelectMode(false));
-        bar.append(count, all, invert, go, drop, exit);
+        bar.append(count, all, invert, toList, pullOut, go, drop, exit);
         return bar;
     }
 
@@ -26759,50 +26818,93 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         return terms.every(term => hay.includes(term));
     }
 
+    let filteredCache = { key: '', list: null };
+
+    function filterSignature() {
+        const f = ui.filter;
+        return [
+            viewsRev,
+            playlistStamp,
+            f.actress, f.genre, f.prefix, f.progress, f.playlist, f.missing,
+            f.query.trim().toLowerCase(), f.sort
+        ].join('\u0001');
+    }
+
     function filteredItems() {
+        const key = filterSignature();
+        if (filteredCache.key === key && filteredCache.list) return filteredCache.list;
+
         const query = ui.filter.query.trim().toLowerCase();
-        let list = viewItems().slice();
-        if (ui.filter.actress) list = list.filter(item => item.actress.includes(ui.filter.actress));
-        if (ui.filter.genre) list = list.filter(item => item.genre.includes(ui.filter.genre));
-        if (ui.filter.prefix) {
-            const want = ui.filter.prefix.toUpperCase();
-            list = list.filter(item => String(item.code || '').split('-')[0].toUpperCase() === want);
+        const queryTerms = query ? query.split(/\s+/).filter(Boolean) : null;
+        const wantActress = ui.filter.actress;
+        const wantGenre = ui.filter.genre;
+        const wantPrefix = ui.filter.prefix ? ui.filter.prefix.toUpperCase() : '';
+        const wantProgress = ui.filter.progress;
+        const wantPlaylist = ui.filter.playlist;
+        const wantMissing = ui.filter.missing;
+
+        let playlistCodes = null;
+        let playlistExclude = false;
+        if (wantPlaylist === '__none__') {
+            playlistCodes = playlistCodesSet();
+            playlistExclude = true;
+        } else if (wantPlaylist) {
+            const target = playlistById(wantPlaylist);
+            playlistCodes = new Set(target ? target.codes : []);
         }
-        if (ui.filter.progress) {
-            const mode = ui.filter.progress;
-            list = list.filter(item => {
+
+        const source = viewItems();
+        const list = [];
+        for (let index = 0; index < source.length; index += 1) {
+            const item = source[index];
+            if (wantActress && !item.actress.includes(wantActress)) continue;
+            if (wantGenre && !item.genre.includes(wantGenre)) continue;
+            if (wantPrefix && String(item.code || '').split('-')[0].toUpperCase() !== wantPrefix) continue;
+            if (wantProgress) {
                 const pb = item.progress;
-                if (mode === 'unseen') return !pb || !pb.started;
-                if (mode === 'watching') return Boolean(pb && pb.started && !pb.completed);
-                if (mode === 'done') return Boolean(pb && pb.completed);
-                return true;
-            });
-        }
-        if (ui.filter.missing) {
-            const kind = ui.filter.missing;
-            list = list.filter(item => {
-                if (kind === 'actress') return !item.actress.length;
-                if (kind === 'genre') return !item.genre.length;
-                if (kind === 'cover') return !item.cover;
-                if (kind === 'duration') return !item.minutes;
-                if (kind === 'code') return !item.code;
-                if (kind === 'pending') return Boolean(item.code) && (!item.actress.length || !item.genre.length);
-                return true;
-            });
-        }
-        if (query) list = list.filter(item => matchQuery(item, query));
-        const sort = ui.filter.sort;
-        list.sort((a, b) => {
-            if (sort === 'new') return (b.firstSeen || 0) - (a.firstSeen || 0);
-            if (sort === 'recent') return (b.progress ? b.progress.watchedAt : 0) - (a.progress ? a.progress.watchedAt : 0);
-            if (sort === 'code') return String(a.code || 'zzz').localeCompare(String(b.code || 'zzz'));
-            if (sort === 'duration') return (b.minutes || 0) - (a.minutes || 0);
-            if (a.site !== b.site) {
-                const order = SITE_TAG_LIST;
-                return order.indexOf(a.site) - order.indexOf(b.site);
+                if (wantProgress === 'unseen' && pb && pb.started) continue;
+                if (wantProgress === 'watching' && (!pb || !pb.started || pb.completed)) continue;
+                if (wantProgress === 'done' && (!pb || !pb.completed)) continue;
             }
-            return (a.rank || 0) - (b.rank || 0);
-        });
+            if (playlistCodes) {
+                const hit = playlistCodes.has(String(item.code || '').toUpperCase());
+                if (playlistExclude ? hit : !hit) continue;
+            }
+            if (wantMissing) {
+                if (wantMissing === 'actress' && item.actress.length) continue;
+                if (wantMissing === 'genre' && item.genre.length) continue;
+                if (wantMissing === 'cover' && item.cover) continue;
+                if (wantMissing === 'duration' && item.minutes) continue;
+                if (wantMissing === 'code' && item.code) continue;
+                if (wantMissing === 'pending' && !(item.code && (!item.actress.length || !item.genre.length))) continue;
+            }
+            if (queryTerms && queryTerms.length) {
+                const hay = item.search || '';
+                let miss = false;
+                for (const term of queryTerms) {
+                    if (!hay.includes(term)) {
+                        miss = true;
+                        break;
+                    }
+                }
+                if (miss) continue;
+            }
+            list.push(item);
+        }
+
+        const sort = ui.filter.sort;
+        if (sort === 'new') list.sort((a, b) => (b.firstSeen || 0) - (a.firstSeen || 0));
+        else if (sort === 'recent') list.sort((a, b) => (b.progress ? b.progress.watchedAt : 0) - (a.progress ? a.progress.watchedAt : 0));
+        else if (sort === 'code') list.sort((a, b) => String(a.code || 'zzz').localeCompare(String(b.code || 'zzz')));
+        else if (sort === 'duration') list.sort((a, b) => (b.minutes || 0) - (a.minutes || 0));
+        else {
+            list.sort((a, b) => {
+                if (a.site !== b.site) return SITE_TAG_LIST.indexOf(a.site) - SITE_TAG_LIST.indexOf(b.site);
+                return (a.rank || 0) - (b.rank || 0);
+            });
+        }
+
+        filteredCache = { key, list };
         return list;
     }
 
@@ -26834,6 +26936,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (ui.filter.prefix) chipDefs.push(['prefix', `番号：${ui.filter.prefix}`]);
         if (ui.filter.missing) chipDefs.push(['missing', `缺失：${MISSING_LABELS[ui.filter.missing] || ui.filter.missing}`]);
         if (ui.filter.progress) chipDefs.push(['progress', `进度：${PROGRESS_LABELS[ui.filter.progress] || ui.filter.progress}`]);
+        if (ui.filter.playlist) chipDefs.push(['playlist', ui.filter.playlist === '__none__' ? '未分类' : `片单：${(playlistById(ui.filter.playlist) || { name: '已删除' }).name}`]);
         if (ui.filter.query.trim()) chipDefs.push(['query', `搜索：${ui.filter.query.trim()}`]);
         for (const [kind, label] of chipDefs) {
             const chip = el('button', 'fs-chip');
@@ -26847,6 +26950,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 if (kind === 'progress') {
                     ui.filter.progress = '';
                     if (ui.progressSelect) ui.progressSelect.value = '';
+                }
+                if (kind === 'playlist') {
+                    ui.filter.playlist = '';
+                    paintPlaylistSection();
                 }
                 if (kind === 'query') {
                     ui.filter.query = '';
@@ -27321,6 +27428,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const code = target.dataset.code || '';
             if (target.dataset.act === 'copy') copyText(code);
             else if (target.dataset.act === 'search') openInNewTab(`https://javdb.com/search?q=${encodeURIComponent(code)}&f=all`);
+            else if (target.dataset.act === 'pl') openPlaylistPicker(target, [code]);
         });
         ui.wallEl = grid;
         ui.wallWrap = section;
@@ -27352,10 +27460,34 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         return section;
     }
 
+    function pruneEnrichedCache() {
+        const enriched = state.enriched || {};
+        const keys = Object.keys(enriched);
+        if (!keys.length) return 0;
+        const live = new Set();
+        for (const item of Object.values(state.items || {})) {
+            const code = String(item && item.code || '').toUpperCase();
+            if (code) live.add(code);
+        }
+        if (keys.length <= live.size + 300) return 0;
+        let removed = 0;
+        for (const key of keys) {
+            if (live.has(String(key).toUpperCase())) continue;
+            delete enriched[key];
+            removed += 1;
+        }
+        return removed;
+    }
+
     function refreshAll() {
         if (!ui.root) return;
         const cleaned = purgeJunkItems();
         if (cleaned) pushLog(`🧹 已剔除 ${cleaned} 条非影片条目`);
+        const trimmed = pruneEnrichedCache();
+        if (trimmed) {
+            pushLog(`🧹 已清理 ${trimmed} 条失效详情缓存`);
+            persist(false);
+        }
         const list = viewItems();
         const stats = computeStats(list);
 
@@ -27528,6 +27660,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 [hidden] { display: none !important; }
 .fs-page {
   position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
+  overflow-anchor: none;
   overscroll-behavior: contain; -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   background: #090a0f; color: #e6ecf7;
@@ -28030,6 +28163,1378 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 `;
 
+    const PLAYLIST_MAX = 50;
+    const PLAYLIST_MAX_MOVIES = 500;
+    const PLAYLIST_STORE_KEY = 'playlists@' + CURRENT_SITE;
+    let playlistStamp = 0;
+    let playlistMemo = null;
+    let playlistStyleReady = false;
+    let playlistPicker = null;
+
+    function playlistStyleHost() {
+        for (const node of [ui.root, ui.page]) {
+            if (!node) continue;
+            if (node.nodeType === 11) return node;
+            if (node.shadowRoot) return node.shadowRoot;
+            if (typeof node.getRootNode === 'function') {
+                const root = node.getRootNode();
+                if (root && root.nodeType === 11) return root;
+            }
+        }
+        return null;
+    }
+    function ensurePlaylistStyle() {
+        if (playlistStyleReady && playlistStyleReady !== true) {
+            if (playlistStyleReady.isConnected || (playlistStyleReady.parentNode && playlistStyleReady.parentNode.nodeType === 11)) return;
+        }
+        if (playlistStyleReady === true) return;
+        const css = `
+.fs-pl-section { position: relative; margin-bottom: 18px; padding: 14px 16px 16px; border: 0.5px solid rgba(143,178,255,.26); border-radius: 13px; background: rgba(143,178,255,.05); }
+.fs-pl-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.fs-pl-bar { width: 3px; height: 16px; border-radius: 2px; background: var(--acc, #8fb2ff); flex: 0 0 auto; }
+.fs-pl-title { font-size: 14px; font-weight: 600; color: #e6edf7; letter-spacing: .2px; }
+.fs-pl-chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(143,178,255,.18); color: #bcd0ff; }
+.fs-pl-stat { font-size: 11px; color: #7d8ca6; }
+.fs-pl-spacer { flex: 1; }
+.fs-pl-new { font-size: 11.5px; padding: 5px 12px; border-radius: 7px; border: 0.5px solid rgba(143,178,255,.5); background: #8fb2ff; color: #0b1017; cursor: pointer; font-weight: 600; }
+.fs-pl-new:hover { filter: brightness(1.06); }
+.fs-pl-tip { margin: 2px 0 12px; font-size: 10.5px; line-height: 1.6; color: #64748b; }
+.fs-pl-tip b { color: #94a3b8; font-weight: 500; }
+.fs-pl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1024px) { .fs-pl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .fs-pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fs-pl-card { position: relative; border: 0.5px solid rgba(143,178,255,.18); border-radius: 11px; background: rgba(20,28,44,.62); overflow: hidden; cursor: pointer; transition: border-color .15s, transform .15s; }
+.fs-pl-card:hover { border-color: rgba(143,178,255,.5); transform: translateY(-1px); }
+.fs-pl-card.is-site { border-color: rgba(143,178,255,.5); background: rgba(20,28,44,.9); }
+.fs-pl-cover { position: relative; display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; height: 96px; background: rgba(148,163,184,.1); }
+.fs-pl-cover > span { display: block; background: #1d2740 center/cover no-repeat; }
+.fs-pl-cover > span:first-child { grid-row: span 2; }
+.fs-pl-badge { position: absolute; top: 7px; left: 7px; font-size: 9.5px; padding: 1px 6px; border-radius: 5px; background: rgba(9,10,15,.72); color: #9aa8bd; }
+.fs-pl-card.is-site .fs-pl-badge { background: rgba(143,178,255,.9); color: #0b1017; }
+.fs-pl-body { padding: 9px 10px 10px; }
+.fs-pl-name { display: flex; align-items: center; gap: 6px; }
+.fs-pl-name b { font-size: 13px; font-weight: 600; color: #e6edf7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-pl-more { margin-left: auto; font-size: 14px; line-height: 1; color: #7d8ca6; background: transparent; border: 0; cursor: pointer; padding: 0 2px; }
+.fs-pl-more:hover { color: #bcd0ff; }
+.fs-pl-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.fs-pl-count { font-size: 11px; color: #bcd0ff; }
+.fs-pl-time { font-size: 10px; color: #64748b; }
+.fs-pl-empty-card { border: 1px dashed rgba(143,178,255,.42); border-radius: 11px; background: rgba(143,178,255,.04); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 143px; cursor: pointer; }
+.fs-pl-empty-card:hover { background: rgba(143,178,255,.09); }
+.fs-pl-empty-card b { font-size: 11.5px; color: #bcd0ff; font-weight: 500; }
+.fs-pl-empty-card small { font-size: 9.5px; color: #64748b; }
+.fs-pl-unfiled { border: 0.5px solid rgba(148,163,184,.14); border-radius: 11px; background: rgba(20,28,44,.32); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 143px; cursor: pointer; }
+.fs-pl-unfiled:hover { border-color: rgba(148,163,184,.32); }
+.fs-pl-unfiled b { font-size: 11.5px; color: #8b9cba; font-weight: 500; }
+.fs-pl-unfiled span { font-size: 13px; color: #c3cede; }
+.fs-pl-unfiled small { font-size: 10px; color: #64748b; }
+.fs-pl-detail { display: flex; align-items: flex-end; gap: 14px; }
+.fs-pl-detail-cover { width: 116px; height: 116px; border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; background: rgba(148,163,184,.12); flex: 0 0 auto; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.fs-pl-detail-cover span:first-child { grid-row: span 2; }
+.fs-pl-detail-cover span { background-size: cover; background-position: center; background-color: rgba(148,163,184,.08); }
+.fs-pl-detail-cover span { background: #1d2740 center/cover no-repeat; }
+.fs-pl-detail-main { flex: 1; min-width: 0; }
+.fs-pl-detail-name { font-size: 16px; font-weight: 600; color: #e6edf7; }
+.fs-pl-detail-sub { font-size: 11.5px; color: #8b9cba; margin-top: 5px; }
+.fs-pl-detail-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.fs-pl-act { font-size: 11px; padding: 4px 10px; border-radius: 7px; border: 0.5px solid rgba(148,163,184,.24); background: transparent; color: #aebbd0; cursor: pointer; }
+.fs-pl-act:hover { border-color: rgba(143,178,255,.5); color: #bcd0ff; }
+.fs-pl-act.is-danger { border-color: rgba(248,113,113,.4); color: #f87171; }
+.fs-pl-act.is-danger:hover { background: rgba(248,113,113,.12); }
+.fs-pl-crumb { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 12px; color: #8b9cba; }
+.fs-pl-crumb button { background: transparent; border: 0; color: #bcd0ff; cursor: pointer; font-size: 12px; padding: 0; }
+.fs-pl-picker { position: fixed; z-index: 2147483200; width: 246px; padding: 10px; border-radius: 10px; border: 0.5px solid rgba(143,178,255,.35); background: #131a26; box-shadow: 0 18px 48px rgba(0,0,0,.55); }
+.fs-pl-picker h4 { margin: 0 0 8px; font-size: 11.5px; font-weight: 500; color: #e6edf7; }
+.fs-pl-picker-row { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border-radius: 7px; cursor: pointer; }
+.fs-pl-picker-row:hover { background: rgba(143,178,255,.08); }
+.fs-pl-picker-row.is-on { background: rgba(143,178,255,.12); }
+.fs-pl-picker-box { width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(148,163,184,.5); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 8px; color: #0b1017; }
+.fs-pl-picker-row.is-on .fs-pl-picker-box { background: #8fb2ff; border-color: #8fb2ff; }
+.fs-pl-picker-name { font-size: 11.5px; color: #c3cede; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-pl-picker-num { font-size: 10px; color: #7d8ca6; }
+.fs-pl-picker-new { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border-radius: 7px; border: 1px dashed rgba(148,163,184,.32); cursor: pointer; margin-top: 4px; }
+.fs-pl-picker-new span { font-size: 11px; color: #8b9cba; }
+.fs-pl-picker-foot { display: flex; gap: 6px; margin-top: 9px; }
+.fs-pl-picker-foot button { flex: 1; font-size: 11px; padding: 5px 0; border-radius: 6px; cursor: pointer; }
+.fs-pl-picker-cancel { border: 0.5px solid rgba(148,163,184,.24); background: transparent; color: #aebbd0; }
+.fs-pl-picker-ok { border: 0.5px solid transparent; background: #8fb2ff; color: #0b1017; font-weight: 600; }
+`;
+        try {
+            const host = playlistStyleHost();
+            if (host) {
+                const existing = host.querySelector ? host.querySelector('style[data-fs-playlist]') : null;
+                if (existing) {
+                    playlistStyleReady = existing;
+                    return;
+                }
+                const style = document.createElement('style');
+                style.setAttribute('data-fs-playlist', '1');
+                style.textContent = css;
+                host.appendChild(style);
+                playlistStyleReady = style;
+            } else {
+                GM_addStyle(css);
+                playlistStyleReady = true;
+            }
+        } catch (error) {
+            debugLog(error, 'fs-playlist-style');
+            GM_addStyle(css);
+            playlistStyleReady = true;
+        }
+    }
+
+    function loadPlaylists() {
+        if (playlistMemo) return playlistMemo;
+        let parsed = [];
+        try {
+            const raw = GM.get(STORE_PREFIX + PLAYLIST_STORE_KEY, []);
+            if (Array.isArray(raw)) parsed = raw;
+        } catch (error) {
+            parsed = [];
+        }
+        playlistMemo = parsed.filter(item => item && item.id && item.name).map(item => ({
+            id: String(item.id),
+            name: String(item.name),
+            codes: Array.isArray(item.codes) ? item.codes.map(code => String(code || '').toUpperCase()).filter(Boolean) : [],
+            source: item.source === 'site' ? 'site' : 'local',
+            siteId: String(item.siteId || ''),
+            coverFrom: String(item.coverFrom || ''),
+            createdAt: Number(item.createdAt) || Date.now(),
+            updatedAt: Number(item.updatedAt) || Date.now()
+        }));
+        return playlistMemo;
+    }
+
+    function savePlaylists() {
+        playlistStamp += 1;
+        try {
+            GM.set(STORE_PREFIX + PLAYLIST_STORE_KEY, playlistMemo || []);
+        } catch (error) {
+            debugLog(error, 'fs-playlist-save');
+        }
+    }
+
+    function playlistById(id) {
+        return loadPlaylists().find(item => item.id === id) || null;
+    }
+
+    let collectionSnapshotCache = { rev: -1, codes: null, coverByCode: null, total: 0 };
+    let playlistIndexCache = { stamp: -1, codes: null, unfiled: -1 };
+
+    function collectionSnapshot() {
+        const rev = typeof dataRev === 'number' ? dataRev : -1;
+        if (collectionSnapshotCache.rev === rev && collectionSnapshotCache.codes) return collectionSnapshotCache;
+        const codes = new Set();
+        const coverByCode = new Map();
+        let total = 0;
+        for (const item of allItems()) {
+            const code = String(item.code || '').toUpperCase();
+            if (!code) continue;
+            codes.add(code);
+            total += 1;
+            if (item.cover && !coverByCode.has(code)) coverByCode.set(code, item.cover);
+        }
+        collectionSnapshotCache = { rev, codes, coverByCode, total };
+        return collectionSnapshotCache;
+    }
+
+    function collectionCodes() {
+        return collectionSnapshot().codes;
+    }
+
+    function playlistIndex() {
+        const stamp = playlistStamp;
+        if (playlistIndexCache.stamp === stamp && playlistIndexCache.codes) return playlistIndexCache;
+        const codes = new Set();
+        for (const item of loadPlaylists()) for (const code of item.codes) codes.add(code);
+        playlistIndexCache = { stamp, codes, unfiled: -1 };
+        return playlistIndexCache;
+    }
+
+    function playlistCodesSet() {
+        return playlistIndex().codes;
+    }
+
+    function unfiledCount() {
+        const index = playlistIndex();
+        if (index.unfiled >= 0) return index.unfiled;
+        const live = collectionCodes();
+        let count = 0;
+        for (const code of live) if (!index.codes.has(code)) count += 1;
+        index.unfiled = count;
+        return count;
+    }
+
+    function prunePlaylists() {
+        const live = collectionCodes();
+        let changed = false;
+        for (const item of loadPlaylists()) {
+            if (item.source === 'site') continue;
+            const next = item.codes.filter(code => live.has(code));
+            if (next.length !== item.codes.length) {
+                item.codes = next;
+                changed = true;
+            }
+        }
+        if (changed) savePlaylists();
+        return changed;
+    }
+
+
+
+    function playlistsOfCode(code) {
+        const key = String(code || '').toUpperCase();
+        if (!key) return [];
+        return loadPlaylists().filter(item => item.codes.indexOf(key) >= 0);
+    }
+
+    function newPlaylistId() {
+        return 'pl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function createPlaylist(name, codes) {
+        const label = String(name || '').trim();
+        if (!label) return null;
+        if (loadPlaylists().length >= PLAYLIST_MAX) return null;
+        const list = loadPlaylists();
+        const item = {
+            id: newPlaylistId(),
+            name: label.slice(0, 40),
+            codes: Array.from(new Set((codes || []).map(code => String(code || '').toUpperCase()).filter(Boolean))).slice(0, PLAYLIST_MAX_MOVIES),
+            source: 'local',
+            siteId: '',
+            coverFrom: '',
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+        };
+        list.unshift(item);
+        savePlaylists();
+        return item;
+    }
+
+    function addCodesToPlaylist(id, codes) {
+        const item = playlistById(id);
+        if (!item) return 0;
+        const exist = new Set(item.codes);
+        let added = 0;
+        for (const raw of codes || []) {
+            const code = String(raw || '').toUpperCase();
+            if (!code || exist.has(code)) continue;
+            if (item.codes.length >= PLAYLIST_MAX_MOVIES) break;
+            exist.add(code);
+            item.codes.push(code);
+            added += 1;
+        }
+        if (added) {
+            item.updatedAt = Date.now();
+            savePlaylists();
+        }
+        return added;
+    }
+
+    function removeCodesFromPlaylist(id, codes) {
+        const item = playlistById(id);
+        if (!item) return 0;
+        const drop = new Set((codes || []).map(code => String(code || '').toUpperCase()));
+        const before = item.codes.length;
+        item.codes = item.codes.filter(code => !drop.has(code));
+        const removed = before - item.codes.length;
+        if (removed) {
+            item.updatedAt = Date.now();
+            savePlaylists();
+        }
+        return removed;
+    }
+
+    function renamePlaylist(id, name) {
+        const item = playlistById(id);
+        const label = String(name || '').trim();
+        if (!item || !label) return false;
+        item.name = label.slice(0, 40);
+        item.updatedAt = Date.now();
+        savePlaylists();
+        return true;
+    }
+
+    function deletePlaylist(id) {
+        const list = loadPlaylists();
+        const index = list.findIndex(item => item.id === id);
+        if (index < 0) return false;
+        list.splice(index, 1);
+        savePlaylists();
+        return true;
+    }
+
+    function playlistCoverCodes(item) {
+        const live = collectionCodes();
+        const codes = [];
+        if (item.coverFrom && live.has(item.coverFrom)) codes.push(item.coverFrom);
+        for (let index = item.codes.length - 1; index >= 0 && codes.length < 3; index -= 1) {
+            const code = item.codes[index];
+            if (live.has(code) && codes.indexOf(code) < 0) codes.push(code);
+        }
+        return codes;
+    }
+
+    function coverUrlOf(code) {
+        const key = String(code || '').toUpperCase();
+        if (!key) return '';
+        return collectionSnapshot().coverByCode.get(key) || '';
+    }
+
+    function paintPlaylistCover(host, item) {
+        host.replaceChildren();
+        const codes = playlistCoverCodes(item);
+        for (let index = 0; index < 3; index += 1) {
+            const cell = el('span');
+            const url = coverUrlOf(codes[index]);
+            if (url) cell.style.backgroundImage = `url("${url}")`;
+            host.appendChild(cell);
+        }
+    }
+
+    function agoText(stamp) {
+        const diff = Date.now() - Number(stamp || 0);
+        if (!Number.isFinite(diff) || diff < 0) return '刚刚';
+        const minute = 60000;
+        if (diff < minute) return '刚刚';
+        if (diff < 60 * minute) return `${Math.floor(diff / minute)} 分钟前`;
+        if (diff < 24 * 60 * minute) return `${Math.floor(diff / (60 * minute))} 小时前`;
+        const days = Math.floor(diff / (24 * 60 * minute));
+        if (days === 1) return '昨天';
+        if (days < 7) return `${days} 天前`;
+        return `${Math.floor(days / 7)} 周前`;
+    }
+
+    function openPlaylistDetail(id) {
+        const item = playlistById(id);
+        if (!item) return;
+        ui.filter.playlist = id;
+        ui.filter.limit = 48;
+        paintPlaylistSection();
+        paintWall();
+    }
+
+    function backToPlaylistOverview() {
+        ui.filter.playlist = '';
+        ui.filter.limit = 48;
+        paintPlaylistSection();
+        paintWall();
+    }
+
+    let siteSyncState = { running: false, tried: false };
+
+    function sitePlaylistsIndexPath() {
+        const first = String(location.pathname || '').split('/').filter(Boolean)[0] || '';
+        const prefix = /^(en|cn|ja|ko|tw)$/i.test(first) ? `/${first}` : '';
+        return `${prefix}/playlists`;
+    }
+
+    async function fetchSiteHtmlRaw(path) {
+        const response = await fetch(path, {
+            credentials: 'include',
+            headers: { Accept: 'text/html,application/xhtml+xml' }
+        });
+        if (!response || !response.ok) throw new Error(`HTTP ${response ? response.status : 0}`);
+        const html = await response.text();
+        if (/id="challenge-form"|cf-challenge-running|cdn-cgi\/challenge-platform|Just a moment/i.test(html)) {
+            throw new Error('需要完成站点验证');
+        }
+        return html;
+    }
+
+    async function fetchSiteHtmlViaFrame(path) {
+        const frame = createHiddenFrame();
+        try {
+            const loaded = await loadFrame(frame, path, 20000);
+            if (!loaded) throw new Error('页面加载超时');
+            await sleep(700);
+            const doc = frameDoc(frame);
+            const html = doc && doc.documentElement ? doc.documentElement.outerHTML : '';
+            if (!html || html.length < 200) throw new Error('页面内容为空');
+            if (/id="challenge-form"|cf-challenge-running|cdn-cgi\/challenge-platform|Just a moment/i.test(html)) {
+                throw new Error('需要完成站点验证');
+            }
+            return html;
+        } finally {
+            frame.remove();
+        }
+    }
+
+    const SITE_HTML_TTL = 60000;
+    const siteHtmlCache = new Map();
+
+    function cachedSiteHtml(path) {
+        const hit = siteHtmlCache.get(String(path));
+        if (!hit) return null;
+        if (Date.now() - hit.at > SITE_HTML_TTL) {
+            siteHtmlCache.delete(String(path));
+            return null;
+        }
+        return hit.html;
+    }
+
+    function cacheSiteHtml(path, html) {
+        if (siteHtmlCache.size > 20) siteHtmlCache.clear();
+        siteHtmlCache.set(String(path), { at: Date.now(), html });
+    }
+
+    async function fetchSiteHtmlSmart(path, force) {
+        const key = String(path);
+        if (!force) {
+            const cached = cachedSiteHtml(key);
+            if (cached) return cached;
+        }
+        try {
+            const html = await fetchSiteHtmlRaw(key);
+            cacheSiteHtml(key, html);
+            return html;
+        } catch (error) {
+            const message = String((error && error.message) || '');
+            if (/40[13]|403|401|验证|challenge/i.test(message)) {
+                pushLog(`ℹ️ 直接请求被拒（${message}），改用页面加载方式重试…`);
+                const html = await fetchSiteHtmlViaFrame(key);
+                cacheSiteHtml(key, html);
+                return html;
+            }
+            throw error;
+        }
+    }
+
+    function siteSyncAdvice(message) {
+        const text = String(message || '');
+        if (/403/.test(text)) return '站点拒绝了脚本请求，通常是登录状态或风控拦截：请确认已在站点登录，先手动打开一次「片單」页面，再回来点「读取站点片单」';
+        if (/401/.test(text)) return '登录状态已失效，请重新登录站点后再试';
+        if (/验证|challenge/i.test(text)) return '遇到站点人机验证，请手动打开片单页完成验证，再回来重试';
+        if (/超时|timeout/i.test(text)) return '页面加载超时，可能是网络慢或站点无响应，稍后重试';
+        if (/为空/.test(text)) return '页面没有返回内容，可能是片单页地址不对或未登录';
+        return '稍后重试；若持续失败，请手动打开站点片单页确认能正常访问';
+    }
+
+        function codesFromHtml(html) {
+        const text = String(html || '');
+        const set = new Set();
+        const push = value => {
+            const code = String(value || '').toUpperCase();
+            if (code) set.add(code);
+        };
+        const hrefRe = /href="[^"]*?\/([a-zA-Z]{2,6}-\d{2,5})(?=[\/"'?#])/g;
+        let match = hrefRe.exec(text);
+        while (match) {
+            push(match[1]);
+            match = hrefRe.exec(text);
+        }
+        const attrRe = /(?:data-[a-z-]+|title|alt)="([^"]*?\b([A-Za-z]{2,6}-\d{2,5})\b[^"]*)"/g;
+        match = attrRe.exec(text);
+        while (match) {
+            push(match[2]);
+            match = attrRe.exec(text);
+        }
+        const plain = stripHtmlText(text);
+        const textRe = /(?:^|[^A-Za-z0-9])([A-Z]{2,6}-\d{2,5})(?![0-9A-Za-z])/g;
+        match = textRe.exec(plain);
+        while (match) {
+            push(match[1]);
+            match = textRe.exec(plain);
+        }
+        const fc2Re = /FC2[-_\s]?PPV[-_\s]?(\d{6,8})/gi;
+        match = fc2Re.exec(text);
+        while (match) {
+            push('FC2-PPV-' + match[1]);
+            match = fc2Re.exec(text);
+        }
+        return [...set];
+    }
+
+    const PLAYLIST_RESERVED_SLUGS = /^(?:create|new|edit|delete|remove|mine|index|all|search|\d+)$/i;
+
+    function sitePlaylistSlugs(html) {
+        const out = [];
+        const seen = new Set();
+        const re = /\/(?:playlists|playlist)\/([A-Za-z0-9_-]{3,40})/g;
+        const text = String(html || '');
+        let match = re.exec(text);
+        while (match) {
+            const slug = match[1];
+            if (!PLAYLIST_RESERVED_SLUGS.test(slug) && !seen.has(slug)) {
+                seen.add(slug);
+                out.push(slug);
+            }
+            match = re.exec(text);
+        }
+        return out;
+    }
+
+    function sitePlaylistUrl(slug) {
+        const index = sitePlaylistsIndexPath();
+        return `${index}/${slug}`;
+    }
+
+    function stripHtmlText(html) {
+        return String(html || '')
+            .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+            .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&nbsp;/gi, ' ')
+            .replace(/&amp;/gi, '&')
+            .replace(/&[a-z]+;/gi, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function sitePlaylistName(html, fallback) {
+        const text = String(html || '');
+        const strip = value => String(value || '').replace(/^\s*(?:片單|片单|播放清單|播放列表|playlist)\s*[:：]\s*/i, '').trim();
+        const h1 = /<h1[^>]*>([\s\S]{0,400}?)<\/h1>/i.exec(text);
+        if (h1) {
+            const name = strip(stripHtmlText(h1[1]));
+            if (name && name.length >= 1 && name.length <= 40) return name;
+        }
+        const h2 = /<h2[^>]*>([\s\S]{0,400}?)<\/h2>/i.exec(text);
+        if (h2) {
+            const name = strip(stripHtmlText(h2[1]));
+            if (name && name.length >= 1 && name.length <= 40) return name;
+        }
+        const title = /<title[^>]*>([\s\S]{0,200}?)<\/title>/i.exec(text);
+        if (title) {
+            const name = strip(stripHtmlText(title[1]).split(/[|｜·—–]/)[0]);
+            if (name && name.length >= 1 && name.length <= 40) return name;
+        }
+        return fallback || '站点片单';
+    }
+
+    function upsertSitePlaylist(slug, name, codes) {
+        const list = loadPlaylists();
+        let item = list.find(entry => entry.source === 'site' && entry.siteId === slug);
+        if (!item) {
+            item = {
+                id: newPlaylistId(),
+                name: name || '站点片单',
+                codes: [],
+                source: 'site',
+                siteId: slug,
+                coverFrom: '',
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            };
+            list.unshift(item);
+        }
+        item.name = name || item.name;
+        item.codes = codes.slice();
+        item.updatedAt = Date.now();
+        savePlaylists();
+        return item;
+    }
+
+    function pruneStaleSitePlaylists(validSlugs) {
+        const keep = new Set(validSlugs);
+        const list = loadPlaylists();
+        const before = list.length;
+        const next = list.filter(entry => entry.source !== 'site' || keep.has(entry.siteId));
+        const removed = before - next.length;
+        if (removed > 0) {
+            playlistMemo = next;
+            savePlaylists();
+        }
+        return removed;
+    }
+
+    async function syncSitePlaylists(options) {
+        const opts = options || {};
+        if (CURRENT_SITE !== 'missav') {
+            pushLog('📥 当前站点没有片单功能');
+            return { imported: 0 };
+        }
+        if (siteSyncState.running) return { imported: 0 };
+        siteSyncState.running = true;
+        siteSyncState.tried = true;
+        pushLog('📥 正在读取站点片单…');
+        let imported = 0;
+        try {
+            const indexHtml = await fetchSiteHtmlSmart(sitePlaylistsIndexPath(), Boolean(opts.force));
+            const slugs = sitePlaylistSlugs(indexHtml);
+            if (!slugs.length) {
+                pushLog('⚠️ 未识别到站点片单（确认已登录且有片单）');
+                return { imported: 0 };
+            }
+            for (const slug of slugs) {
+                try {
+                    const html = await fetchSiteHtmlSmart(sitePlaylistUrl(slug), Boolean(opts.force));
+                    const codes = codesFromHtml(html);
+                    const name = sitePlaylistName(html, slug);
+                    upsertSitePlaylist(slug, name, codes);
+                    imported += 1;
+                    pushLog(`📥 已读取片单「${name}」：${codes.length} 部`);
+                } catch (error) {
+                    pushLog(`⚠️ 片单 ${slug} 读取失败：${error.message}`);
+                    pushLog(`👉 ${siteSyncAdvice(error && error.message)}`);
+                }
+            }
+            const dropped = pruneStaleSitePlaylists(slugs);
+            if (dropped > 0) pushLog(`🧹 已移除 ${dropped} 个失效站点片单`);
+            paintPlaylistSection();
+            paintWall();
+            pushLog(`✅ 站点片单读取完成：${imported} 个`);
+        } catch (error) {
+            const message = String((error && error.message) || '未知错误');
+            pushLog(`⚠️ 站点片单读取失败：${message}`);
+            pushLog(`👉 ${siteSyncAdvice(message)}`);
+        } finally {
+            siteSyncState.running = false;
+        }
+        return { imported };
+    }
+
+    function maybeAutoSyncSitePlaylists() {
+        if (CURRENT_SITE !== 'missav') return;
+        if (siteSyncState.tried) return;
+        siteSyncState.tried = true;
+        setTimeout(() => { syncSitePlaylists({ silent: true }); }, 1200);
+    }
+
+    function playlistLayerHost() {
+        const root = playlistStyleHost();
+        if (root && root.nodeType === 11) return root;
+        return document.body;
+    }
+
+    function playlistOverlayCss() {
+        return [
+            '.fs-pl-mask { position: fixed; inset: 0; z-index: 2147483400; display: flex; align-items: center; justify-content: center; background: rgba(3,6,12,.62); }',
+            '.fs-pl-dialog { width: 300px; padding: 16px; border-radius: 12px; border: 0.5px solid rgba(143,178,255,.35); background: #131a26; box-shadow: 0 24px 64px rgba(0,0,0,.6); color: #e6edf7; font: 13px/1.5 -apple-system, "Microsoft YaHei", sans-serif; }',
+            '.fs-pl-dialog h5 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #e6edf7; }',
+            '.fs-pl-dialog p { margin: 0 0 12px; font-size: 12px; color: #9aa8bd; line-height: 1.6; }',
+            '.fs-pl-dialog input { width: 100%; box-sizing: border-box; height: 32px; padding: 0 10px; border-radius: 8px; border: 0.5px solid rgba(148,163,184,.32); background: rgba(255,255,255,.04); color: #e6edf7; font-size: 12.5px; outline: none; }',
+            '.fs-pl-dialog input:focus { border-color: rgba(143,178,255,.6); }',
+            '.fs-pl-dialog-foot { display: flex; gap: 8px; margin-top: 14px; }',
+            '.fs-pl-dialog-foot button { flex: 1; height: 30px; border-radius: 8px; font-size: 12px; cursor: pointer; }',
+            '.fs-pl-dialog-cancel { border: 0.5px solid rgba(148,163,184,.28); background: transparent; color: #aebbd0; }',
+            '.fs-pl-dialog-ok { border: 0.5px solid transparent; background: #8fb2ff; color: #0b1017; font-weight: 600; }'
+        ].join('\n');
+    }
+
+    function ensureOverlayCss() {
+        const host = playlistStyleHost();
+        if (!host || !host.querySelector) return;
+        if (host.querySelector('style[data-fs-playlist-overlay]')) return;
+        const style = document.createElement('style');
+        style.setAttribute('data-fs-playlist-overlay', '1');
+        style.textContent = playlistOverlayCss();
+        host.appendChild(style);
+    }
+
+    function playlistDialog(options) {
+        ensureOverlayCss();
+        const opts = options || {};
+        return new Promise(resolve => {
+            const mask = el('div', 'fs-pl-mask');
+            const box = el('div', 'fs-pl-dialog');
+            box.appendChild(el('h5', '', opts.title || ''));
+            if (opts.text) box.appendChild(el('p', '', opts.text));
+            let input = null;
+            if (opts.input) {
+                input = el('input');
+                input.type = 'text';
+                input.value = opts.value || '';
+                input.placeholder = opts.placeholder || '';
+                box.appendChild(input);
+            }
+            const foot = el('div', 'fs-pl-dialog-foot');
+            const cancel = el('button', 'fs-pl-dialog-cancel', opts.cancelText || '取消');
+            cancel.type = 'button';
+            const ok = el('button', 'fs-pl-dialog-ok', opts.okText || '确定');
+            ok.type = 'button';
+            foot.append(cancel, ok);
+            box.appendChild(foot);
+            mask.appendChild(box);
+            const finish = value => {
+                document.removeEventListener('keydown', onKey, true);
+                mask.remove();
+                resolve(value);
+            };
+            const onKey = event => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    finish(null);
+                } else if (event.key === 'Enter' && input) {
+                    event.preventDefault();
+                    finish(input.value);
+                }
+            };
+            cancel.addEventListener('click', () => finish(null));
+            ok.addEventListener('click', () => finish(input ? input.value : true));
+            mask.addEventListener('click', event => {
+                if (event.target === mask) finish(null);
+            });
+            document.addEventListener('keydown', onKey, true);
+            playlistLayerHost().appendChild(mask);
+            setTimeout(() => {
+                if (input) {
+                    input.focus({ preventScroll: true });
+                    input.select();
+                } else {
+                    ok.focus({ preventScroll: true });
+                }
+            }, 30);
+        });
+    }
+
+    function askPlaylistName(title, value, placeholder) {
+        return playlistDialog({ title, input: true, value: value || '', placeholder: placeholder || '给片单起个名字' });
+    }
+
+    function askPlaylistConfirm(title, text) {
+        return playlistDialog({ title, text, okText: '删除', cancelText: '取消' }).then(result => result === true);
+    }
+
+    function movePlaylistLayer(node) {
+        playlistLayerHost().appendChild(node);
+        return node;
+    }
+
+    function buildPlaylistSection() {
+        ensurePlaylistStyle();
+        prunePlaylists();
+        const section = el('section', 'fs-pl-section');
+        ui.playlistSection = section;
+        paintPlaylistSection();
+        return section;
+    }
+
+    function attachPlaylistSection() {
+        const section = ui.playlistSection;
+        const wall = ui.wallWrap;
+        if (!section || !wall) return;
+        const parent = wall.parentElement;
+        if (!parent) return;
+        if (section.parentElement === parent && section.nextElementSibling === wall) return;
+        parent.insertBefore(section, wall);
+    }
+    function keepScrollPosition(run) {
+        const page = ui.page;
+        if (!page) {
+            run();
+            return;
+        }
+        const anchorEl = ui.wallEl || page.querySelector('.fs-main') || page.firstElementChild;
+        const beforeTop = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect().top : 0;
+        const top = page.scrollTop;
+        try {
+            run();
+        } finally {
+            if (anchorEl && anchorEl.getBoundingClientRect) {
+                const afterTop = anchorEl.getBoundingClientRect().top;
+                const delta = afterTop - beforeTop;
+                if (Math.abs(delta) > 0.5) page.scrollTop = page.scrollTop + delta;
+                else if (Math.abs(page.scrollTop - top) > 0.5) page.scrollTop = top;
+            } else {
+                page.scrollTop = top;
+            }
+        }
+    }
+    function patchPlaylistCard(id) {
+        const section = ui.playlistSection;
+        const item = playlistById(id);
+        if (!section || !item) return false;
+        let card = null;
+        for (const node of section.querySelectorAll('.fs-pl-card')) {
+            if (node.dataset && node.dataset.playlistId === id) {
+                card = node;
+                break;
+            }
+        }
+        if (!card) return false;
+        const countEl = card.querySelector('.fs-pl-count');
+        if (countEl) countEl.textContent = `${item.codes.length} 部`;
+        const timeEl = card.querySelector('.fs-pl-time');
+        if (timeEl) timeEl.textContent = `· ${agoText(item.updatedAt)}`;
+        const stat = section.querySelector('.fs-pl-stat');
+        if (stat) {
+            const total = collectionCodes().size;
+            const unfiled = unfiledCount();
+            stat.textContent = `已分类 ${formatNumber(total - unfiled)} 部 · 未分类 ${formatNumber(unfiled)} 部`;
+        }
+        return true;
+    }
+    function paintPlaylistSection() {
+        ensurePlaylistStyle();
+        const section = ui.playlistSection;
+        if (!section) return;
+        section.replaceChildren();
+        const current = ui.filter.playlist ? playlistById(ui.filter.playlist) : null;
+        if (current) {
+            paintPlaylistDetail(section, current);
+            return;
+        }
+        ui.filter.playlist = '';
+        const head = el('div', 'fs-pl-head');
+        head.appendChild(el('span', 'fs-pl-bar'));
+        head.appendChild(el('span', 'fs-pl-title', '我的片单'));
+        head.appendChild(el('span', 'fs-pl-chip', `${loadPlaylists().length} 个`));
+        const total = collectionCodes().size;
+        const unfiled = unfiledCount();
+        head.appendChild(el('span', 'fs-pl-stat', `已分类 ${formatNumber(total - unfiled)} 部 · 未分类 ${formatNumber(unfiled)} 部`));
+        head.appendChild(el('span', 'fs-pl-spacer'));
+        if (CURRENT_SITE === 'missav') {
+            const syncSiteBtn = el('button', 'fs-pl-act', '读取站点片单');
+            syncSiteBtn.type = 'button';
+            syncSiteBtn.title = '从站点拉取「我的片单」，导入为站点片单';
+            syncSiteBtn.addEventListener('click', () => { syncSitePlaylists({ force: true }); });
+            head.appendChild(syncSiteBtn);
+        }
+        const newBtn = el('button', 'fs-pl-new', '＋ 新建片单');
+        newBtn.type = 'button';
+        newBtn.addEventListener('click', () => { promptCreatePlaylist(); });
+        head.appendChild(newBtn);
+        section.appendChild(head);
+        const tip = el('p', 'fs-pl-tip');
+        tip.append(
+            el('b', '', '片单只能加入已收藏的影片'),
+            document.createTextNode('；如果大屏里找不到想加的影片，请先点右上角「同步收藏」再回来操作。')
+        );
+        section.appendChild(tip);
+
+        const grid = el('div', 'fs-pl-grid');
+        for (const item of loadPlaylists()) {
+            const card = el('div', item.source === 'site' ? 'fs-pl-card is-site' : 'fs-pl-card');
+            card.tabIndex = 0;
+            card.dataset.playlistId = item.id;
+            card.setAttribute('role', 'button');
+            card.addEventListener('click', () => openPlaylistDetail(item.id));
+            card.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                openPlaylistDetail(item.id);
+            });
+            const cover = el('div', 'fs-pl-cover');
+            paintPlaylistCover(cover, item);
+            cover.appendChild(el('span', 'fs-pl-badge', item.source === 'site' ? '站点' : '本地'));
+            const body = el('div', 'fs-pl-body');
+            const nameRow = el('div', 'fs-pl-name');
+            nameRow.appendChild(el('b', '', item.name));
+            const more = el('button', 'fs-pl-more', '⋯');
+            more.type = 'button';
+            more.title = '重命名 / 删除';
+            more.addEventListener('click', event => {
+                event.stopPropagation();
+                openPlaylistMenu(event.currentTarget, item);
+            });
+            nameRow.appendChild(more);
+            const meta = el('div', 'fs-pl-meta');
+            meta.appendChild(el('span', 'fs-pl-count', `${item.codes.length} 部`));
+            meta.appendChild(el('span', 'fs-pl-time', `· ${agoText(item.updatedAt)}`));
+            body.append(nameRow, meta);
+            card.append(cover, body);
+            grid.appendChild(card);
+        }
+        const newCard = el('div', 'fs-pl-empty-card');
+        newCard.setAttribute('role', 'button');
+        newCard.tabIndex = 0;
+        newCard.appendChild(icon('<path d="M12 5v14M5 12h14"/>'));
+        newCard.appendChild(el('b', '', '新建片单'));
+        newCard.appendChild(el('small', '', '从选中影片开始'));
+        newCard.addEventListener('click', () => { promptCreatePlaylist(); });
+        grid.appendChild(newCard);
+        if (unfiled > 0) {
+            const unfiledCard = el('div', 'fs-pl-unfiled');
+            unfiledCard.setAttribute('role', 'button');
+            unfiledCard.tabIndex = 0;
+            unfiledCard.appendChild(el('b', '', '未分类'));
+            unfiledCard.appendChild(el('span', '', `${formatNumber(unfiled)} 部`));
+            unfiledCard.appendChild(el('small', '', '点此筛选并归类'));
+            unfiledCard.addEventListener('click', () => {
+                ui.filter.playlist = '__none__';
+                ui.filter.limit = 48;
+                paintPlaylistSection();
+                paintWall();
+            });
+            grid.appendChild(unfiledCard);
+        }
+        section.appendChild(grid);
+        maybeAutoSyncSitePlaylists();
+    }
+
+    function paintPlaylistDetail(section, item) {
+        const crumb = el('div', 'fs-pl-crumb');
+        const back = el('button', '', '片单');
+        back.type = 'button';
+        back.addEventListener('click', backToPlaylistOverview);
+        crumb.append(back, el('span', '', '›'), el('span', '', item.name));
+        const badge = el('span', 'fs-pl-badge', item.source === 'site' ? '站点' : '本地');
+        badge.style.position = 'static';
+        crumb.appendChild(badge);
+        section.appendChild(crumb);
+
+        const wrap = el('div', 'fs-pl-detail');
+        const cover = el('div', 'fs-pl-detail-cover');
+        paintPlaylistCover(cover, item);
+        const main = el('div', 'fs-pl-detail-main');
+        main.appendChild(el('div', 'fs-pl-detail-name', item.name));
+        const liveCodes = collectionCodes();
+        const visibleCount = item.codes.filter(code => liveCodes.has(code)).length;
+        const subText = item.codes.length > visibleCount
+            ? `${item.codes.length} 部影片 · 墙内可见 ${visibleCount} 部（其余同番号或未收藏）· 更新于 ${agoText(item.updatedAt)}`
+            : `${item.codes.length} 部影片 · 更新于 ${agoText(item.updatedAt)}`;
+        main.appendChild(el('div', 'fs-pl-detail-sub', subText));
+        if (item.source === 'site') {
+            const siteTip = el('p', 'fs-pl-tip');
+            siteTip.append(
+                el('b', '', '脚本不能替你新建片单'),
+                document.createTextNode('，只能在站点已有的片单里加减影片。需要新片单请先到站点建立，再回来点「读取站点片单」；同步只增不减，站点那边改过之后也要重新读取。')
+            );
+            main.appendChild(siteTip);
+        }
+        const actions = el('div', 'fs-pl-detail-actions');
+        const renameBtn = el('button', 'fs-pl-act', '重命名');
+        renameBtn.type = 'button';
+        renameBtn.addEventListener('click', async () => {
+            const next = await askPlaylistName('重命名片单', item.name);
+            if (next === null) return;
+            if (!renamePlaylist(item.id, next)) return;
+            paintPlaylistSection();
+            paintWall();
+        });
+        const syncBtn = el('button', 'fs-pl-act', CURRENT_SITE === 'missav' ? '同步到站点' : '导出本片单');
+        syncBtn.type = 'button';
+        syncBtn.title = CURRENT_SITE === 'missav' ? '把本片单写入站点片单（MissAV）' : '导出该片单的番号列表';
+        syncBtn.addEventListener('click', () => {
+            if (CURRENT_SITE === 'missav') pushPlaylistToSite(item);
+            else exportPlaylist(item);
+        });
+        const backBtn = el('button', 'fs-pl-act', '返回总览');
+        backBtn.type = 'button';
+        backBtn.addEventListener('click', backToPlaylistOverview);
+        const delBtn = el('button', 'fs-pl-act is-danger', '删除片单');
+        delBtn.type = 'button';
+        delBtn.addEventListener('click', async () => {
+            if (!(await askPlaylistConfirm('删除片单', `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
+            deletePlaylist(item.id);
+            backToPlaylistOverview();
+        });
+        actions.append(renameBtn, syncBtn, backBtn, delBtn);
+        main.appendChild(actions);
+        wrap.append(cover, main);
+        section.appendChild(wrap);
+    }
+
+    async function promptCreatePlaylist(codes) {
+        const seed = Array.isArray(codes) && codes.length ? codes : [];
+        const name = await askPlaylistName('新建片单', seed.length ? `新片单（${seed.length} 部）` : '', '给片单起个名字');
+        if (name === null) return null;
+        const item = createPlaylist(name, seed);
+        if (!item) {
+            alert(loadPlaylists().length >= PLAYLIST_MAX ? `片单最多 ${PLAYLIST_MAX} 个` : '名称不能为空');
+            return null;
+        }
+        keepScrollPosition(() => {
+            paintPlaylistSection();
+            paintWall();
+        });
+        return item;
+    }
+
+    function openPlaylistMenu(anchor, item) {
+        closePlaylistPicker();
+        const box = el('div', 'fs-pl-picker');
+        box.style.width = '170px';
+        const rows = [
+            ['重命名', async () => {
+                const next = await askPlaylistName('重命名片单', item.name);
+                if (next === null) return;
+                renamePlaylist(item.id, next);
+                paintPlaylistSection();
+            }],
+            ['删除片单', async () => {
+                if (!(await askPlaylistConfirm('删除片单', `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
+                deletePlaylist(item.id);
+                paintPlaylistSection();
+                paintWall();
+            }]
+        ];
+        for (const [label, run] of rows) {
+            const row = el('div', label === '删除片单' ? 'fs-pl-picker-row is-danger' : 'fs-pl-picker-row');
+            row.appendChild(el('span', 'fs-pl-picker-name', label));
+            row.addEventListener('click', () => {
+                closePlaylistPicker();
+                run();
+            });
+            box.appendChild(row);
+        }
+        movePlaylistLayer(box);
+        const rect = anchor.getBoundingClientRect();
+        const width = 170;
+        box.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width))}px`;
+        box.style.top = `${Math.min(window.innerHeight - box.offsetHeight - 8, rect.bottom + 6)}px`;
+        playlistPicker = box;
+        setTimeout(() => {
+            document.addEventListener('pointerdown', playlistOutside, true);
+        }, 0);
+    }
+
+    function palettePickerOutside(event) {
+        if (!playlistPicker) return;
+        let path = [];
+        try {
+            path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+        } catch (error) {
+            path = [];
+        }
+        if (path.indexOf(playlistPicker) >= 0) return;
+        if (path.some(node => node && node.nodeType === 1 && playlistPicker.contains(node))) return;
+        if (playlistPicker.contains(event.target)) return;
+        closePlaylistPicker();
+    }
+
+    function playlistOutside(event) {
+        palettePickerOutside(event);
+    }
+
+    function closePlaylistPicker() {
+        document.removeEventListener('pointerdown', playlistOutside, true);
+        try {
+            const host = playlistStyleHost();
+            const active = (host && host.activeElement) || document.activeElement;
+            if (active && typeof active.blur === 'function') active.blur();
+        } catch (error) { }
+        if (playlistPicker) {
+            playlistPicker.remove();
+            playlistPicker = null;
+        }
+    }
+
+    function openPlaylistPicker(anchor, codes) {
+        closePlaylistPicker();
+        const list = codes.map(code => String(code || '').toUpperCase()).filter(Boolean);
+        if (!list.length) return;
+        const box = el('div', 'fs-pl-picker');
+        box.appendChild(el('h4', '', `加入 ${list.length} 部到`));
+        const picked = new Set();
+        const rows = [];
+        const paintRows = () => {
+            for (const row of rows) {
+                const on = picked.has(row.id);
+                row.node.classList.toggle('is-on', on);
+                row.box.textContent = on ? '✓' : '';
+            }
+        };
+        for (const item of loadPlaylists()) {
+            const row = el('div', 'fs-pl-picker-row');
+            const boxEl = el('span', 'fs-pl-picker-box');
+            const node = row;
+            row.append(boxEl, el('span', 'fs-pl-picker-name', item.name), el('span', 'fs-pl-picker-num', String(item.codes.length)));
+            row.addEventListener('click', () => {
+                if (picked.has(item.id)) picked.delete(item.id);
+                else picked.add(item.id);
+                paintRows();
+            });
+            rows.push({ id: item.id, node, box: boxEl });
+            box.appendChild(row);
+        }
+        let created = null;
+        const newRow = el('div', 'fs-pl-picker-new');
+        newRow.appendChild(icon('<path d="M12 5v14M5 12h14"/>'));
+        newRow.appendChild(el('span', '', '新建片单并加入'));
+        newRow.addEventListener('click', async () => {
+            created = await promptCreatePlaylist(list);
+            if (created) closePlaylistPicker();
+        });
+        box.appendChild(newRow);
+        const foot = el('div', 'fs-pl-picker-foot');
+        const cancel = el('button', 'fs-pl-picker-cancel', '取消');
+        cancel.type = 'button';
+        cancel.addEventListener('click', closePlaylistPicker);
+        const ok = el('button', 'fs-pl-picker-ok', '加入');
+        ok.type = 'button';
+        ok.addEventListener('click', () => {
+            if (!picked.size) {
+                closePlaylistPicker();
+                return;
+            }
+            let total = 0;
+            for (const id of picked) total += addCodesToPlaylist(id, list);
+            closePlaylistPicker();
+            let patched = true;
+            for (const id of picked) patched = patchPlaylistCard(id) && patched;
+            if (!patched) {
+                keepScrollPosition(() => {
+                    paintPlaylistSection();
+                    paintWall();
+                });
+            }
+            pushLog(`＋ 已加入 ${total} 条记录到 ${picked.size} 个片单`);
+        });
+        foot.append(cancel, ok);
+        box.appendChild(foot);
+        movePlaylistLayer(box);
+        const rect = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 40, right: 280, bottom: 200, top: 160 };
+        const width = 246;
+        box.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, rect.left))}px`;
+        box.style.top = `${Math.min(window.innerHeight - box.offsetHeight - 8, rect.bottom + 6)}px`;
+        playlistPicker = box;
+        setTimeout(() => document.addEventListener('pointerdown', playlistOutside, true), 0);
+    }
+
+    function exportPlaylist(item) {
+        const payload = { site: CURRENT_SITE, name: item.name, count: item.codes.length, codes: item.codes.slice() };
+        try {
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = el('a');
+            link.href = url;
+            link.download = `片单-${item.name}-${item.codes.length}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+        } catch (error) {
+            debugLog(error, 'fs-playlist-export');
+        }
+    }
+
+    function sitePlaylistCodeSet(item) {
+        const set = new Set();
+        for (const code of item.codes) set.add(String(code || '').toUpperCase());
+        return set;
+    }
+
+    function movieUrlOfCode(code) {
+        const first = String(location.pathname || '').split('/').filter(Boolean)[0] || '';
+        const prefix = /^(en|cn|ja|ko|tw)$/i.test(first) ? `/${first}` : '';
+        return `${prefix}/${String(code || '').toLowerCase()}`;
+    }
+
+    function hrefOfCode(code) {
+        const key = String(code || '').toUpperCase();
+        const hit = allItems().find(entry => String(entry.code || '').toUpperCase() === key);
+        if (hit && hit.href) return hit.href;
+        return location.origin + movieUrlOfCode(code);
+    }
+
+    function findAddToPlaylistNodes(doc) {
+        if (!doc || !doc.querySelectorAll) return [];
+        const re = /(加入片單|加入片单|添加到片单|添加至片單|加入播放清單|加入播放列表|片單|片单|播放清單|播放列表|add\s*to\s*playlist|add\s*to\s*list|playlist)/i;
+        const bad = /(建立|创建|新建|create|刪除|删除|delete|移除|remove|已經|已在)/i;
+        const scored = [];
+        const seen = new Set();
+        const push = (node, score) => {
+            if (!node || seen.has(node)) return;
+            seen.add(node);
+            scored.push({ node, score });
+        };
+        for (const node of doc.querySelectorAll('*')) {
+            if (!node || node.nodeType !== 1) continue;
+            let attr = '';
+            try {
+                attr = String(node.getAttribute('@click') || node.getAttribute('x-on:click') || node.getAttribute('data-action') || '');
+            } catch (error) {
+                attr = '';
+            }
+            if (/playlist/i.test(attr) && node.tagName === 'BUTTON') push(node, 10);
+        }
+        for (const node of doc.querySelectorAll('button, a, [role="button"]')) {
+            const text = String(node.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!text || text.length > 24 || !re.test(text) || bad.test(text)) continue;
+            push(node, node.tagName === 'BUTTON' ? 6 : 2);
+        }
+        scored.sort((a, b) => b.score - a.score);
+        return scored.map(entry => entry.node);
+    }
+
+    function describePlaylistTriggers(doc) {
+        if (!doc || !doc.querySelectorAll) return '';
+        return Array.from(doc.querySelectorAll('button, a, [role="button"]'))
+            .map(node => String(node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 12))
+            .filter(text => text && /片|單|单|清|list|play|fav|收藏|save/i.test(text))
+            .slice(0, 8)
+            .join(' / ');
+    }
+
+    function foldPlaylistName(text) {
+        return String(text || '')
+            .replace(/^\s*(?:片單|片单|播放清單|播放列表|playlist)\s*[:：]\s*/i, '')
+            .replace(/\s+/g, '')
+            .trim();
+    }
+
+    function findPlaylistCheckbox(doc, name) {
+        if (!doc || !doc.querySelectorAll) return null;
+        const want = foldPlaylistName(name);
+        if (!want) return null;
+        for (const input of doc.querySelectorAll('input[type="checkbox"]')) {
+            const id = input.getAttribute('id');
+            let label = null;
+            if (id) {
+                try {
+                    label = doc.querySelector('label[for="' + id.replace(/"/g, '\\"') + '"]');
+                } catch (error) {
+                    label = null;
+                }
+            }
+            if (!label) {
+                const row = input.closest('div');
+                label = row ? row.querySelector('label') : null;
+            }
+            if (!label) continue;
+            if (foldPlaylistName(label.textContent) !== want) continue;
+            return { input, label };
+        }
+        const all = [...doc.querySelectorAll('input[type="checkbox"]')];
+        if (all.length === 1) {
+            const only = all[0];
+            const row = only.closest('div');
+            const label = row ? row.querySelector('label') : null;
+            if (label) return { input: only, label };
+        }
+        return null;
+    }
+
+    function findPlaylistOptionNodes(doc, name) {
+        if (!doc || !doc.querySelectorAll) return [];
+        const want = foldPlaylistName(name);
+        const out = [];
+        for (const node of doc.querySelectorAll('label, button, a, li, [role="menuitem"]')) {
+            if (foldPlaylistName(node.textContent) !== want) continue;
+            if (node.children.length > 2) continue;
+            out.push(node);
+        }
+        return out;
+    }
+
+    async function addCodeToSitePlaylist(frame, code, playlistName) {
+        const url = hrefOfCode(code);
+        const loaded = await loadFrame(frame, url, 20000);
+        if (!loaded) return { ok: false, reason: '详情页加载超时' };
+        await sleep(700);
+        try {
+            const win = frame.contentWindow;
+            if (win) {
+                win.confirm = () => true;
+                win.alert = () => { };
+            }
+        } catch (error) { }
+
+        const doc = frameDoc(frame);
+        const buttons = findAddToPlaylistNodes(doc);
+        if (!buttons.length) {
+            const peek = describePlaylistTriggers(doc);
+            return { ok: false, reason: `未找到「加入片單」入口${peek ? `（页面候选：${peek}）` : '（页面无可点按钮）'}` };
+        }
+
+        let picked = null;
+        let opened = false;
+        for (const button of buttons.slice(0, 3)) {
+            let beforeHref = '';
+            try {
+                beforeHref = frameDoc(frame).location.href;
+            } catch (error) {
+                beforeHref = '';
+            }
+            humanClick(button);
+            for (let step = 0; step < 12; step += 1) {
+                await sleep(400);
+                const current = frameDoc(frame);
+                if (!current) break;
+                if (current.querySelector('input[type="checkbox"]')) {
+                    opened = true;
+                    break;
+                }
+                let href = '';
+                try {
+                    href = current.location.href;
+                } catch (error) {
+                    href = '';
+                }
+                if (beforeHref && href && href !== beforeHref) break;
+            }
+            if (opened) {
+                picked = findPlaylistCheckbox(frameDoc(frame), playlistName);
+                if (picked) break;
+            }
+        }
+        if (!picked) {
+            const options = findPlaylistOptionNodes(frameDoc(frame), playlistName);
+            if (!options.length) return { ok: false, reason: `弹出的片单里没找到「${playlistName}」` };
+            humanClick(options[0]);
+            await sleep(1200);
+            return { ok: true };
+        }
+
+        humanClick(picked.input);
+        await sleep(900);
+        if (picked.input.checked) return { ok: true };
+        humanClick(picked.label);
+        await sleep(900);
+        if (picked.input.checked) return { ok: true };
+        return { ok: false, reason: '勾选后复选框未变为选中' };
+    }
+
+    async function autoPushPlaylist(item) {
+        if (running) return;
+        if (CURRENT_SITE !== 'missav') {
+            pushLog('⚠️ 只有 MissAV 有站点片单');
+            return;
+        }
+        let siteCodes = [];
+        try {
+            const html = await fetchSiteHtmlRaw(sitePlaylistUrl(item.siteId || ''));
+            siteCodes = codesFromHtml(html);
+        } catch (error) {
+            pushLog(`⚠️ 读取站点片单失败：${error.message}`);
+            return;
+        }
+        const onSite = new Set(siteCodes);
+        const todo = item.codes.filter(code => !onSite.has(String(code || '').toUpperCase()));
+        if (!todo.length) {
+            pushLog(`✅ 「${item.name}」已是最新，站点已有 ${siteCodes.length} 部`);
+            return;
+        }
+        if (!window.confirm(`即将把「${item.name}」的 ${todo.length} 部影片加入站点片单：\n· 站点已有 ${siteCodes.length} 部，会自动跳过\n· 每部约 3 秒，可随时停止\n\n确定继续？`)) return;
+
+        await runCollectionTask('同步片单到站点', async token => {
+            pushLog(`📤 开始同步「${item.name}」：待加入 ${todo.length} 部`);
+            setProgress(0.02, '准备中…');
+            let frame;
+            let ok = 0;
+            let fail = 0;
+            let processed = 0;
+            try {
+                frame = createHiddenFrame();
+                for (const code of todo) {
+                    if (token.cancelled) break;
+                    const result = await addCodeToSitePlaylist(frame, code, item.name);
+                    if (result.ok) ok++;
+                    else {
+                        fail++;
+                        if (fail <= 5) pushLog(`⚠️ ${code} 加入失败：${result.reason}`);
+                    }
+                    processed++;
+                    setProgress(processed / todo.length, `同步 ${processed}/${todo.length}`);
+                    if (processed % 5 === 0) {
+                        pushLog(`🧾 已处理 ${processed}/${todo.length} · 成功 ${ok}${fail ? ` · 失败 ${fail}` : ''}`);
+                    }
+                    if (!token.cancelled && processed < todo.length) await sleep(400);
+                }
+                const status = processed === todo.length ? '完成' : '已停止';
+                pushLog(`同步片单${status}：成功 ${ok} · 失败 ${fail} · 未处理 ${todo.length - processed}`);
+                setProgress(processed / todo.length, `${status} · ${processed}/${todo.length}`);
+            } finally {
+                frame?.remove();
+            }
+        });
+    }
+
+    function pushPlaylistToSite(item) {
+        if (CURRENT_SITE !== 'missav') {
+            exportPlaylist(item);
+            return;
+        }
+        autoPushPlaylist(item);
+    }
+
+    function playlistsExportPayload() {
+        return loadPlaylists().map(item => ({ id: item.id, name: item.name, codes: item.codes.slice(), source: item.source }));
+    }
+
     function buildPage() {
         const page = el('div', 'fs-page');
         ui.page = page;
@@ -28142,7 +29647,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         main.appendChild(networkWrap);
         ui.networkWrap = networkWrap;
 
+        main.appendChild(buildPlaylistSection());
         main.appendChild(buildWallSection());
+        attachPlaylistSection();
 
         const footer = el('div', 'fs-footer');
         footer.append(
@@ -28424,7 +29931,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const payload = {
             exportedAt: new Date().toISOString(),
             items: allItems(),
-            enriched: state.enriched
+            enriched: state.enriched,
+            playlists: playlistsExportPayload()
         };
         download(`影片收藏-${stamp()}.json`, JSON.stringify(payload, null, 2));
         pushLog(`💾 已导出 JSON：${allItems().length} 部`);
