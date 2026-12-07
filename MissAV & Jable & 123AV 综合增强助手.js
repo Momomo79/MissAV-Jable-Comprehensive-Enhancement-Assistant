@@ -29353,6 +29353,54 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     let dupRev = -1;
     let dupCache = [];
 
+    function dateCodeKey(code) {
+        const m = /^(\d{6})[-_](\d{2,3})$/.exec(String(code || '').trim());
+        return m ? `${m[1]}-${m[2]}` : '';
+    }
+
+    function parseDurationSec(raw) {
+        const parts = String(raw || '').trim().split(':').map(Number);
+        if (parts.length < 2 || parts.length > 3 || parts.some(n => !Number.isFinite(n) || n < 0)) return 0;
+        return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1];
+    }
+
+    function normCompareText(value) {
+        return String(value || '').toLowerCase().replace(/[\s\-_—–|｜:：/\\.,，。!！?？「」『』【】()（）\[\]]+/g, '').trim();
+    }
+
+    function baseMakerKey(value) {
+        return normCompareText(String(value || '').split('/')[0]);
+    }
+
+    function enrichedForCode(code) {
+        const key = String(code || '').toUpperCase();
+        return (key && state.enriched[key]) || state.enriched[code] || {};
+    }
+
+    function sameUncensoredMovie(a, b) {
+        if (!a || !b) return false;
+        const ea = enrichedForCode(a.code);
+        const eb = enrichedForCode(b.code);
+        const makerA = baseMakerKey(ea.maker);
+        const makerB = baseMakerKey(eb.maker);
+        if (makerA && makerB && makerA !== makerB) return false;
+
+        const durA = parseDurationSec(a.duration);
+        const durB = parseDurationSec(b.duration);
+        if (durA > 0 && durB > 0 && Math.abs(durA - durB) > 180) return false;
+
+        if (makerA && makerB && makerA === makerB) return true;
+
+        const actA = new Set((Array.isArray(ea.actress) ? ea.actress : []).map(normCompareText).filter(Boolean));
+        if (actA.size && Array.isArray(eb.actress) && eb.actress.some(name => actA.has(normCompareText(name)))) return true;
+
+        const titleA = normCompareText(a.title);
+        const titleB = normCompareText(b.title);
+        if (titleA.length >= 4 && titleA === titleB) return true;
+
+        return false;
+    }
+
     function findDuplicates() {
         if (dupRev === dataRev) return dupCache;
         const groups = new Map();
@@ -29361,6 +29409,28 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (!groups.has(item.code)) groups.set(item.code, []);
             groups.get(item.code).push(item);
         }
+
+        const byDateKey = new Map();
+        for (const code of groups.keys()) {
+            const dk = dateCodeKey(code);
+            if (!dk) continue;
+            if (!byDateKey.has(dk)) byDateKey.set(dk, []);
+            byDateKey.get(dk).push(code);
+        }
+        for (const codes of byDateKey.values()) {
+            if (codes.length < 2) continue;
+            const hyphen = codes.find(c => c.includes('-'));
+            const under = codes.find(c => c.includes('_'));
+            if (!hyphen || !under) continue;
+            const listH = groups.get(hyphen) || [];
+            const listU = groups.get(under) || [];
+            const matched = listH.some(a => listU.some(b => sameUncensoredMovie(a, b)));
+            if (!matched) continue;
+            groups.set(`${hyphen} / ${under}`, [...listH, ...listU]);
+            groups.delete(hyphen);
+            groups.delete(under);
+        }
+
         dupCache = Array.from(groups.entries())
             .filter(entry => entry[1].length > 1)
             .map(([code, items]) => ({ code, items }))
@@ -29382,7 +29452,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function dedupeItems() {
         const groups = findDuplicates();
         if (!groups.length) return 0;
-        const score = item => (item.cover ? 2 : 0) + (item.duration ? 1 : 0);
+        const score = item => {
+            const meta = enrichedForCode(item.code);
+            return (Array.isArray(meta.actress) && meta.actress.length ? 8 : 0)
+                + (meta.maker ? 4 : 0)
+                + (Array.isArray(meta.genre) && meta.genre.length ? 2 : 0)
+                + (item.cover ? 2 : 0)
+                + (item.duration ? 1 : 0);
+        };
         let removed = 0;
         for (const group of groups) {
             const keep = group.items.slice().sort((a, b) => score(b) - score(a) || (a.firstSeen || 0) - (b.firstSeen || 0))[0];
