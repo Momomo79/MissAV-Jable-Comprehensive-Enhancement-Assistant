@@ -3204,7 +3204,8 @@
         "[av-helper] 初始化失败:": "[av-helper] Initialisation failed:",
         "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV favorites are fetched from /me/collection with ?page=N; sign-in required",
         "{0} 讨论": "{0} reviews",
-        "{0} 影单": "{0} lists"
+        "{0} 影单": "{0} lists",
+        "🏷️ 已自动补全识别 {0} 部历史影片番号": "Auto-recognized codes for {0} saved titles"
         },
         ja: {
         "播放": "再生",
@@ -4516,7 +4517,8 @@
         "[av-helper] 初始化失败:": "[av-helper] 初期化に失敗:",
         "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV のお気に入りは /me/collection から ?page=N で取得します。ログインが必要です",
         "{0} 讨论": "{0} レビュー",
-        "{0} 影单": "{0} リスト"
+        "{0} 影单": "{0} リスト",
+        "🏷️ 已自动补全识别 {0} 部历史影片番号": "過去の作品 {0} 件の品番を自動補完しました"
         }
     };
     let currentLang = (() => {
@@ -33225,7 +33227,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
         const backfilled = backfillMissingCodes();
         refreshAll();
-        if (backfilled > 0) pushLog(`🏷️ 已自动补全识别 ${backfilled} 部历史影片番号`);
+        if (backfilled > 0) pushLog(tv('🏷️ 已自动补全识别 {0} 部历史影片番号', [backfilled]));
         document.addEventListener('keydown', onEscape, true);
         document.addEventListener('keydown', onShortcut, true);
         if (!allItems().length) runSync();
