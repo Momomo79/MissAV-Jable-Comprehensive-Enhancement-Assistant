@@ -27012,11 +27012,17 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
     }
 
-    function pickCode(text) {
+    const SLUG_SUFFIX_RE = /(?:[-_](?:uncensored[-_]?leak|uncensored|leak|chinese[-_]?subtitle|english[-_]?subtitle|chinese|english|subtitle|sub|hd|fhd|4k|vr))+$/i;
+    const BRANDED_DATE_SLUG_RE = /^(?:caribbeancom(?:pr)?|carib(?:pr)?|1?pondo|10musume|pacopacomama|paco|heydouga|muramura|kin8tengoku|kin8)[-_](\d{6}[-_]\d{2,3})$/i;
+
+    function pickCode(text, options) {
         const source = String(text || '');
         if (!source) return '';
-        const fc2 = /fc2[-\s_]?(?:ppv[-\s_]?)?(\d{5,7})/i.exec(source);
+        const allowYearNum = Boolean(options && options.allowYearNum);
+        const fc2 = /fc2[-\s_]?(?:ppv[-\s_]?)?(\d{5,8})/i.exec(source);
         if (fc2) return `FC2-PPV-${fc2[1]}`;
+        const xxxAv = /(?:^|[^A-Za-z0-9])xxx[-_\s]?av[-_\s]?(\d{4,6})(?!\d)/i.exec(source);
+        if (xxxAv) return `XXX-AV-${xxxAv[1]}`;
         const re = /([A-Za-z]{2,10})[-\s_]?(\d{2,5})(?!\d)/g;
         let match;
         while ((match = re.exec(source))) {
@@ -27024,13 +27030,35 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const num = match[2];
             if (CODE_BLOCK_PREFIX.has(prefix)) continue;
             if (num.length < 2) continue;
-            if (/^(?:19|20)\d{2}$/.test(num)) continue;
+            if (!allowYearNum && /^(?:19|20)\d{2}$/.test(num)) continue;
             const start = match.index;
             const before = start > 0 ? source[start - 1] : '';
             if (before && /[A-Za-z0-9]/.test(before)) continue;
             return `${prefix}-${num}`;
         }
         return '';
+    }
+
+    function pickCodeFromSlug(slug) {
+        const raw = String(slug || '').trim();
+        if (!raw) return '';
+        const target = raw.replace(SLUG_SUFFIX_RE, '') || raw;
+        const fc2 = /fc2[-\s_]?(?:ppv[-\s_]?)?(\d{5,8})/i.exec(target);
+        if (fc2) return `FC2-PPV-${fc2[1]}`;
+        const xxxAv = /^xxx[-_]av[-_](\d{4,6})$/i.exec(target);
+        if (xxxAv) return `XXX-AV-${xxxAv[1]}`;
+        const brandedDate = BRANDED_DATE_SLUG_RE.exec(target);
+        if (brandedDate) return brandedDate[1];
+        const dateCode = /^(\d{6}[-_]\d{2,3})$/.exec(target);
+        if (dateCode) return dateCode[1];
+        const tokyoHot = /^(?:tokyo[-_]?hot[-_])?([nk]\d{4})$/i.exec(target);
+        if (tokyoHot) return tokyoHot[1].toUpperCase();
+        const alnum = /^((?:\d{1,3}[A-Za-z]{2,6}|[A-Za-z][A-Za-z0-9]{1,9}))[-_](\d{2,5})$/i.exec(target);
+        if (alnum) {
+            const prefix = alnum[1].toUpperCase();
+            if (!CODE_BLOCK_PREFIX.has(prefix)) return `${prefix}-${alnum[2]}`;
+        }
+        return pickCode(target, { allowYearNum: true });
     }
 
     function extractCode(href, title) {
@@ -27042,9 +27070,25 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         } catch (error) {
             slug = '';
         }
-        const fromSlug = pickCode(slug);
+        const fromSlug = pickCodeFromSlug(slug);
         if (fromSlug) return fromSlug;
         return pickCode(title);
+    }
+
+    function backfillMissingCodes() {
+        let fixed = 0;
+        for (const item of Object.values(state.items)) {
+            if (!item || item.code || !item.href) continue;
+            const code = extractCode(item.href, item.title);
+            if (!code) continue;
+            item.code = code;
+            fixed += 1;
+        }
+        if (fixed > 0) {
+            bumpData();
+            persist(true);
+        }
+        return fixed;
     }
 
     function cleanTitle(raw, code) {
@@ -31941,10 +31985,17 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const code = String(value || '').toUpperCase();
             if (code) set.add(code);
         };
-        const hrefRe = /href="[^"]*?\/([a-zA-Z]{2,6}-\d{2,5})(?=[\/"'?#])/g;
+        const hrefRe = /href="([^"]+)"/gi;
         let match = hrefRe.exec(text);
         while (match) {
-            push(match[1]);
+            const rawHref = match[1];
+            if (!/\/(?:playlists?|actresses?|genres?|tags?|makers?|series|search|saved)\//i.test(rawHref)) {
+                const seg = rawHref.split('?')[0].split('#')[0].split('/').filter(Boolean).pop() || '';
+                if (seg && !/\.[a-z0-9]{2,5}$/i.test(seg)) {
+                    const code = pickCodeFromSlug(decodeSafe(seg));
+                    if (code) push(code);
+                }
+            }
             match = hrefRe.exec(text);
         }
         const attrRe = /(?:data-[a-z-]+|title|alt)="([^"]*?\b([A-Za-z]{2,6}-\d{2,5})\b[^"]*)"/g;
@@ -33172,7 +33223,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         ui.root.appendChild(ui.page);
         document.body.appendChild(host);
 
+        const backfilled = backfillMissingCodes();
         refreshAll();
+        if (backfilled > 0) pushLog(`🏷️ 已自动补全识别 ${backfilled} 部历史影片番号`);
         document.addEventListener('keydown', onEscape, true);
         document.addEventListener('keydown', onShortcut, true);
         if (!allItems().length) runSync();
