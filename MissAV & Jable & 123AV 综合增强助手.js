@@ -44,6 +44,11 @@
 // @connect      javdb.com
 // @connect      www.javdatabase.com
 // @connect      javdatabase.com
+// @connect      www.1pondo.tv
+// @connect      www.10musume.com
+// @connect      www.pacopacomama.com
+// @connect      www.caribbeancom.com
+// @connect      www.caribbeancompr.com
 // @connect      api.allorigins.win
 // @connect      api.codetabs.com
 // @connect      whos.tv
@@ -2547,7 +2552,8 @@
         "⚠️ 没有可备份的收藏，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ No favorites to back up. Make sure you're logged in and the favorites URL is correct.",
         "⚠️ 站点声明 {0} 页，本次只收到 {1} 条，后续页可能被登录态或反爬拦截": "⚠️ The site reports {0} pages, but only {1} items were received; later pages may be blocked by login state or anti-scraping.",
         "⚠️ 该地址没有解析到收藏卡片，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ No favorite cards parsed from this URL. Make sure you're logged in and the favorites URL is correct.",
-        "「公开资料补全」匿名查询 JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。": "\"Public-data enrich\" queries JavDB and JAV Database anonymously and fills only missing actress / genre / studio fields; sync and \"Deep enrich details\" still use the site's detail pages.",
+        "「公开资料补全」匿名查询 JavBus、DTI 官方、JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。": "\"Public-data enrich\" queries JavBus, official DTI studios, JavDB, and JAV Database anonymously and fills only missing actress / genre / studio fields; sync and \"Deep enrich details\" still use the site's detail pages.",
+        "DTI 官方": "DTI Official",
         "从大屏移除这 {0} 条？\n不影响站点收藏，同步时也会跳过它们。": "Remove these {0} entries from the dashboard?\nSite favorites are unaffected, and sync will skip them.",
         "公开来源遇到验证或限流时，本轮停止查询该来源。未查到的条目可稍后重试，已有资料不受影响。": "If a public source shows a captcha or rate limit, this round stops querying it. Unresolved items can be retried later; existing data is unaffected.",
         "公开资料补全{0}：补齐 {1} · 部分补齐 {2} · 未匹配 {3} · 缺所需字段 {4} · 暂未确认 {5} · 本轮未处理 {6}": "Public-data enrich {0}: filled {1} · partial {2} · unmatched {3} · missing fields {4} · unconfirmed {5} · skipped {6}",
@@ -3860,7 +3866,8 @@
         "⚠️ 没有可备份的收藏，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ バックアップできるお気に入りがありません。ログイン済みで、お気に入りページの URL が正しいか確認してください。",
         "⚠️ 站点声明 {0} 页，本次只收到 {1} 条，后续页可能被登录态或反爬拦截": "⚠️ サイトは {0} ページとしていますが、今回は {1} 件のみ取得しました。以降のページはログイン状態や Bot 対策で遮断された可能性があります。",
         "⚠️ 该地址没有解析到收藏卡片，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ この URL からお気に入りカードを解析できません。ログイン済みで、お気に入りページの URL が正しいか確認してください。",
-        "「公开资料补全」匿名查询 JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。": "「公開情報で補完」は JavDB と JAV Database に匿名で照会し、欠けている女優 / ジャンル / メーカーのみ補います。同期と「詳細を深く補完」は引き続きサイト内の詳細ページを使用します。",
+        "「公开资料补全」匿名查询 JavBus、DTI 官方、JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。": "「公開情報で補完」は JavBus・DTI 公式・JavDB・JAV Database に匿名で照会し、欠けている女優 / ジャンル / メーカーのみ補います。同期と「詳細を深く補完」は引き続きサイト内の詳細ページを使用します。",
+        "DTI 官方": "DTI 公式",
         "从大屏移除这 {0} 条？\n不影响站点收藏，同步时也会跳过它们。": "この {0} 件をダッシュボードから削除しますか？\nサイトのお気に入りには影響せず、同期時もスキップされます。",
         "公开来源遇到验证或限流时，本轮停止查询该来源。未查到的条目可稍后重试，已有资料不受影响。": "公開ソースで認証やレート制限が発生した場合、この回はそのソースの照会を停止します。未取得の項目は後で再試行でき、既存のデータには影響しません。",
         "公开资料补全{0}：补齐 {1} · 部分补齐 {2} · 未匹配 {3} · 缺所需字段 {4} · 暂未确认 {5} · 本轮未处理 {6}": "公開情報で補完 {0}：補完 {1} · 一部補完 {2} · 未一致 {3} · 必要項目不足 {4} · 未確認 {5} · 今回未処理 {6}",
@@ -27077,14 +27084,55 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return pickCode(title);
     }
 
+    function pickStrictSlugCode(href) {
+        let slug = '';
+        try {
+            const url = new URL(href, location.origin);
+            const parts = url.pathname.split('/').filter(Boolean);
+            slug = decodeSafe(parts[parts.length - 1] || '');
+        } catch (error) {
+            return '';
+        }
+        const target = String(slug || '').trim().replace(SLUG_SUFFIX_RE, '') || String(slug || '').trim();
+        if (!target) return '';
+        const fc2 = /^fc2[-\s_]?(?:ppv[-\s_]?)?(\d{5,8})$/i.exec(target);
+        if (fc2) return `FC2-PPV-${fc2[1]}`;
+        const xxxAv = /^xxx[-_]av[-_](\d{4,6})$/i.exec(target);
+        if (xxxAv) return `XXX-AV-${xxxAv[1]}`;
+        const brandedDate = BRANDED_DATE_SLUG_RE.exec(target);
+        if (brandedDate) return brandedDate[1];
+        const dateCode = /^(\d{6}[-_]\d{2,3})$/.exec(target);
+        if (dateCode) return dateCode[1];
+        const tokyoHot = /^(?:tokyo[-_]?hot[-_])?([nk]\d{4})$/i.exec(target);
+        if (tokyoHot) return tokyoHot[1].toUpperCase();
+        return '';
+    }
+
     function backfillMissingCodes() {
         let fixed = 0;
         for (const item of Object.values(state.items)) {
-            if (!item || item.code || !item.href) continue;
-            const code = extractCode(item.href, item.title);
-            if (!code) continue;
-            item.code = code;
-            fixed += 1;
+            if (!item || !item.href) continue;
+            if (!item.code) {
+                const code = extractCode(item.href, item.title);
+                if (!code) continue;
+                item.code = code;
+                fixed += 1;
+                continue;
+            }
+            const strict = pickStrictSlugCode(item.href);
+            if (!strict) continue;
+            const cur = String(item.code).trim();
+            if (cur === strict) continue;
+            if (cur.toUpperCase() === strict) {
+                if (state.enriched[cur] && !state.enriched[strict]) state.enriched[strict] = state.enriched[cur];
+                item.code = strict;
+                fixed += 1;
+                continue;
+            }
+            if (javDbCodeKey(cur) !== javDbCodeKey(strict)) {
+                item.code = strict;
+                fixed += 1;
+            }
         }
         if (fixed > 0) {
             bumpData();
@@ -27903,7 +27951,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     existing.cover = card.cover;
                     changed = true;
                 }
-                if (card.code && !existing.code) {
+                if (card.code && (!existing.code || (pickStrictSlugCode(card.href) && javDbCodeKey(existing.code) !== javDbCodeKey(card.code)))) {
                     existing.code = card.code;
                     changed = true;
                 }
@@ -28841,13 +28889,19 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         ? typeof value === 'string' && Boolean(value.trim())
         : Array.isArray(value) && value.length > 0;
 
-    async function fetchPublicMetadataDoc(url, host) {
-        const response = await withHostLimit(`public-meta:${host}`, 500, () => gmSend(url, { anonymous: true, timeout: 10000 }));
+    async function fetchPublicMetadataDoc(url, host, options) {
+        const opts = options || {};
+        const reqOpts = { anonymous: true, timeout: 10000 };
+        if (opts.headers) reqOpts.headers = opts.headers;
+        const response = await withHostLimit(`public-meta:${host}`, 500, () => gmSend(url, reqOpts));
         const final = new URL(response.finalUrl || url);
         const html = String(response.responseText || '');
-        if (final.protocol !== 'https:' || final.hostname.replace(/^www\./, '') !== host ||
-            /\/(?:login|sign[-_]?in|sessions\/new)\/?$/i.test(final.pathname)) {
-            throw new Error('已跳转到登录页或其他域名');
+        const sameHost = final.protocol === 'https:' && final.hostname.replace(/^www\./, '') === host;
+        const isLoginPath = /\/(?:login|sign[-_]?in|sessions\/new)\/?$/i.test(final.pathname);
+        if (!sameHost || isLoginPath) {
+            const error = new Error('已跳转到登录页或其他域名');
+            if (sameHost && isLoginPath) error.loginRequired = true;
+            throw error;
         }
         if (/^cf-mitigated:\s*challenge\b/im.test(response.responseHeaders || '') || (html && isBlockedHtml(html))) {
             throw new Error('站点要求验证');
@@ -28859,30 +28913,289 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return toDoc(html);
     }
 
-    async function fetchPublicJavDb(code, token) {
-        const host = 'javdb.com';
-        const codeKey = javDbCodeKey(code);
-        const query = new URLSearchParams({ q: code, f: 'all' });
-        const search = await fetchPublicMetadataDoc(`https://${host}/search?${query}`, host);
-        if (!search || token.cancelled) return null;
-        const cards = search.querySelectorAll('a[href^="/v/"]');
-        const matches = new Set();
-        for (const card of cards) {
-            const path = card.getAttribute('href');
-            if (/^\/v\/[A-Za-z0-9_-]+$/.test(path) && javDbCodeKey(card.querySelector('.video-title strong')?.textContent) === codeKey) {
-                matches.add(path);
+    function parsePublicJavBusDoc(doc, code, expectedCode) {
+        if (!doc) return null;
+        const infoRoot = doc.querySelector('.movie .info') || doc.querySelector('.info') || doc.body;
+        if (!infoRoot) return null;
+        const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+        const findFieldText = labelRe => {
+            for (const header of infoRoot.querySelectorAll('span.header')) {
+                const label = clean(header.textContent).replace(/[：:]\s*$/, '');
+                if (!labelRe.test(label)) continue;
+                const row = header.closest('p') || header.parentElement;
+                if (!row) continue;
+                const anchor = row.querySelector('a[href]');
+                if (anchor) return clean(anchor.textContent);
+                const spans = Array.from(row.querySelectorAll('span')).filter(node => node !== header);
+                if (spans.length) return clean(spans.map(node => node.textContent).join(' '));
+                return clean(row.textContent).replace(/^[^:：]+[:：]\s*/, '').trim();
+            }
+            return '';
+        };
+        const actual = findFieldText(/^(?:識別碼|识别码|ID)$/i);
+        if (!actual) return { unverified: true };
+        const actualKey = javDbCodeKey(actual);
+        if (actualKey !== javDbCodeKey(code) && (!expectedCode || actualKey !== javDbCodeKey(expectedCode))) return null;
+
+        const maker = findFieldText(/^(?:製作商|制作商)$/i) || findFieldText(/^(?:發行商|发行商)$/i) || '';
+        const genre = [...new Set(Array.from(infoRoot.querySelectorAll('.genre a[href*="/genre/"], a[href*="/genre/"]'), anchor => {
+            const href = anchor.getAttribute('href') || '';
+            if (!/\/genre\/[^/?#]+/i.test(href)) return '';
+            return clean(anchor.textContent);
+        }).filter(Boolean))].slice(0, 20);
+
+        const actressNodes = doc.querySelectorAll('.star-name a, .movie .info a[href*="/star/"], #avatar-waterfall .avatar-box span');
+        const actress = [...new Set(Array.from(actressNodes, node => {
+            const name = clean(node.getAttribute && node.getAttribute('title') ? node.getAttribute('title') : node.textContent);
+            if (!name || /^(?:暫無出演者資訊|暂无出演者资讯|多選提交|多选提交)$/.test(name)) return '';
+            return name;
+        }).filter(Boolean))].slice(0, 20);
+
+        return { info: { actress, genre, maker } };
+    }
+
+    const JAVBUS_SKIP_CODE_RE = /^(?:FC2-PPV-|XXX-AV-|SIRO-|(?:259)?LUXU-|(?:200)?GANA-|(?:300)?(?:MIUM|NTK|MAAN)-|(?:390)?JAC-|(?:230)?ORE-|(?:420)?(?:STCV|HOI)-)/i;
+
+    async function fetchPublicJavBus(code, token) {
+        if (JAVBUS_SKIP_CODE_RE.test(String(code || '').trim())) return null;
+        const host = 'javbus.com';
+        const candidates = [code];
+        if (/^\d{6}-\d{2,3}$/.test(code)) candidates.push(code.replace('-', '_'));
+        else if (/^\d{6}_\d{2,3}$/.test(code)) candidates.push(code.replace('_', '-'));
+        const heyzo = /^HEYZO-(\d{1,3})$/i.exec(code);
+        if (heyzo) candidates.push(`HEYZO-${heyzo[1].padStart(4, '0')}`);
+        const reqOpts = { headers: JB_PAGE_HEADERS };
+        for (const candidate of candidates) {
+            if (token && token.cancelled) return null;
+            const url = `https://www.${host}/${encodeURIComponent(candidate)}`;
+            let doc = null;
+            try {
+                doc = await fetchPublicMetadataDoc(url, host, reqOpts);
+            } catch (error) {
+                const msg = String((error && error.message) || '');
+                if (!/40[13]|429|验证|登录|冷却/i.test(msg) && (!token || !token.cancelled)) {
+                    await sleep(2500);
+                    doc = await fetchPublicMetadataDoc(url, host, reqOpts);
+                } else {
+                    throw error;
+                }
+            }
+            if (!doc) continue;
+            const parsed = parsePublicJavBusDoc(doc, code, candidate);
+            if (parsed) return parsed;
+        }
+        return null;
+    }
+
+    const DTI_NOISE_TAG_RE = /^(?:1080p|720p|480p|4k|60fps|30fps|hd|fhd|uhd|超vip|vip|年間|vr)$/i;
+
+    function cleanDtiGenres(list) {
+        return [...new Set((Array.isArray(list) ? list : [])
+            .map(v => String(v || '').replace(/\s+/g, ' ').trim())
+            .filter(v => v && !DTI_NOISE_TAG_RE.test(v))
+        )].slice(0, 20);
+    }
+
+    async function fetchDtiJsonStudio(host, movieId, makerLabel) {
+        const url = `https://www.${host}/dyn/phpauto/movie_details/movie_id/${encodeURIComponent(movieId)}.json`;
+        const response = await withHostLimit(`public-meta:${host}`, 350, () => gmSend(url, { anonymous: true, timeout: 9000 }));
+        if (response.status === 404) return null;
+        if (response.status < 200 || response.status >= 300 || !response.responseText) {
+            throw new Error(response.status ? `HTTP ${response.status}` : '响应为空');
+        }
+        let data;
+        try {
+            data = JSON.parse(response.responseText);
+        } catch (error) {
+            return null;
+        }
+        if (!data || typeof data !== 'object') return null;
+        if (data.MovieID && javDbCodeKey(data.MovieID) !== javDbCodeKey(movieId)) return null;
+        const rawActors = Array.isArray(data.ActressesJa) && data.ActressesJa.length
+            ? data.ActressesJa
+            : String(data.Actor || '').split(/[,、，]/);
+        const actress = [...new Set(rawActors.map(v => String(v || '').replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, 20);
+        const genre = cleanDtiGenres(data.UCNAME);
+        if (!actress.length && !genre.length && !makerLabel) return null;
+        return { info: { actress, genre, maker: makerLabel } };
+    }
+
+    function toUint8ArraySafe(buffer) {
+        if (!buffer) return null;
+        if (buffer instanceof Uint8Array) return buffer;
+        if (ArrayBuffer.isView(buffer)) return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+        if (buffer instanceof ArrayBuffer || Object.prototype.toString.call(buffer) === '[object ArrayBuffer]') {
+            return new Uint8Array(buffer);
+        }
+        return null;
+    }
+
+    function decodeHtmlBuffer(buffer, headers, defaultEnc) {
+        const bytes = toUint8ArraySafe(buffer);
+        if (!bytes) return '';
+        const headerMatch = /charset=([a-zA-Z0-9_-]+)/i.exec(String(headers || ''));
+        let charset = headerMatch ? headerMatch[1].toLowerCase() : '';
+        if (!charset) {
+            let asciiHead = '';
+            const len = Math.min(bytes.length, 4096);
+            for (let i = 0; i < len; i++) asciiHead += String.fromCharCode(bytes[i]);
+            const metaMatch = /charset=["']?([a-zA-Z0-9_-]+)/i.exec(asciiHead);
+            if (metaMatch) charset = metaMatch[1].toLowerCase();
+        }
+        const fallbackEnc = defaultEnc || 'utf-8';
+        const enc = charset
+            ? (/euc[-_]?jp/i.test(charset) ? 'euc-jp' : (/shift[-_]?jis|sjis|cp932/i.test(charset) ? 'shift_jis' : 'utf-8'))
+            : fallbackEnc;
+        try {
+            return new TextDecoder(enc).decode(bytes);
+        } catch (error) {
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+    }
+
+    function parseCaribDoc(doc, defaultMaker) {
+        if (!doc) return null;
+        const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+        let actress = [];
+        let genre = [];
+        let studio = '';
+        for (const row of doc.querySelectorAll('li.movie-spec')) {
+            const title = clean(row.querySelector('.spec-title')?.textContent);
+            const content = row.querySelector('.spec-content');
+            if (!title || !content) continue;
+            if (/^出演/.test(title)) {
+                actress = [...new Set(Array.from(content.querySelectorAll('a, [itemprop="name"]'), n => clean(n.textContent)).filter(Boolean))].slice(0, 20);
+            } else if (/^タグ/.test(title)) {
+                genre = cleanDtiGenres(Array.from(content.querySelectorAll('a'), n => clean(n.textContent)));
+            } else if (/^スタジオ/.test(title)) {
+                studio = clean(content.querySelector('a')?.textContent || content.textContent);
             }
         }
-        if (matches.size !== 1) return null;
-        const url = `https://${host}${matches.values().next().value}`;
-        const detail = await fetchPublicMetadataDoc(url, host);
-        if (!detail) return null;
-        const number = Array.from(detail.querySelectorAll('.panel-block strong')).find(node =>
-            /^(?:番號|番号|識別碼|识别码|ID|DVD ID|Code)\s*[:：]?$/i.test(node.textContent.trim()));
-        const actual = number?.closest('.panel-block')?.querySelector('.value')?.textContent;
-        if (!actual) return { unverified: true };
-        if (javDbCodeKey(actual) !== codeKey) return null;
-        return { info: parseJavdbMovieDocument(detail, code, url) };
+        const maker = studio ? `${defaultMaker} / ${studio}` : defaultMaker;
+        if (!actress.length && !genre.length) return null;
+        return { info: { actress, genre, maker } };
+    }
+
+    async function fetchCaribHtmlStudio(host, movieId, defaultMaker) {
+        const url = `https://www.${host}/moviepages/${encodeURIComponent(movieId)}/index.html`;
+        const response = await withHostLimit(`public-meta:${host}`, 350, () => gmSend(url, { anonymous: true, timeout: 9000, responseType: 'arraybuffer' }));
+        if (response.status === 404) return null;
+        if (response.status < 200 || response.status >= 300) {
+            throw new Error(response.status ? `HTTP ${response.status}` : '响应为空');
+        }
+        const binary = toUint8ArraySafe(response.response);
+        const html = binary
+            ? decodeHtmlBuffer(binary, response.responseHeaders, 'euc-jp')
+            : String(response.responseText || '');
+        if (!html.trim()) return null;
+        return parseCaribDoc(toDoc(html), defaultMaker);
+    }
+
+    async function fetchPublicDti(code, token) {
+        const m = /^(\d{6})([-_])(\d{2,3})$/.exec(String(code || '').trim());
+        if (!m) return null;
+        const [, datePart, sep, seq] = m;
+        const underId = `${datePart}_${seq}`;
+        const hyphenId = `${datePart}-${seq}`;
+
+        let plan;
+        if (seq.length === 2) {
+            plan = [
+                () => fetchDtiJsonStudio('10musume.com', underId, '天然むすめ')
+            ];
+        } else if (sep === '_') {
+            plan = seq === '100'
+                ? [
+                    () => fetchDtiJsonStudio('pacopacomama.com', underId, 'パコパコママ'),
+                    () => fetchDtiJsonStudio('1pondo.tv', underId, '一本道'),
+                    () => fetchCaribHtmlStudio('caribbeancompr.com', underId, 'カリビアンコムプレミアム')
+                ]
+                : [
+                    () => fetchDtiJsonStudio('1pondo.tv', underId, '一本道'),
+                    () => fetchDtiJsonStudio('pacopacomama.com', underId, 'パコパコママ'),
+                    () => fetchCaribHtmlStudio('caribbeancompr.com', underId, 'カリビアンコムプレミアム'),
+                    () => fetchCaribHtmlStudio('caribbeancom.com', hyphenId, 'カリビアンコム')
+                ];
+        } else {
+            plan = [
+                () => fetchCaribHtmlStudio('caribbeancompr.com', underId, 'カリビアンコムプレミアム'),
+                () => fetchCaribHtmlStudio('caribbeancom.com', hyphenId, 'カリビアンコム'),
+                () => fetchDtiJsonStudio('1pondo.tv', underId, '一本道'),
+                () => fetchDtiJsonStudio('pacopacomama.com', underId, 'パコパコママ')
+            ];
+        }
+
+        let lastError = null;
+        let attempted = 0;
+        let errored = 0;
+        for (const step of plan) {
+            if (token && token.cancelled) return null;
+            attempted += 1;
+            try {
+                const hit = await step();
+                if (hit) return hit;
+            } catch (error) {
+                errored += 1;
+                lastError = error;
+            }
+        }
+        if (attempted > 0 && errored === attempted && lastError) throw lastError;
+        return null;
+    }
+
+    const JAVDB_AMATEUR_PREFIX_MAP = {
+        LUXU: '259LUXU',
+        GANA: '200GANA',
+        MIUM: '300MIUM',
+        NTK: '300NTK',
+        MAAN: '300MAAN',
+        JAC: '390JAC',
+        ORE: '230ORE',
+        STCV: '420STCV',
+        HOI: '420HOI'
+    };
+
+    async function fetchPublicJavDb(code, token) {
+        const host = 'javdb.com';
+        const candidates = [];
+        const am = /^([A-Z]{2,6})-(\d{2,5})$/.exec(String(code || '').toUpperCase());
+        if (am && JAVDB_AMATEUR_PREFIX_MAP[am[1]]) {
+            candidates.push(`${JAVDB_AMATEUR_PREFIX_MAP[am[1]]}-${am[2]}`);
+        }
+        candidates.push(code);
+
+        for (const candidate of candidates) {
+            if (token && token.cancelled) return null;
+            const codeKey = javDbCodeKey(candidate);
+            const query = new URLSearchParams({ q: candidate, f: 'all' });
+            const search = await fetchPublicMetadataDoc(`https://${host}/search?${query}`, host);
+            if (!search || token.cancelled) return null;
+            const cards = search.querySelectorAll('a[href^="/v/"]');
+            const matches = new Set();
+            for (const card of cards) {
+                const path = card.getAttribute('href');
+                if (/^\/v\/[A-Za-z0-9_-]+$/.test(path) && javDbCodeKey(card.querySelector('.video-title strong')?.textContent) === codeKey) {
+                    matches.add(path);
+                }
+            }
+            if (matches.size !== 1) continue;
+            const url = `https://${host}${matches.values().next().value}`;
+            let detail;
+            try {
+                detail = await fetchPublicMetadataDoc(url, host);
+            } catch (error) {
+                if (error && error.loginRequired) return { unverified: true };
+                throw error;
+            }
+            if (!detail) continue;
+            const number = Array.from(detail.querySelectorAll('.panel-block strong')).find(node =>
+                /^(?:番號|番号|識別碼|识别码|ID|DVD ID|Code)\s*[:：]?$/i.test(node.textContent.trim()));
+            const actual = number?.closest('.panel-block')?.querySelector('.value')?.textContent;
+            if (!actual) return { unverified: true };
+            if (javDbCodeKey(actual) !== codeKey) continue;
+            return { info: parseJavdbMovieDocument(detail, candidate, url) };
+        }
+        return null;
     }
 
     async function fetchPublicJavDatabase(code) {
@@ -28916,6 +29229,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     async function runPublicEnrich() {
         if (running) return;
+        const corrected = backfillMissingCodes();
         const pending = [];
         const seen = new Set();
         for (const item of allItems()) {
@@ -28932,9 +29246,21 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             return;
         }
         return runCollectionTask(t('公开资料补全'), async token => {
-            pending.sort((a, b) => (publicMetaAttempts.get(a) || 0) - (publicMetaAttempts.get(b) || 0));
+            if (corrected > 0) pushLog(tv('🏷️ 已自动补全识别 {0} 部历史影片番号', [corrected]));
+            const priorityOf = code => {
+                const meta = state.enriched[code] || {};
+                const needsCore = !hasPublicMeta(meta.actress, 'actress') || !hasPublicMeta(meta.genre, 'genre');
+                if (!needsCore) return 2;
+                return JAVBUS_SKIP_CODE_RE.test(code) ? 1 : 0;
+            };
+            pending.sort((a, b) => (priorityOf(a) - priorityOf(b)) || ((publicMetaAttempts.get(a) || 0) - (publicMetaAttempts.get(b) || 0)));
             const batch = pending.slice(0, normalizeEnrichLimit(state.settings.enrichLimit));
-            const sources = [['JavDB', fetchPublicJavDb], ['JAV Database', fetchPublicJavDatabase]];
+            const sources = [
+                ['JavBus', 'JavBus', fetchPublicJavBus],
+                ['DTI', t('DTI 官方'), fetchPublicDti],
+                ['JavDB', 'JavDB', fetchPublicJavDb],
+                ['JAV Database', 'JAV Database', fetchPublicJavDatabase]
+            ];
             const unavailable = new Set();
             const counts = { complete: 0, partial: 0, missing: 0, noFields: 0, deferred: 0 };
             let done = 0;
@@ -28948,7 +29274,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 let unverified = false;
                 let changed = false;
                 const used = new Set();
-                for (const [name, lookup] of sources) {
+                for (const [name, label, lookup] of sources) {
                     if (token.cancelled || PUBLIC_META_FIELDS.every(field => hasPublicMeta(next[field], field))) break;
                     if (unavailable.has(name)) continue;
                     let result;
@@ -28956,7 +29282,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         result = await lookup(code, token);
                     } catch (error) {
                         unavailable.add(name);
-                        pushLog(tv('⚠️ {0} 暂不可用，本轮停止查询此来源：{1}', [name, error?.message || '请求失败']));
+                        pushLog(tv('⚠️ {0} 暂不可用，本轮停止查询此来源：{1}', [label, error?.message || '请求失败']));
                         continue;
                     }
                     if (token.cancelled || !result) continue;
@@ -29118,7 +29444,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const playbacks = playbackMap();
         if (viewsRev === dataRev && viewsPlaybackAt === playbackCache.at) return viewsCache;
         const list = allItems().map(item => {
-            const meta = item.code ? state.enriched[item.code] : null;
+            const codeKey = item.code ? String(item.code).toUpperCase() : '';
+            const meta = codeKey ? (state.enriched[codeKey] || state.enriched[item.code] || null) : null;
             const code = item.code || '';
             const title = (meta && meta.title ? cleanTitle(meta.title, item.code) || item.title : item.title) || item.code || '未命名';
             const actress = (meta && meta.actress) || [];
@@ -29543,7 +29870,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         tools.append(enrich, publicEnrich, range, stop);
         ui.actionButtons.push(enrich, publicEnrich);
 
-        const syncNote = el('div', 'fs-sync-note', t('「公开资料补全」匿名查询 JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。'));
+        const syncNote = el('div', 'fs-sync-note', t('「公开资料补全」匿名查询 JavBus、DTI 官方、JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。'));
         const syncWarn = el('div', 'fs-sync-note fs-sync-warn', t('公开来源遇到验证或限流时，本轮停止查询该来源。未查到的条目可稍后重试，已有资料不受影响。'));
 
         const progress = el('div', 'fs-progress-wrap');
