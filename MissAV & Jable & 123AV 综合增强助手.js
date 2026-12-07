@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      1.9.0
-// @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
+// @version      2.0.0
+// @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
 // @icon64       https://jable.tv/favicon.ico
@@ -1081,13 +1081,14 @@
         const site = item && item.site ? item.site : SITE_TAG;
         const slug = String(item && item.slug ? item.slug : '').trim();
         const name = String(item && item.name ? item.name : '');
+        const hashSlug = /^[0-9a-f]{16,}$/i.test(slug);
         if (site === 'jable') {
-            if (slug) return `https://jable.tv/models/${encodeURIComponent(slug)}/`;
+            if (slug && !hashSlug) return `https://jable.tv/models/${encodeURIComponent(slug)}/`;
             return `https://jable.tv/search/${encodeURIComponent(name)}/`;
         }
         if (site === '123av') {
             const prefix = avLocalePrefix();
-            if (slug) return `https://123av.com${prefix}/actresses/${encodeURIComponent(slug)}`;
+            if (slug && !hashSlug) return `https://123av.com${prefix}/actresses/${encodeURIComponent(slug)}`;
             return `https://123av.com${prefix}/search?q=${encodeURIComponent(name)}`;
         }
         if (slug) return `https://missav.ws/actresses/${encodeURIComponent(slug)}`;
@@ -1884,6 +1885,3064 @@
         }
     };
     const SITE_TAG = SITE_KEY;
+    const LANG_KEY = 'uiLang';
+    const LANGS = ['zh', 'en', 'ja'];
+    const LANG_LABELS = { zh: '简体中文', en: 'English', ja: '日本語' };
+    const LANG_LABELS_COMPACT = { zh: '中文', en: 'EN', ja: '日本語' };
+    function langLabel(code) {
+        if (currentLang === 'zh') return LANG_LABELS[code];
+        return LANG_LABELS_COMPACT[code] || LANG_LABELS[code];
+    }
+    const I18N = {
+        en: {
+        "播放": "Play",
+        "暂停": "Pause",
+        "停止": "Stop",
+        "关闭": "Close",
+        "打开": "Open",
+        "取消": "Cancel",
+        "确定": "Confirm",
+        "确认": "Confirm",
+        "保存": "Save",
+        "重置": "Reset",
+        "删除": "Delete",
+        "清空": "Clear",
+        "复制": "Copy",
+        "导出": "Export",
+        "导入": "Import",
+        "搜索": "Search",
+        "刷新": "Refresh",
+        "下载": "Download",
+        "应用": "Apply",
+        "返回": "Back",
+        "添加": "Add",
+        "编辑": "Edit",
+        "全部": "All",
+        "无": "None",
+        "默认": "Default",
+        "自定义": "Custom",
+        "开启": "On",
+        "关闭：": "Off",
+        "成功": "Success",
+        "失败": "Failed",
+        "完成": "Done",
+        "进行中": "In progress",
+        "已启用": "Enabled",
+        "已禁用": "Disabled",
+        "取消收藏": "Unfavorite",
+        "收藏": "Favorite",
+        "删除片单": "Delete playlist",
+        "清空片单": "Clear playlist",
+        "新建": "New",
+        "新建片单": "New playlist",
+        "重命名": "Rename",
+        "移出片单": "Remove from playlist",
+        "加入片单": "Add to playlist",
+        "导出本片单": "Export playlist",
+        "播放设置": "Playback",
+        "字幕设置": "Subtitles",
+        "音量设置": "Volume",
+        "过滤设置": "Filter",
+        "情报设置": "Info",
+        "追番关注": "Follow",
+        "设置与外观": "Settings & appearance",
+        "字幕": "Subtitles",
+        "音量": "Volume",
+        "过滤": "Filter",
+        "情报": "Info",
+        "设置": "Settings",
+        "追番": "Follow",
+        "倍速": "Speed",
+        "按住加速": "Hold to speed up",
+        "双击跳转": "Double-tap seek",
+        "跳转秒数": "Seek seconds",
+        "记住播放位置": "Remember position",
+        "断点续播": "Resume playback",
+        "自动连播": "Autoplay next",
+        "循环播放": "Loop",
+        "单集循环": "Loop one",
+        "列表循环": "Loop all",
+        "随机播放": "Shuffle",
+        "顺序播放": "Play in order",
+        "区间循环": "A-B loop",
+        "设置起点": "Set start",
+        "设置终点": "Set end",
+        "清除区间": "Clear range",
+        "全屏": "Fullscreen",
+        "画中画": "Picture in picture",
+        "网页全屏": "Page fullscreen",
+        "影院模式": "Theater mode",
+        "截图": "Screenshot",
+        "录制": "Record",
+        "镜像": "Mirror",
+        "旋转": "Rotate",
+        "倍速播放": "Speed playback",
+        "恢复默认": "Restore defaults",
+        "图片增强": "Image enhancement",
+        "画面缩放": "Zoom",
+        "亮度": "Brightness",
+        "对比度": "Contrast",
+        "饱和度": "Saturation",
+        "锐化": "Sharpen",
+        "画面旋转": "Rotate",
+        "水平翻转": "Flip horizontal",
+        "垂直翻转": "Flip vertical",
+        "字幕开关": "Subtitles",
+        "字幕大小": "Subtitle size",
+        "字幕位置": "Subtitle position",
+        "时间偏移": "Time offset",
+        "提前": "Earlier",
+        "延后": "Later",
+        "加载本地": "Load local",
+        "清除字幕": "Clear subtitles",
+        "字幕源": "Subtitle source",
+        "字幕名称": "Subtitle name",
+        "匹配字幕": "Match subtitles",
+        "下载字幕": "Download subtitle",
+        "双语字幕": "Bilingual subtitles",
+        "字幕描边": "Subtitle outline",
+        "字幕背景": "Subtitle background",
+        "音频增益": "Audio gain",
+        "声道模式": "Channel mode",
+        "双声道": "Stereo",
+        "单声道": "Mono",
+        "左声道": "Left channel",
+        "右声道": "Right channel",
+        "音量增强": "Volume boost",
+        "输出设备": "Output device",
+        "静音": "Mute",
+        "取消静音": "Unmute",
+        "启用过滤": "Enable filter",
+        "过滤已开启": "Filter on",
+        "过滤已关闭": "Filter off",
+        "黑名单": "Blacklist",
+        "女优屏蔽": "Actress block",
+        "题材屏蔽": "Genre block",
+        "番号屏蔽": "Code block",
+        "已屏蔽": "Blocked",
+        "显示已屏蔽": "Show blocked",
+        "隐藏已屏蔽": "Hide blocked",
+        "添加规则": "Add rule",
+        "规则列表": "Rule list",
+        "逗号或换行分隔": "Separate by comma or newline",
+        "全部時間": "All time",
+        "已觀看": "Watched",
+        "黑名單": "Blacklist",
+        "影片信息": "Video info",
+        "女优信息": "Actress info",
+        "番号": "Code",
+        "标题": "Title",
+        "时长": "Duration",
+        "发行日期": "Release date",
+        "发行商": "Studio",
+        "厂牌": "Label",
+        "系列": "Series",
+        "导演": "Director",
+        "女优": "Actress",
+        "男优": "Actor",
+        "题材": "Genre",
+        "评分": "Rating",
+        "评论": "Comments",
+        "剧照": "Stills",
+        "影单": "Lists",
+        "关联作品": "Related",
+        "相似影片": "Similar",
+        "复制番号": "Copy code",
+        "在 JavDB 搜索该番号": "Search on JavDB",
+        "在 JavBus 搜索": "Search on JavBus",
+        "打开原站": "Open source site",
+        "数据大屏": "Dashboard",
+        "影片收藏大屏": "Favorites dashboard",
+        "收藏总数": "Total favorites",
+        "同步收藏": "Sync favorites",
+        "深度补全": "Deep enrich",
+        "补全": "Enrich",
+        "批量选择": "Select multiple",
+        "全选": "Select all",
+        "取消全选": "Clear selection",
+        "加载更多": "Load more",
+        "没有匹配的影片": "No matching videos",
+        "还没有收藏数据": "No favorites yet",
+        "读取站点片单": "Load site playlists",
+        "同步到站点": "Sync to site",
+        "返回总览": "Back to overview",
+        "我的片单": "My playlists",
+        "未分类": "Unfiled",
+        "点此批量归类": "Tap to file them",
+        "还有未归类": "Unfiled videos",
+        "片单管理：重命名或删除": "Playlist: rename or delete",
+        "只看片单内": "Playlist only",
+        "清除筛选": "Clear filter",
+        "已追番": "Following",
+        "关注本页": "Follow this page",
+        "取消关注": "Unfollow",
+        "收藏女优": "Favorite actress",
+        "全部已读": "Mark all read",
+        "有新作品": "New releases",
+        "追番列表": "Follow list",
+        "批量管理": "Batch manage",
+        "重新同步收藏页": "Re-sync favorites page",
+        "重新抓取": "Re-fetch",
+        "女优收藏": "Actress favorites",
+        "女优资料": "Actress profile",
+        "作品数量": "Works",
+        "出道年份": "Debut year",
+        "生日": "Birthday",
+        "身高": "Height",
+        "三围": "Measurements",
+        "罩杯": "Cup",
+        "刚刚": "Just now",
+        "分钟前": "min ago",
+        "小时前": "hr ago",
+        "天前": "days ago",
+        "未命名": "Untitled",
+        "已停止": "Stopped",
+        "已暂停": "Paused",
+        "已看完": "Watched",
+        "观看中": "Watching",
+        "未观看": "Unwatched",
+        "加载中": "Loading",
+        "处理中": "Processing",
+        "准备中": "Preparing",
+        "已完成": "Completed",
+        "共": "Total",
+        "部": "",
+        "个": "",
+        "移动端": "Mobile",
+        "桌面端": "Desktop",
+        "匿名": "Anonymous",
+        "未知": "Unknown",
+        "折叠设置面板": "Collapse settings",
+        "展开设置面板": "Expand settings",
+        "主题": "Theme",
+        "外观": "Appearance",
+        "语言": "Language",
+        "透明度": "Opacity",
+        "模糊": "Blur",
+        "紧凑模式": "Compact mode",
+        "面板宽度": "Panel width",
+        "保存设置": "Save settings",
+        "重置位置": "Reset position",
+        "本站": "This site",
+        "站外": "External",
+        "简体中文": "Simplified Chinese",
+        "英语": "English",
+        "日语": "Japanese",
+        "JavBus 影片": "JavBus video",
+        "JavDB 收录": "Indexed on JavDB",
+        "JavDB 详情：{0}": "JavDB detail: {0}",
+        "JavDB 搜索：{0}": "JavDB search: {0}",
+        "JavBus 详情：{0}": "JavBus detail: {0}",
+        "[关闭]": "[Close]",
+        "{0} {1} 秒": "{0} {1}s",
+        "{0} 个": "{0}",
+        "{0} 个在线源": "{0} online sources",
+        "{0} 个源": "{0} sources",
+        "{0} 作品列表": "{0} works",
+        "{0} 分": "{0} min",
+        "{0} 剧照": "{0} stills",
+        "{0} 收藏": "{0} favorites",
+        "{0} 星": "{0} stars",
+        "{0} 的作品": "Works by {0}",
+        "{0} 部": "{0}",
+        "{0}视图": "{0} view",
+        "⏹ 已停止": "⏹ Stopped",
+        "⏹ 已手动停止": "⏹ Stopped manually",
+        "❌ 备份失败：{0}": "❌ Backup failed: {0}",
+        "一键去重": "Dedupe all",
+        "一键启停": "Toggle all",
+        "专情长情 ({0})": "Devoted ({0})",
+        "个番号": "codes",
+        "临时加速": "Temporary boost",
+        "从头播放": "Play from start",
+        "从女优收藏中移除": "Remove from actress favorites",
+        "从选中影片开始": "Start from selected video",
+        "作品资料": "Work details",
+        "偏爱 {0}": "Prefers {0}",
+        "全部 {0}": "All {0}",
+        "公开资料补全": "Public-data enrich",
+        "共 0 部": "0 total",
+        "共 {0} 部影片": "{0} videos total",
+        "关闭大屏": "Close dashboard",
+        "关闭女优收藏": "Close actress favorites",
+        "关闭提示": "Dismiss",
+        "出生": "Birth",
+        "切换到{0}视图": "Switch to {0} view",
+        "切换站点互不影响": "Sites stay independent",
+        "删除选中": "Delete selected",
+        "刷新列表": "Refresh list",
+        "刷新档案": "Refresh profile",
+        "刷新统计数据": "Refresh stats",
+        "剧场模式": "Theater mode",
+        "剧照画廊": "Still gallery",
+        "加入": "Add",
+        "加入 {0} 部到": "Add {0} to",
+        "加速中": "Boosting",
+        "原站 ↗": "Source site ↗",
+        "双击快进快退": "Double-tap to seek",
+        "反选": "Invert selection",
+        "取消选择": "Clear selection",
+        "只清脚本缓存": "Clear script cache only",
+        "同步 {0}": "Sync {0}",
+        "启用声音设备路由": "Enable audio device routing",
+        "启用路由": "Enable routing",
+        "启用黑名单屏蔽": "Enable blacklist blocking",
+        "圆点越大收藏越多": "Bigger dot, more favorites",
+        "在新标签页观看": "Watch in new tab",
+        "在线字幕源": "Online subtitle sources",
+        "声音设备路由": "Audio device routing",
+        "备份": "Backup",
+        "备份与清理": "Backup & cleanup",
+        "备注（只保存在本机）": "Note (stored locally only)",
+        "复制番号 {0}": "Copy code {0}",
+        "多": "More",
+        "完播": "Finished",
+        "完整标题": "Full title",
+        "官方剧照 ({0})": "Official stills ({0})",
+        "官方剧照与社区短评": "Official stills & community reviews",
+        "实时预览": "Live preview",
+        "密码": "Password",
+        "导入 JSON": "Import JSON",
+        "导入失败：{0}": "Import failed: {0}",
+        "导出 JSON": "Export JSON",
+        "少": "Less",
+        "屏幕常亮": "Keep screen awake",
+        "展开 / 收起日志": "Expand / collapse log",
+        "展开影片": "Expand video",
+        "展开或折叠设置面板": "Expand or collapse settings",
+        "展开面板": "Expand panel",
+        "已从上次位置继续：": "Resumed from last position: ",
+        "已加载 {0} 条": "Loaded {0}",
+        "已就绪": "Ready",
+        "已看部数": "Watched count",
+        "已过滤": "Filtered",
+        "已选 {0} 位": "{0} selected",
+        "已选择：{0}": "Selected: {0}",
+        "已配置黑名单规则": "Blacklist rules configured",
+        "广泛涉猎": "Wide range",
+        "开始备份": "Start backup",
+        "弱化显示模式": "Dimmed mode",
+        "当前已过滤视频数": "Currently filtered",
+        "当前站点：{0}": "Current site: {0}",
+        "影响已看库与统计": "Affects watched list & stats",
+        "快捷操作": "Quick actions",
+        "快捷条": "Quick bar",
+        "总开关": "Master switch",
+        "总收藏": "Total favorites",
+        "情报分类": "Info categories",
+        "打包下载与本地清空": "Download all & clear local",
+        "打开剧照 {0}": "Open still {0}",
+        "打开女优收藏大屏": "Open actress favorites",
+        "打开影片收藏大屏": "Open favorites dashboard",
+        "打开播放设置": "Open playback settings",
+        "打开观影数据大屏": "Open watch dashboard",
+        "批量": "Batch",
+        "批量打标签": "Batch tag",
+        "批量移除": "Batch remove",
+        "把选中的影片加入片单": "Add selected videos to playlist",
+        "拖动调整字幕列表大小": "Drag to resize subtitle list",
+        "按住 {0}": "Hold {0}",
+        "按住加速键提速": "Hold the boost key to speed up",
+        "按住可拖动面板": "Hold to drag panel",
+        "按时长过滤": "Filter by duration",
+        "按站点独立记忆": "Remembered per site",
+        "授权设备": "Authorize device",
+        "排序：{0}": "Sort: {0}",
+        "搜索女优": "Search actresses",
+        "搜索观影记录": "Search watch history",
+        "播放 / 暂停": "Play / Pause",
+        "播放器上的快捷操作条": "Quick bar on player",
+        "播放行为": "Playback behaviour",
+        "收藏批量备份": "Bulk favorites backup",
+        "收藏页": "Favorites page",
+        "收起": "Collapse",
+        "敏锐速览型": "Quick scanner",
+        "数据专业版": "Data pro",
+        "数据记录": "Data logging",
+        "数量上限": "Count limit",
+        "新建片单并加入": "New playlist & add",
+        "无社交": "No socials",
+        "显示过滤条": "Show filter bar",
+        "暂无数据": "No data yet",
+        "暂无行为数据": "No behaviour data yet",
+        "暂未获取": "Not fetched yet",
+        "最短时长过滤：{0}": "Min duration filter: {0}",
+        "最近观看": "Recently watched",
+        "未选择": "Not selected",
+        "本站影片": "This site's videos",
+        "本站收藏": "This site's favorites",
+        "松开立即恢复原速度": "Release to restore speed",
+        "样式与时间轴": "Style & timeline",
+        "核心题材基因": "Core genre DNA",
+        "桌面端隐藏": "Hide on desktop",
+        "档案": "Profile",
+        "检查更新": "Check for updates",
+        "模块开关": "Module switches",
+        "正在同步最新收藏…": "Syncing latest favorites…",
+        "正在获取…": "Fetching…",
+        "正在获取影单影片…": "Fetching list videos…",
+        "正在获取情报…": "Fetching info…",
+        "每轮补全": "Per-batch enrich",
+        "没有检测到输出设备": "No output device detected",
+        "测试音": "Test tone",
+        "测试音已播放：{0}": "Test tone played on: {0}",
+        "测试音播放失败": "Test tone failed",
+        "涉猎多元女优": "Explores many actresses",
+        "深宠 {0}": "Favors {0}",
+        "深度沉浸型": "Deep diver",
+        "深度补全详情": "Deep enrich details",
+        "清理": "Clean up",
+        "清空全部": "Clear all",
+        "清空全部行为记录": "Clear all behaviour records",
+        "清空所有影片": "Clear all videos",
+        "清空所有详情": "Clear all details",
+        "清空搜索": "Clear search",
+        "清除": "Clear",
+        "清除账号": "Clear account",
+        "点击键位可重新绑定": "Click a key to rebind",
+        "爱好": "Interests",
+        "独立配置": "Separate config",
+        "画中画 (P)": "Picture in picture (P)",
+        "番号未识别": "Code not recognized",
+        "登录状态：未检测": "Login: not checked",
+        "移出列表": "Remove from list",
+        "移动端增强": "Mobile enhancements",
+        "移除": "Remove",
+        "移除标签 {0}": "Remove tag {0}",
+        "移除此记录": "Remove this record",
+        "立即登录": "Log in now",
+        "立即重新过滤": "Re-filter now",
+        "站点账号": "Site account",
+        "紧凑界面": "Compact UI",
+        "累计时长": "Total time",
+        "统计时间范围": "Stats range",
+        "续播 {0}": "Resume {0}",
+        "缓存清理": "Cache cleanup",
+        "聚焦偏好 ({0})": "Focused taste ({0})",
+        "脚本不能替你新建片单": "The script cannot create playlists for you",
+        "自动最高清晰度": "Auto highest quality",
+        "自动登录": "Auto login",
+        "自动记录已看视频": "Auto-log watched videos",
+        "行为统计": "Behaviour stats",
+        "补全信息": "Enrich info",
+        "观影行为数据": "Watch behaviour data",
+        "观影记录明细": "Watch record details",
+        "视图切换": "View switch",
+        "视频内容筛选": "Content filter",
+        "设置随改随存": "Settings save as you change",
+        "详情": "Details",
+        "请先点「授权设备」": "Click \"Authorize device\" first",
+        "读取中…": "Loading…",
+        "跳到 {0}": "Jump to {0}",
+        "身型": "Figure",
+        "过滤: 开": "Filter: on",
+        "过滤开关": "Filter switch",
+        "运行平台": "Platform",
+        "运行日志": "Log",
+        "进度条关键帧预览": "Progress bar keyframe preview",
+        "连线越粗合作越多": "Thicker line, more co-stars",
+        "退出": "Exit",
+        "选择": "Select",
+        "选择 {0}": "Select {0}",
+        "选择字幕 ({0})": "Choose subtitle ({0})",
+        "重命名 / 删除": "Rename / Delete",
+        "重置偏移": "Reset offset",
+        "重置本站偏移": "Reset this site's offset",
+        "重试加载": "Retry",
+        "锁屏/耳机键控制": "Lock screen / headset keys",
+        "随机一部": "Random pick",
+        "隐藏已看": "Hide watched",
+        "隐藏已看过的视频": "Hide watched videos",
+        "隐藏过滤条": "Hide filter bar",
+        "面板外观": "Panel appearance",
+        "音量 {0}": "Volume {0}",
+        "音量增益": "Volume gain",
+        "黑名单规则": "Blacklist rules",
+        "🎧 声音设备路由": "🎧 Audio device routing",
+        "📋 已复制 {0}": "📋 Copied {0}",
+        "🔄 立即重新过滤": "🔄 Re-filter now",
+        "＋ 新建片单": "＋ New playlist",
+        "{0} · 在新标签页观看": "{0} · watch in new tab",
+        "{0} · 收藏 {1} 部": "{0} · {1} favorites",
+        "{0} × {1} · 合作 {2} 部": "{0} × {1} · {2} co-starred",
+        "{0} 已收藏 {1} 位女优": "{0} has {1} actress favorites",
+        "{0} 年 {1} · {2} 部": "{0}, {1} · {2} works",
+        "{0} 部 ({1}%)": "{0} ({1}%)",
+        "{0}:00 - {1}:59：观看 {2} 次 · {3}": "{0}:00–{1}:59 · watched {2}× · {3}",
+        "{0}，收藏 {1} 部": "{0}, {1} favorites",
+        "ℹ️ 直接请求被拒（{0}），改用页面加载方式重试…": "ℹ️ Direct request rejected ({0}), retrying via page load…",
+        "⏹ 已请求停止，将在当前步骤后中断": "⏹ Stop requested, will halt after the current step",
+        "⚠️ JavDB 未找到：{0}": "⚠️ Not found on JavDB: {0}",
+        "⚠️ {0} 加入失败：{1}": "⚠️ Failed to add {0}: {1}",
+        "⚠️ {0} 取消失败：{1}": "⚠️ Failed to unfavorite {0}: {1}",
+        "⚠️ {0} 暂不可用，本轮停止查询此来源：{1}": "⚠️ {0} unavailable, skipping this source for this round: {1}",
+        "⚠️ {0}：{1} 条（例如 {2}）": "⚠️ {0}: {1} items (e.g. {2})",
+        "⚠️ 只有 MissAV 有站点片单": "⚠️ Only MissAV supports site playlists",
+        "⚠️ 复制失败，请手动选择": "⚠️ Copy failed, please select manually",
+        "⚠️ 已到数量上限 {0}，要备份全部请把上限调大": "⚠️ Reached limit {0}; raise the limit to back up everything",
+        "⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址": "⚠️ Favorites page not detected; paste the URL into the \"Favorites page\" field",
+        "⚠️ 未识别到站点片单（确认已登录且有片单）": "⚠️ No site playlists found (check that you're logged in and have playlists)",
+        "⚠️ 本地存储写入失败（可能超出配额），本次数据可能不会保存": "⚠️ Local storage write failed (quota may be exceeded); this data may not be saved",
+        "⚠️ 片单 {0} 读取失败：{1}": "⚠️ Failed to read playlist {0}: {1}",
+        "⚠️ 站点片单读取失败：{0}": "⚠️ Failed to read site playlists: {0}",
+        "⚠️ 站点详情读取失败：{0}": "⚠️ Failed to read site details: {0}",
+        "⚠️ 第 {0} 页读取失败：{1}": "⚠️ Failed to read page {0}: {1}",
+        "⚠️ 缩略图下载失败：{0}": "⚠️ Thumbnail download failed: {0}",
+        "⚠️ 缺少番号，无法到 JavDB 查询：{0}": "⚠️ Missing code, cannot query JavDB: {0}",
+        "⚠️ 请至少勾选一项要备份的内容": "⚠️ Select at least one item to back up",
+        "⚠️ 读取站点片单失败：{0}": "⚠️ Failed to load site playlists: {0}",
+        "✅ 「{0}」已是最新，站点已有 {1} 部": "✅ \"{0}\" is up to date; the site already has {1}",
+        "✅ 同步完成：{0} · 库内共 {1} 部": "✅ Sync complete: {0} · {1} in library",
+        "✅ 当前没有待补全的条目": "✅ Nothing left to enrich",
+        "✅ 收藏列表完成：{0} 条": "✅ Favorites list done: {0} items",
+        "✅ 站点片单读取完成：{0} 个": "✅ Site playlists loaded: {0}",
+        "✨ 开始补全：{0} / {1} 个番号（只走站内详情页）": "✨ Enriching: {0} / {1} codes (site detail pages only)",
+        "✨ 没有需要补全的番号": "✨ No codes need enriching",
+        "❌ {0}出错：{1}": "❌ {0} error: {1}",
+        "仅 Wi-Fi / 宽带下生效": "Only applies on Wi-Fi / broadband",
+        "从 JSON 恢复女优收藏（同名合并，不会删除现有条目）": "Restore actress favorites from JSON (merges by name, keeps existing entries)",
+        "从站点拉取「我的片单」，导入为站点片单": "Fetch \"My Playlists\" from the site and import them",
+        "关掉则回到系统默认输出（不影响增益）": "Turn off to use the system default output (gain is unaffected)",
+        "关闭后不再抓取与显示情报面板": "When off, the info panel stops fetching and hides",
+        "关闭后所有过滤与屏蔽立即失效": "When off, all filtering and blocking stops immediately",
+        "切到另一个站点会读取它自己的设备与音量，两边互不影响": "Each site remembers its own device and volume independently",
+        "切换 海报 / 列表 视图": "Switch poster / list view",
+        "到站点取消收藏，成功后删除本地记录": "Unfavorite on the site, then delete the local record",
+        "加载更多记录 (剩余 {0} 部)": "Load more ({0} left)",
+        "加载更多（剩余 {0} 部）": "Load more ({0} left)",
+        "加速 / 快进 / 倒退": "Boost / forward / rewind",
+        "区间循环 {0}（点击关闭）": "A-B loop {0} (click to turn off)",
+        "半透明+灰度，替代彻底隐藏": "Translucent + grayscale instead of fully hiding",
+        "压缩行高与间距，一屏放下更多设置": "Tighter rows and spacing to fit more settings per screen",
+        "双击视频左/右两侧前后 10 秒，双击中间播放或暂停": "Double-tap left/right to seek 10s, double-tap center to play/pause",
+        "取消标题截断，列表与海报墙显示完整片名": "Show full titles instead of truncating in lists and posters",
+        "另一个站点请到它自己的页面打开本大屏，两份数据互不影响": "Open this dashboard on the other site's own page; the two datasets stay independent",
+        "只从当前片单移出，不取消收藏": "Remove from this playlist only; favorites are kept",
+        "只清空当前站点的已看标记，不影响另一个站点": "Clears watched marks for this site only",
+        "可检查浏览器的麦克风权限": "Check the browser's microphone permission",
+        "合作最多：{0} × {1}（{2} 部）": "Top pairing: {0} × {1} ({2} works)",
+        "在 JavDB 官方页查看完整影单": "View the full list on JavDB",
+        "在 MissAV 搜索 {0}{1}": "Search MissAV for {0}{1}",
+        "在 {0} 搜索当前番号": "Search {0} for this code",
+        "在 {0} 查看该作品": "View this work on {0}",
+        "在列表页标题栏内显示快捷过滤条": "Show the quick filter bar in the list header",
+        "在新标签页打开女优收藏大屏": "Open actress favorites in a new tab",
+        "在新标签页打开收藏海报墙大屏": "Open the favorites wall in a new tab",
+        "在新标签页打开本网站的女优收藏页": "Open this site's actress favorites page in a new tab",
+        "在新标签页打开观影行为数据大屏": "Open the watch dashboard in a new tab",
+        "导入历史与播放进度备份": "Import history and progress backup",
+        "导入失败：文件不是有效的女优收藏导出文件。": "Import failed: not a valid actress favorites export.",
+        "导出 JSON 格式数据备份": "Export data backup as JSON",
+        "导出女优收藏为 JSON（含评分、标签、备注、档案）": "Export actress favorites as JSON (ratings, tags, notes, profiles)",
+        "将用备份覆盖当前数据：{0}。\n此操作无法撤销，确定继续吗？": "This will overwrite current data: {0}.\nThis cannot be undone. Continue?",
+        "已保存上次播放位置：{0}{1}": "Saved last position: {0}{1}",
+        "已保存到本站，切到另一个站点互不影响": "Saved for this site; other sites are unaffected",
+        "已分类 {0} 部 · 未分类 {1} 部": "{0} filed · {1} unfiled",
+        "已同步最新收藏：当前共 {0} 位女优{1}": "Favorites synced: {0} actresses{1}",
+        "已授权，设备名称现已可见": "Authorized; device names are now visible",
+        "当前浏览器不支持声音设备路由": "This browser does not support audio device routing",
+        "当前浏览器不支持设备授权": "This browser does not support device authorization",
+        "当前浏览器不支持音频处理": "This browser does not support audio processing",
+        "影片收藏大屏 — 增强助手": "Favorites dashboard — Enhancer",
+        "悬停高亮 · 点击筛选": "Hover to highlight · click to filter",
+        "打开 {0} 的女优作品列表": "Open {0}'s works",
+        "批量选择影片，可批量取消收藏（会同步到站点）": "Select multiple videos to unfavorite in bulk (syncs to the site)",
+        "抓取每部影片详情页，补全女优、题材、发行商": "Fetch each video's detail page to fill actress, genre, and studio",
+        "拖动调整位置（双击复位）": "Drag to reposition (double-click to reset)",
+        "拖动调整窗口大小 · 双击复位": "Drag to resize · double-click to reset",
+        "按住可拖动面板 · {0}": "Hold to drag panel · {0}",
+        "按播放进度筛选（数据来自观影行为统计）": "Filter by progress (from watch statistics)",
+        "授权失败，设备名称可能仍为空": "Authorization failed; device names may still be blank",
+        "搜索女优或标签（简体 / 繁体 / 日文均可）": "Search actresses or tags (Simplified / Traditional / Japanese all work)",
+        "搜索番号 / 标题 / 女优 / 题材": "Search code / title / actress / genre",
+        "播放时阻止屏幕自动熄灭，暂停或息屏后自动释放": "Prevents the screen from sleeping during playback; released on pause or screen-off",
+        "放大播放器、收起右侧栏目（T 键切换）": "Enlarge the player and hide side columns (T to toggle)",
+        "数据来自 whos.tv": "Data from whos.tv",
+        "暂时没能获取到这项资料": "Could not fetch this field for now",
+        "有 {0} 条已不在收藏中（可能是取消收藏或换了路径）": "{0} items are no longer favorited (unfavorited or path changed)",
+        "未关联到 JavDB 条目，短评无法继续翻页": "Not linked to a JavDB entry; reviews cannot paginate further",
+        "未在 JavDB 找到这位女优的社交账号": "No social accounts found for this actress on JavDB",
+        "未登录时自动用上面的账号登录": "Automatically logs in with the account above when signed out",
+        "本地记录的播放历史与时长清单": "Local playback history and duration list",
+        "本机还没有这位女优的观看记录。看完一部后会自动出现在这里。": "No watch history for this actress yet. It appears here after you finish a video.",
+        "来源 {0} · {1}更新": "Source {0} · updated {1}",
+        "查看 {0} 的档案与观看记录": "View {0}'s profile and watch history",
+        "测试音将从系统默认输出播放": "The test tone plays through the system default output",
+        "清理未识别记录 ({0})": "Clean unrecognized records ({0})",
+        "清空{0}的全部女优收藏": "Clear all actress favorites for {0}",
+        "清空所有影片（详情缓存保留）": "Clear all videos (detail cache kept)",
+        "清空所有详情缓存（女优 / 题材 / 发行商）": "Clear all detail cache (actress / genre / studio)",
+        "点「保存」写入本站配置": "Click \"Save\" to write this site's settings",
+        "点击「同步」开始抓取收藏": "Click \"Sync\" to start fetching favorites",
+        "点击任意厂牌，快速筛出同一番号前缀的作品": "Click any label to filter works sharing a code prefix",
+        "点击任意女优，可在下方海报墙快速筛选": "Click any actress to filter the poster wall below",
+        "点击任意题材，可在下方海报墙快速筛选": "Click any genre to filter the poster wall below",
+        "点击打开或播放时自动加入已看库": "Automatically adds to the watched list when opened or played",
+        "点击筛选这两位女优中排前的合作作品": "Click to filter co-starring works between these two actresses",
+        "片单只能加入已收藏的影片": "Only favorited videos can be added to playlists",
+        "用户画像 · 鉴赏档案": "Viewer profile",
+        "留空自动识别，或粘贴收藏/片单地址": "Leave blank to auto-detect, or paste a favorites/playlist URL",
+        "确定从{0}收藏中移除选中的 {1} 位女优？": "Remove the {1} selected actresses from {0} favorites?",
+        "确定删除 {0} 条已不在收藏中的条目吗？\n只影响本站数据。": "Delete {0} entries that are no longer favorited?\nAffects this site only.",
+        "确定清空{0}的全部 {1} 位女优收藏？此操作无法撤销。": "Clear all {1} actress favorites for {0}? This cannot be undone.",
+        "确定要移除番号 {0} 的观看记录吗？": "Remove the watch record for {0}?",
+        "粘贴演员/导演/题材/厂商/系列页面链接": "Paste an actress / director / genre / studio / series page URL",
+        "获取影单影片列表超时或失败。": "Fetching the list's videos timed out or failed.",
+        "补全缺失的标题与片商信息": "Fill in missing titles and studio info",
+        "记录播放时长，供数据大屏统计": "Logs playback time for dashboard statistics",
+        "该影单暂无收录影片或未解析到结果": "This list has no videos or nothing could be parsed",
+        "详情补全{0}：成功 {1} · 失败 {2}{3}": "Detail enrich {0}: {1} succeeded · {2} failed{3}",
+        "输入标签后回车（如：短发 / 演技派）": "Type a tag and press Enter (e.g. short hair / great acting)",
+        "过滤已开启，点击可快速暂停过滤": "Filtering is on; click to pause quickly",
+        "还有 {0} 部影片未归类，点击筛选": "{0} videos are still unfiled; click to filter",
+        "这些女优的影片在本机累计观看 {0}": "Videos by these actresses total {0} watched locally",
+        "选择这位女优，以便批量操作": "Select this actress for batch actions",
+        "锁屏与蓝牙耳机的播放/暂停/快进按键可控制当前视频": "Lock screen and Bluetooth headset play/pause/seek keys control the video",
+        "随机抽一部（快捷键 R）": "Pick a random video (shortcut R)",
+        "需要 Chrome 或 Edge 110 及以上版本": "Requires Chrome or Edge 110+",
+        "首页模块显示 / 隐藏": "Show / hide home modules",
+        "🎲 没有可随机的影片": "🎲 No videos to pick from",
+        "🎲 随机一部：{0}": "🎲 Random pick: {0}",
+        "🏁 第 {0} 页没有新条目，分页结束，共 {1} 条": "🏁 No new items on page {0}; pagination finished, {1} total",
+        "💾 已导出 JSON：{0} 部": "💾 Exported JSON: {0} videos",
+        "💾 已导出 {0}（{1} 个文件，{2}）": "💾 Exported {0} ({1} files, {2})",
+        "📄 第 {0} 页新增 {1} 条，累计 {2} 条": "📄 Page {0}: +{1}, {2} total",
+        "📌 当前收藏页猜测：{0}": "📌 Guessed favorites page: {0}",
+        "📤 开始同步「{0}」：待加入 {1} 部": "📤 Syncing \"{0}\": {1} to add",
+        "📥 已读取片单「{0}」：{1} 部": "📥 Loaded playlist \"{0}\": {1} videos",
+        "📥 当前站点没有片单功能": "📥 This site has no playlist feature",
+        "📥 正在读取站点片单…": "📥 Loading site playlists…",
+        "📥 第 {0} 页：{1}": "📥 Page {0}: {1}",
+        "📭 当前站点没有影片可清空": "📭 No videos to clear on this site",
+        "📭 当前站点没有详情缓存可清空": "📭 No detail cache to clear on this site",
+        "🔍 探测收藏页：{0}": "🔍 Detecting favorites page: {0}",
+        "🖼 缩略图 {0}/{1}": "🖼 Thumbnails {0}/{1}",
+        "🗑 已清空 {0} 条详情缓存": "🗑 Cleared {0} detail cache entries",
+        "🗑 已清空 {0} 部影片": "🗑 Cleared {0} videos",
+        "🗑️ 开始取消收藏：{0} 部（站点 + 本地）": "🗑️ Unfavoriting: {0} videos (site + local)",
+        "🚀 开始同步 {0} 收藏": "🚀 Starting {0} favorites sync",
+        "🚀 开始备份（{0}，上限 {1} 条）": "🚀 Starting backup ({0}, limit {1})",
+        "🚫 已移出 {0} 条并加入忽略列表": "🚫 Removed {0} and added to the ignore list",
+        "🧪 末次响应片段：{0}": "🧪 Last response snippet: {0}",
+        "🧭 收藏页共 {0} 页（每页约 {1} 条）": "🧭 {0} favorites pages (~{1} each)",
+        "🧹 已剔除 {0} 条非影片条目": "🧹 Removed {0} non-video entries",
+        "🧹 已合并 {0} 个重复番号，删除 {1} 条": "🧹 Merged {0} duplicate codes, deleted {1}",
+        "🧹 已清理 {0} 条失效详情缓存": "🧹 Cleared {0} stale detail cache entries",
+        "🧹 已清理 {0} 条未见条目": "🧹 Cleared {0} entries no longer seen",
+        "🧹 已移除 {0} 个失效站点片单": "🧹 Removed {0} stale site playlists",
+        "🧾 已处理 {0}/{1} · 成功 {2}{3}": "🧾 Processed {0}/{1} · {2} succeeded{3}",
+        "🧾 详情 {0}/{1}": "🧾 Details {0}/{1}",
+        "🪟 Jable 使用页面内翻页：请保持在收藏第 1 页": "🪟 Jable paginates in-page: please stay on favorites page 1",
+        "🪟 Jable 页内翻页完成，共 {0} 条": "🪟 Jable in-page pagination done, {0} items",
+        "🪟 已切回收藏第 1 页": "🪟 Returned to favorites page 1",
+        "🪟 页内已没有可点的下一页，停止抓取": "🪟 No next page in-page; stopping",
+        "🪟 页内抓取完成，但切回第 1 页失败": "🪟 In-page fetch done, but returning to page 1 failed",
+        "🪟 页内翻页没有再新增条目，停止抓取": "🪟 In-page pagination yielded no new items; stopping",
+        "🪟 页内翻页需要真实跳转，改走隐藏框架": "🪟 In-page pagination needs a real navigation; switching to a hidden frame",
+        "＋ 已加入 {0} 条记录到 {1} 个片单": "＋ Added {0} entries to {1} playlists",
+        "－ 已从片单移出 {0} 部": "－ Removed {0} videos from the playlist",
+        "Jable 没有官方女优收藏。请在任意 Jable 女优页点「收藏女优」加入，数据保存在本地。": "Jable has no official actress favorites. Open any Jable actress page and click \"Favorite actress\"; data is stored locally.",
+        "JavDB 接口需要登录、CORS 代理不可用时会查不到，可稍后重试": "The JavDB API needs a login and won't resolve if the CORS proxy is down; try again later.",
+        "⚠️ 当前页面没有找到收藏列表，请先回到收藏第 1 页再开始备份": "⚠️ No favorites list found on this page. Go back to favorites page 1 before starting the backup.",
+        "⚠️ 没有可备份的收藏，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ No favorites to back up. Make sure you're logged in and the favorites URL is correct.",
+        "⚠️ 站点声明 {0} 页，本次只收到 {1} 条，后续页可能被登录态或反爬拦截": "⚠️ The site reports {0} pages, but only {1} items were received; later pages may be blocked by login state or anti-scraping.",
+        "⚠️ 该地址没有解析到收藏卡片，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ No favorite cards parsed from this URL. Make sure you're logged in and the favorites URL is correct.",
+        "「公开资料补全」匿名查询 JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。": "\"Public-data enrich\" queries JavDB and JAV Database anonymously and fills only missing actress / genre / studio fields; sync and \"Deep enrich details\" still use the site's detail pages.",
+        "从大屏移除这 {0} 条？\n不影响站点收藏，同步时也会跳过它们。": "Remove these {0} entries from the dashboard?\nSite favorites are unaffected, and sync will skip them.",
+        "公开来源遇到验证或限流时，本轮停止查询该来源。未查到的条目可稍后重试，已有资料不受影响。": "If a public source shows a captcha or rate limit, this round stops querying it. Unresolved items can be retried later; existing data is unaffected.",
+        "公开资料补全{0}：补齐 {1} · 部分补齐 {2} · 未匹配 {3} · 缺所需字段 {4} · 暂未确认 {5} · 本轮未处理 {6}": "Public-data enrich {0}: filled {1} · partial {2} · unmatched {3} · missing fields {4} · unconfirmed {5} · skipped {6}",
+        "公开资料补全：本轮 {0} / {1} 个番号（匿名查询，只补缺失字段）": "Public-data enrich: {0} / {1} codes this round (anonymous, fills missing fields only)",
+        "再次确认：这 {0} 部会从站点收藏中移除，只能重新手动收藏。\n\n真的要执行吗？": "Confirm again: these {0} videos will be removed from site favorites and must be re-favorited manually.\n\nProceed?",
+        "即将取消 {0} 部影片的收藏：\n· 会到 {1} 逐个取消收藏\n· 成功后再删除大屏本地记录\n\n确定继续？": "About to unfavorite {0} videos:\n· Each will be unfavorited on {1}\n· Local dashboard records are deleted after success\n\nContinue?",
+        "即将把「{0}」的 {1} 部影片加入站点片单：\n· 站点已有 {2} 部，会自动跳过\n· 每部约 3 秒，可随时停止\n\n确定继续？": "About to add {1} videos from \"{0}\" to the site playlist:\n· {2} already exist and will be skipped\n· About 3 seconds each; you can stop anytime\n\nContinue?",
+        "发现 {0} 个重复番号（多出 {1} 条），可能是不同语言路径的同一部": "Found {0} duplicate codes ({1} extra entries), possibly the same video under different language paths",
+        "取消收藏{0}：成功 {1} · 失败 {2} · 未处理 {3}": "Unfavorite {0}: {1} succeeded · {2} failed · {3} skipped",
+        "只从大屏移除，并加入忽略列表（不影响站点收藏，同步也不再收录）": "Removes from the dashboard only and adds to the ignore list (site favorites unaffected; sync skips it)",
+        "只统计 {0} 的收藏，数据只保存在本机（GM 存储），不会上传": "Counts only {0} favorites; data stays on this device (GM storage) and is never uploaded",
+        "同步片单{0}：成功 {1} · 失败 {2} · 未处理 {3}": "Playlist sync {0}: {1} succeeded · {2} failed · {3} skipped",
+        "周{0} {1}:00 - {2}:59：{3} 部 · {4}": "{0} {1}:00–{2}:59 · {3} videos · {4}",
+        "把收藏的名称、缩略图、番号、女优、类型、发行商批量打包下载到本地": "Download titles, thumbnails, codes, actresses, genres and studios from your favorites as a batch",
+        "按 本站 → JavDB → JavBus → 维基百科 重新抓取头像与档案": "Re-fetch avatars and profiles in order: this site → JavDB → JavBus → Wikipedia",
+        "按 本站 → JavDB → JavBus → 维基百科 顺序抓取，前一个没有的字段由后一个补齐；Jable 没有女优资料，直接走站外。": "Fetches in order this site → JavDB → JavBus → Wikipedia, each filling gaps left by the previous; Jable has no actress profiles, so it goes straight to external sources.",
+        "收藏列表已于 {0}从 {1} 收藏页同步。每次打开本页都会自动同步一次。": "Favorites synced on {0} from the {1} favorites page. This page re-syncs automatically each time it opens.",
+        "无需登录；按完整番号查询公开页面，只填写缺失的女优、题材、片商": "No login needed; queries public pages by full code and fills only missing actress, genre and studio fields",
+        "正常观看视频时，脚本会在后台自动记录有效播放时长、番号、女优及题材标签，并实时在此大屏生成数据图表。": "While you watch, the script logs effective playback time, code, actresses and genre tags in the background, and builds the charts on this dashboard in real time.",
+        "清除本站的剧照、短评、影单、关键帧、女优资料等脚本缓存，三个大屏的数据与全部设置都会保留": "Clears this site's script cache (stills, reviews, lists, keyframes, actress profiles). All three dashboards and every setting are kept.",
+        "点击切换：自动识别 → 强制移动端 → 强制桌面端（切换后自动刷新页面）": "Click to cycle: auto-detect → force mobile → force desktop (the page reloads after switching)",
+        "番号、名称、缩略图取自收藏列表，女优、类型、发行商一律到 JavDB 搜索下载；列表缺名称或缩略图时才到 JavDB 找。Jable 请停留在收藏第 1 页再开始抓取，输出 info.csv、info.json 与缩略图。": "Codes, titles and thumbnails come from the favorites list; actresses, genres and studios are always fetched from JavDB. JavDB is only used for missing titles or thumbnails. On Jable, stay on favorites page 1 before fetching. Outputs info.csv, info.json and thumbnails.",
+        "确定清空 {0} 条详情缓存（女优 / 题材 / 发行商）吗？\n影片列表不受影响，清空后需重新点「深度补全」。": "Clear {0} detail cache entries (actress / genre / studio)?\nThe video list is unaffected; click \"Deep enrich\" again afterwards.",
+        "确定清空 {0} 的全部 {1} 部影片吗？\n只影响本站数据，详情缓存会保留（可单独清理）。": "Clear all {1} videos for {0}?\nAffects this site only; detail cache is kept and can be cleared separately.",
+        "确定要清空本站的观影统计、续播与行为数据吗？另一个站点的数据不受影响，此操作无法撤销。": "Clear this site's watch statistics, resume points and behaviour data? Other sites are unaffected; this cannot be undone.",
+        "确定要移除 {0} 条番号未识别的记录吗？\n这些记录的番号是嵌入页内部编号，已无法还原成真实番号。": "Remove {0} records with unrecognized codes?\nTheir codes are internal IDs from embedded pages and cannot be restored.",
+        "覆盖 {0} 部双人以上作品 · {1} 位女优 · {2} 条合作关系": "Covers {0} multi-actress works · {1} actresses · {2} collaborations",
+        "还没有关注任何对象。在影片页点击「关注本页」，或在上方粘贴演员/导演/题材/厂商/系列页面链接。": "You're not following anything yet. Click \"Follow this page\" on a video page, or paste an actress / director / genre / studio / series page URL above.",
+        "还没有合作数据：需要作品里至少有两位女优，点「深度补全」后自动生成": "No collaboration data yet: works need at least two actresses. Click \"Deep enrich\" to generate it.",
+        "这是早期版本记录的嵌入页内部编号，重新播放该片后会自动换成真实番号": "This is an internal ID recorded by an earlier version from an embedded page; replaying the video will replace it with the real code.",
+        "👋 首次使用：正在抓取收藏，抓完可点「深度补全」补齐女优/题材": "👋 First run: fetching your favorites. When it finishes, click \"Deep enrich\" to fill actress and genre data.",
+        "🪟 页内翻页第 {0} 页没有读到新条目（当前容器链接 {1} 条）": "🪟 In-page page {0} returned no new items (container has {1} links)",
+        "🪟 页内翻页第 {0} 页：新增 {1} 条，累计新增 {2} 条": "🪟 In-page page {0}: +{1}, {2} new total",
+        "🪟 页内翻页起点：容器链接 {0} 条，已知 {1} 条，本次新增 {2} 条": "🪟 In-page start: {0} container links, {1} known, {2} new",
+        "，只能在站点已有的片单里加减影片。需要新片单请先到站点建立，再回来点「读取站点片单」；同步只增不减，站点那边改过之后也要重新读取。": ", and can only add or remove videos in playlists that already exist on the site. To create one, build it on the site first, then come back and click \"Load site playlists\". Syncing only adds, never removes; re-load after changing anything on the site.",
+        "；如果大屏里找不到想加的影片，请先点右上角「同步收藏」再回来操作。": "; if you can't find the video you want to add, click \"Sync favorites\" in the top right first, then come back.",
+        "片单": "Playlist",
+        "确定清空{0}的全部 {1} 位女优收藏？此操作不可撤销。": "Clear all {1} actress favorites for {0}? This cannot be undone.",
+        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "Click a source name to search the current code; \"Apply\" loads it on screen and \"Download\" saves it locally. SubHD / JavSub only provide detail pages (the button reads \"Open\").<br>If a subtitle name is truncated, drag the hatched handle at the bottom-right to widen or heighten the panel; double-click to reset.",
+        "JavDB 网页端启用了 Cloudflare 人机验证，暂时无法在站内解析影单影片，请直接前往原站浏览。": "JavDB's site has Cloudflare human verification enabled, so its list videos can't be parsed in-page right now. Please browse the source site directly.",
+        "保存设置：把当前所有开关与数值写入浏览器存储，下次打开自动恢复。重置位置：面板回到左上角默认位置。": "Save settings: writes every toggle and value to browser storage and restores them next time. Reset position: returns the panel to the default top-left spot.",
+        "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文会自动刷新一次页面": "Switching takes effect immediately and translates the rendered UI in place; switching back to Simplified Chinese reloads the page once.",
+        "音频增益按站点独立保存；设备路由需浏览器支持 setSinkId。": "Audio gain is saved per site; device routing requires browser support for setSinkId.",
+        "同一部作品同框即连线，线越粗合作越多；点节点可在海报墙筛选": "Two actresses in the same work are linked, and thicker lines mean more collaborations; click a node to filter the poster wall.",
+        "例如：FC2, SIRO, LUXU（逗号或换行分隔）": "e.g. FC2, SIRO, LUXU (separate with commas or newlines)",
+        "例如：三上悠亚, 神木麗, 河北彩花（逗号或换行分隔）": "e.g. Yua Mikami, Rei Kamiki, Saika Kawakita (separate with commas or newlines)",
+        "点海报直达影片页，支持按女优 / 题材 / 关键词筛选": "Click a poster to open the video page; filter by actress / genre / keyword",
+        "例如：VR, 熟女, 动画, 3D（逗号或换行分隔）": "e.g. VR, mature, animation, 3D (separate with commas or newlines)",
+        "本页没有识别到可关注的演员/导演/题材/厂商/系列": "No followable actress / director / genre / studio / series found on this page",
+        "简体、繁体、日文写法都能识别，命中任一形态即过滤": "Recognizes Simplified, Traditional and Japanese spellings; a match in any form is filtered",
+        "站点限制请求频率（HTTP 429），请稍后再试": "The site is rate-limiting requests (HTTP 429). Try again later.",
+        "剧照 / 短评 / 关键帧等，不动大屏数据": "Stills / reviews / keyframes etc.; dashboard data is untouched",
+        "识别厂牌 / 系列，看收藏口味集中在哪里": "Detects labels / series to show where your taste clusters",
+        "按上次播放位置排序，点击番号回到该位置": "Sorted by last playback position; click a code to jump back to it",
+        "站点返回验证页，请在本站完成验证后再试": "The site returned a verification page; complete it on the site and try again",
+        "站点跳转到登录页，请在本站登录后再试": "The site redirected to a login page; log in on the site and try again",
+        "详情缓存已清空，可重新点「深度补全」": "Detail cache cleared; click \"Deep enrich\" again",
+        "标题中包含任意关键词的视频将被过滤": "Videos whose titles contain any of these keywords are filtered",
+        "观影节律热力图 (近 365 天)": "Viewing rhythm heatmap (last 365 days)",
+        "名称 / 番号 / 封面打包下载": "Titles / codes / covers bundled download",
+        "受 JavDB 网页安全防护拦截": "Blocked by JavDB's web security protection",
+        "影片已清空，可重新点「同步收藏」": "Videos cleared; click \"Sync favorites\" again",
+        "请输入自定义循环时间（秒）:": "Enter a custom loop time (seconds):",
+        "以这些前缀开头的番号将被过滤": "Codes starting with these prefixes are filtered",
+        "星期 × 小时，定位高效时段": "Weekday × hour, to find your peak times",
+        "CF 排障：关闭页面级改写": "CF workaround: disable page-level rewriting",
+        "CF 排障：恢复页面级改写": "CF workaround: restore page-level rewriting",
+        "番号识别情况与元数据完整度": "Code recognition and metadata completeness",
+        "在新标签页打开字幕详情页": "Open the subtitle detail page in a new tab",
+        "在 JavDB 查看 ↗": "View on JavDB ↗",
+        "未配置账号，展开后可填写": "No account configured; expand to fill it in",
+        "刚刚尝试过登录，暂不重试": "A login was just attempted; not retrying yet",
+        "心跳累计，排除挂机与暂停": "Heartbeat total, excluding idle time and pauses",
+        "播放进度达 75% 以上": "Playback progress of 75% or more",
+        "出现频次，条长为相对榜首": "Occurrence count; bar length relative to the top item",
+        "按收藏中出现的作品数排序": "Sorted by number of works in your favorites",
+        "加载这条字幕并立即显示": "Load this subtitle and show it immediately",
+        "登录成功，正在刷新页面": "Logged in; refreshing the page",
+        "24 小时活跃时段分布": "24-hour activity distribution",
+        "偏好题材 TOP 15": "Top 15 preferred genres",
+        "把这条字幕保存到本地": "Save this subtitle locally",
+        "单片投入时长分布模型": "Per-video time investment model",
+        "分块接口(page)": "Paged API (page)",
+        "先粘贴一个页面链接": "Paste a page URL first",
+        "先勾选要删除的关注": "Select the follows to delete first",
+        "正在完成人机验证…": "Completing human verification…",
+        "正在检测登录状态…": "Checking login status…",
+        "女优 TOP 12": "Top 12 actresses",
+        "题材 TOP 12": "Top 12 genres",
+        "没有可检查的关注": "No follows to check",
+        "标题关键词黑名单": "Title keyword blacklist",
+        "单部作品平均停留": "Average time per video",
+        "分页参数(容器)": "Paging param (container)",
+        "分块接口(排序)": "Paged API (sort)",
+        "分块接口(偏移)": "Paged API (offset)",
+        "正在检查更新…": "Checking for updates…",
+        "清空本站已看库": "Clear this site's watched list",
+        "只影响当前站点": "Affects this site only",
+        "账号或密码为空": "Account or password is empty",
+        "自动登录已关闭": "Auto login is off",
+        "番号前缀黑名单": "Code prefix blacklist",
+        "独立番号记录库": "Dedicated code record store",
+        "周内时段热力图": "Weekly time-slot heatmap",
+        "给片单起个名字": "Name this playlist",
+        "同步片单到站点": "Sync playlist to site",
+        "完全隐藏菜单": "Hide menu completely",
+        "正在检查中…": "Checking…",
+        "综合增强助手": "Enhancer",
+        "清除本站缓存": "Clear this site's cache",
+        "自定义时间…": "Custom time…",
+        "累计观影部数": "Total videos watched",
+        "真实有效时长": "Effective watch time",
+        "平均单片投入": "Average per video",
+        "作息节律洞察": "Routine insights",
+        "观赏模式画像": "Viewing pattern profile",
+        "暂无题材信息": "No genre info yet",
+        "女优合作网络": "Actress collaboration network",
+        "常见题材分布": "Common genre distribution",
+        "番号前缀分布": "Code prefix distribution",
+        "系统已就绪": "System ready",
+        "强制移动端": "Force mobile",
+        "强制桌面端": "Force desktop",
+        "恢复的字幕": "Restored subtitles",
+        "有社交账号": "Has social accounts",
+        "正在登录…": "Logging in…",
+        "账号已清除": "Account cleared",
+        "女优黑名单": "Actress blacklist",
+        "深度完播率": "Deep completion rate",
+        "收藏海报墙": "Favorites poster wall",
+        "重命名片单": "Rename playlist",
+        "显示菜单": "Show menu",
+        "重置面板": "Reset panel",
+        "常规透明": "Normal translucent",
+        "常规磨砂": "Normal frosted",
+        "悬浮透明": "Hover translucent",
+        "悬浮磨砂": "Hover frosted",
+        "字幕偏移": "Subtitle offset",
+        "字幕字号": "Subtitle size",
+        "字幕高度": "Subtitle height",
+        "加速倍率": "Boost rate",
+        "快进步长": "Seek step",
+        "画面锐化": "Sharpening",
+        "增益倍数": "Gain multiplier",
+        "当前设备": "Current device",
+        "自动识别": "Auto-detect",
+        "关闭循环": "Turn off loop",
+        "观看统计": "Watch stats",
+        "最近添加": "Recently added",
+        "已看女优": "Actresses watched",
+        "发行时间": "Release date",
+        "继续观看": "Continue watching",
+        "分页参数": "Paging param",
+        "分块接口": "Paged API",
+        "页码参数": "Page number param",
+        "分页属性": "Paging attribute",
+        "准备中…": "Preparing…",
+        "收藏趋势": "Favorites trend",
+        "数据同步": "Data sync",
+        "收藏构成": "Favorites breakdown",
+        "發行商": "Studio",
+        "製作商": "Producer",
+        "已登录": "Logged in",
+        "加速": "Boost",
+        "快进": "Forward",
+        "倒退": "Rewind",
+        "演員": "Actors",
+        "演员": "Actors",
+        "類別": "Categories",
+        "类别": "Categories",
+        "片商": "Studio",
+        "直达": "Open",
+        "标签": "Tags",
+        "分钟": "min",
+        "同步": "Sync",
+        "自动识别平台": "Auto-detect platform",
+        "手动强制": "Forced manually",
+        "音频": "Audio",
+        "数据": "Data",
+        "关": "Off",
+        "轻": "Light",
+        "中": "Medium",
+        "强": "Strong",
+        "关闭画面处理": "Disable picture processing",
+        "轻微提亮与对比，几乎不占资源": "Slight lift and contrast, almost no cost",
+        "更明显的通透感，几乎不占资源": "Clearer and crisper, almost no cost",
+        "SVG 卷积真锐化，部分显卡会掉帧（掉帧会自动降为「中」）": "True SVG convolution sharpening; some GPUs drop frames (auto-falls back to Medium)",
+        "系统默认输出": "System default output",
+        "本页条目": "Items on this page",
+        "剩余可见": "Visible remaining",
+        "本月观看": "Watched this month",
+        "累计小时": "Total hours",
+        "记录条目": "Records",
+        "窄 340": "Narrow 340",
+        "标准 372": "Standard 372",
+        "宽 424": "Wide 424",
+        "窄": "Narrow",
+        "宽": "Wide",
+        "标准": "Standard",
+        "自动登录 开": "Auto login on",
+        "自动登录 关": "Auto login off",
+        "登录邮箱": "Login email",
+        "登录密码": "Login password",
+        "MissAV 登录邮箱": "MissAV login email",
+        "当前站点暂无脚本缓存。": "No script cache on this site yet.",
+        "开": "On",
+        "迅雷": "Xunlei",
+        "字幕猫": "SubtitleCat",
+        "系统初始化完成（{0}档位 · {1} 评分{2}）": "System initialized ({0} mode · {1}, score {2})",
+        "档位": "mode",
+        "桌面端配置": "Desktop profile",
+        "移动端配置": "Mobile profile",
+        "跟随本站配置": "Follow site profile",
+        "维基百科": "Wikipedia",
+        "属性改写未抛异常但未生效": "Property rewrite did not throw, but had no effect",
+        "可写": "Writable",
+        "锁定": "Locked",
+        "缺失": "Missing",
+        "播放中": "Playing",
+        "▶️ 开始播放": "▶️ Playback started",
+        "⏸️ 已暂停": "⏸️ Paused",
+        "❌ 播放失败（可能需要先点击播放器）": "❌ Playback failed (try clicking the player first)",
+        "🌙 屏幕常亮": "🌙 Screen kept awake",
+        "▶ 播放": "▶ Play",
+        "⏸ 暂停": "⏸ Pause",
+        "⚠️ 当前浏览器不支持画中画": "⚠️ This browser does not support picture-in-picture",
+        "🖼️ 已切换画中画": "🖼️ Switched to picture-in-picture",
+        "❌ 画中画启动失败": "❌ Failed to start picture-in-picture",
+        "后退": "Back",
+        "前进": "Forward",
+        "👁️ 面板已完全隐藏，可在油猴菜单里点「显示菜单」恢复": "👁️ Panel hidden. Use “Show menu” in the userscript menu to restore it",
+        "👁️ 面板已重新显示": "👁️ Panel shown again",
+        "🧭 面板已重置：位置、折叠与隐藏状态全部恢复": "🧭 Panel reset: position, collapse and hidden state all restored",
+        "💾 设置已保存": "💾 Settings saved",
+        "面板已复位到左上角": "Panel moved back to the top-left corner",
+        "本站已看库已清空": "This site’s watch history has been cleared",
+        "⚠️ 当前环境无法写入本地存储，平台档位未保存": "⚠️ Local storage is unavailable, profile not saved",
+        "❌ 字幕读取失败": "❌ Failed to read subtitles",
+        "女演员": "Actress",
+        "男演员": "Actor",
+        "无法识别，请粘贴演员/导演/题材/厂商/系列页面链接": "Not recognised. Paste an actress, director, genre, studio or series page link",
+        "已经在关注列表里了": "Already in your follow list",
+        "已关注：": "Following: ",
+        "部新片": " new releases",
+        "已在女优收藏中，点击移除": "Already in actress favorites, click to remove",
+        "收藏到女优收藏大屏": "Add to actress favorites",
+        "点击取消追番": "Click to unfollow",
+        "关注这位女优，有新片时提醒": "Follow this actress and get notified about new releases",
+        "本页对象都已在关注列表里": "Everyone on this page is already followed",
+        "取消批量": "Cancel batch",
+        "已停用声音设备路由": "Audio device routing disabled",
+        "⚠️ 影片收藏大屏未加载，请刷新页面后重试": "⚠️ Favorites dashboard not loaded. Refresh the page and try again",
+        "🔄 平台档位已切换，正在刷新…": "🔄 Platform profile switched, refreshing…",
+        "🎬 已关闭官方剧照与社区短评": "🎬 Official stills and community reviews turned off",
+        "🎬 已开启官方剧照与社区短评": "🎬 Official stills and community reviews turned on",
+        "🎬 已关闭快捷条": "🎬 Quick bar turned off",
+        "🎬 已开启快捷条": "🎬 Quick bar turned on",
+        "🧹 本站没有需要清理的脚本缓存": "🧹 No script cache to clean on this site",
+        "↩️ 快捷条位置已复位": "↩️ Quick bar position reset",
+        "⏹️ 已关闭区间循环": "⏹️ A-B loop turned off",
+        "⚠️ 输入无效": "⚠️ Invalid input",
+        "🔗 已把锐化 / 增益 / 关键帧 / 清晰度设置同步到嵌入页": "🔗 Sharpness / gain / keyframe / quality settings synced to the embedded page",
+        "🔗 已接管 123AV 外层快捷条，帧内快捷条已隐藏": "🔗 Took over the 123AV outer quick bar; the in-frame bar is hidden",
+        "⚠️ 还没找到播放器，稍后再试": "⚠️ Player not found yet, try again shortly",
+        "🎬 已退出剧场模式": "🎬 Exited theater mode",
+        "🎬 进入剧场模式（已收起侧栏）": "🎬 Theater mode on (sidebar collapsed)",
+        "🎬 进入剧场模式": "🎬 Theater mode on",
+        "⏩ 快进": "⏩ Forward",
+        "⏪ 倒退": "⏪ Rewind",
+        "⚠️ 未解析到有效字幕（请确认是 SRT / VTT 格式）": "⚠️ No valid subtitles parsed (make sure it is SRT / VTT)",
+        "已缓存的字幕": "Cached subtitles",
+        "📍 已自动恢复上次加载的字幕（可在面板中清除）": "📍 Restored the previously loaded subtitles (clear them in the panel)",
+        "字幕已清除（同时移除本地缓存快照）": "Subtitles cleared (local cache snapshot removed too)",
+        "未命名字幕": "Untitled subtitles",
+        "Cloudflare 验证拦截": "Cloudflare challenge blocked",
+        "⚠️ 无法识别视频番号": "⚠️ Could not identify the video code",
+        "已冷却": "Cooling down",
+        "网络错误": "Network error",
+        "请求超时": "Request timed out",
+        "请求已取消": "Request cancelled",
+        "主机冷却中（": "Host cooling down (",
+        "影评网友": "Reviewer",
+        "MissAV 影迷": "MissAV viewer",
+        "未命名影单": "Untitled list",
+        "⚠️ 无法识别番号，跳过情报加载": "⚠️ Code not recognised, skipping info load",
+        "官方剧照": "Official stills",
+        "社区短评": "Community reviews",
+        "精选影单": "Featured lists",
+        "未获取到官方剧照": "No official stills found",
+        "暂无社区短评（该片较新或暂无影迷留言）": "No community reviews yet (new release or no comments)",
+        "暂无收录该影片的精选影单": "No featured list contains this title",
+        "暂无情报": "No info yet",
+        "正在加载更多短评…": "Loading more reviews…",
+        "加载更多短评": "Load more reviews",
+        "⚠️ 短评加载失败，可再点一次「加载更多」重试": "⚠️ Failed to load reviews. Click “Load more” to retry",
+        "⚠️ 短评数据解析失败，可再点一次「加载更多」重试": "⚠️ Could not parse review data. Click “Load more” to retry",
+        "[av-helper] 标题补全失败:": "[av-helper] Title completion failed:",
+        "[av-helper] 片商补全失败:": "[av-helper] Studio completion failed:",
+        "正在补全，请稍候": "Completing, please wait",
+        "暂无缺失信息": "Nothing missing",
+        "⚠️ 后台收藏页加载超时": "⚠️ Background favorites page timed out",
+        "⚠️ 后台框架里没有读到收藏卡片": "⚠️ No favorite cards found in the background frame",
+        "⚠️ 无法读取后台收藏页内容": "⚠️ Could not read the background favorites page",
+        "⚠️ 收藏页没有解析到影片：请确认已登录 jable.tv": "⚠️ No titles parsed from the favorites page. Make sure you are signed in to jable.tv",
+        "🏁 已到最后一页": "🏁 Reached the last page",
+        "🏁 翻页后回到已抓过的页面，判定已到末页": "🏁 Page repeated an earlier one, treated as the end",
+        "⚠️ 未识别到 Jable 分块配置（block_id）": "⚠️ Jable block config (block_id) not found",
+        "⚠️ 异步接口无响应": "⚠️ Async endpoint did not respond",
+        "⚠️ 下一页加载超时": "⚠️ Next page timed out",
+        "下一页": "Next page",
+        "🔍 站点没有发出翻页请求": "🔍 The site did not send a paging request",
+        "无 data-* 属性": "No data-* attributes",
+        "🏁 没有更多新内容，抓取结束": "🏁 No new content, scraping finished",
+        "🏁 已到 Jable 收藏最后一页": "🏁 Reached the last Jable favorites page",
+        "↪️ 后台框架读不到收藏页（可能禁止被嵌入），改用 ?page=N 直连": "↪️ Background frame cannot read the favorites page (embedding may be blocked); falling back to ?page=N",
+        "⚠️ 123AV 返回验证页：请先在本站完成验证并确认已登录再同步": "⚠️ 123AV returned a challenge page. Complete the check on the site and sign in before syncing",
+        "🏁 分页返回了与上一页相同的内容，判定已到末页": "🏁 Paging returned the same content as the previous page, treated as the end",
+        "没有变化": "No change",
+        "收藏链接不在当前域名，请重新同步本站收藏": "The favorites link is on another domain. Re-sync this site’s favorites",
+        "站点返回空响应": "The site returned an empty response",
+        "缺少详情链接": "Missing detail link",
+        "站内没有找到这个番号": "This code was not found on the site",
+        "详情页已打开，但没有可补全的女优、题材或片商资料": "The detail page opened, but there is no actress, genre or studio data to fill in",
+        "站内": "On-site",
+        "无数据": "No data",
+        "已跳转到登录页或其他域名": "Redirected to a sign-in page or another domain",
+        "站点要求验证": "The site requires verification",
+        "响应为空": "Empty response",
+        "请求失败": "Request failed",
+        "公开资料": "Public data",
+        "暂无数据，先同步收藏或补全详情": "No data yet. Sync favorites or enrich details first",
+        "尚未抓取，登录后点右侧按钮": "Not fetched yet. Sign in and click the button on the right",
+        "Jable 收藏在收藏页内逐页翻取，本页只统计 Jable": "Jable favorites are paged inside the favorites page; this page counts Jable only",
+        "MissAV 收藏按 ?page=N 分页抓取，本页只统计 MissAV": "MissAV favorites are fetched with ?page=N; this page counts MissAV only",
+        "已识别番号": "Code recognised",
+        "未识别番号": "Code not recognised",
+        "题材标签": "Genre tags",
+        "番号识别": "Code recognition",
+        "详情页加载超时": "Detail page timed out",
+        "重载后按钮消失，视为已取消": "Button disappeared after reload, treated as removed",
+        "站点本来就没收藏，已清理本地记录": "The site never had it favorited; local record cleaned up",
+        "点成了加入收藏，已自动撤销": "Clicked “add to favorites” by mistake and reverted it",
+        "已删除": "Deleted",
+        "换个关键词，或清除当前筛选条件": "Try another keyword, or clear the current filters",
+        "登录站点后点上方「同步 MissAV / 同步 Jable」，抓取完成后这里会自动生成海报墙": "Sign in to the site and click “Sync MissAV / Sync Jable” above; the poster wall is generated once fetching finishes",
+        "海报": "Posters",
+        "列表": "List",
+        "退出选择": "Exit selection",
+        "全部进度": "Any progress",
+        "收藏顺序": "Favorite order",
+        "最新收录": "Recently added",
+        "片长": "Duration",
+        "暂无女优数据": "No actress data yet",
+        "暂无题材数据": "No genre data yet",
+        "还没有同步过": "Never synced",
+        "女优覆盖": "Actress coverage",
+        "题材覆盖": "Genre coverage",
+        "番号识别率": "Code recognition rate",
+        "平均片长": "Average duration",
+        "等待补全时长": "Pending duration",
+        "待补全": "To complete",
+        "缺女优或题材，点「深度补全」": "Missing actress or genre. Click “Deep enrich”",
+        "元数据已补全": "Metadata completed",
+        "点击清除全部筛选": "Click to clear all filters",
+        "还没有女优数据，点「深度补全详情」后再看": "No actress data yet. Run “Deep enrich details” first",
+        "还没有题材数据，点「深度补全详情」后再看": "No genre data yet. Run “Deep enrich details” first",
+        "还没有识别到番号": "No code recognised yet",
+        "暂无日志": "No logs yet",
+        "昨天": "Yesterday",
+        "需要完成站点验证": "Site verification required",
+        "页面加载超时": "Page load timed out",
+        "页面内容为空": "Page content is empty",
+        "站点拒绝了脚本请求，通常是登录状态或风控拦截：请确认已在站点登录，先手动打开一次「片單」页面，再回来点「读取站点片单」": "The site rejected the request, usually due to sign-in state or bot protection. Confirm you are signed in, open the playlist page manually once, then click “Load site playlists” again",
+        "登录状态已失效，请重新登录站点后再试": "Your session expired. Sign in to the site again and retry",
+        "遇到站点人机验证，请手动打开片单页完成验证，再回来重试": "A human-verification page appeared. Open the playlist page manually, complete it, then retry",
+        "页面加载超时，可能是网络慢或站点无响应，稍后重试": "Page load timed out. The network may be slow or the site unresponsive; retry later",
+        "页面没有返回内容，可能是片单页地址不对或未登录": "The page returned no content. The playlist URL may be wrong or you are not signed in",
+        "稍后重试；若持续失败，请手动打开站点片单页确认能正常访问": "Retry later; if it keeps failing, open the site’s playlist page manually to confirm it loads",
+        "确定删除 {0} 条已不在收藏中的条目吗？\\n只影响本站数据。": "Delete {0} entries that are no longer favorited?\\nThis only affects this site’s data.",
+        "从大屏移除这 {0} 条？\\n不影响站点收藏，同步时也会跳过它们。": "Remove these {0} entries from the dashboard?\\nSite favorites are untouched and syncing will skip them.",
+        "即将取消 {0} 部影片的收藏：\\n· 会到 {1} 逐个取消收藏\\n· 成功后再删除大屏本地记录\\n\\n确定继续？": "About to unfavorite {0} titles:////n· Opens {1} and unfavorites them one by one\\n· Local dashboard records are removed after success\\n\\nContinue?",
+        "再次确认：这 {0} 部会从站点收藏中移除，只能重新手动收藏。\\n\\n真的要执行吗？": "Confirm again: these {0} titles will be removed from site favorites and must be re-added manually.\\n\\nReally proceed?",
+        "新": "New",
+        "⚠️ 第 1 页没有影片：请确认已登录 123AV 并停留在「我的收藏」（/me/collection）": "⚠️ No titles on page 1. Make sure you are signed in to 123AV and on “My Collection” (/me/collection)",
+        "位": "",
+        "类": "",
+        "无女优": "No actress",
+        "无题材": "No genre",
+        "无封面": "No cover",
+        "无时长": "No duration",
+        "无番号": "No code",
+        "尚未同步": "Not synced yet",
+        "⚠️ 直连被站点拦截，改用页内框架读取": "⚠️ Direct request blocked by the site; switching to in-page frame",
+        "⚠️ 跨站读取被拦截：请先在 MissAV 页面打开本脚本再同步": "⚠️ Cross-site read blocked. Open this script on a MissAV page first, then sync",
+        "⚠️ 直连没有解析到卡片，改用页内框架读取": "⚠️ Direct request found no cards; switching to in-page frame",
+        "⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页": "⚠️ No cards parsed. Make sure you are signed in to MissAV and on the favorites page",
+        "⚠️ 无法读取框架内容，请确认脚本运行在 MissAV 站点上": "⚠️ Cannot read the frame content. Make sure the script runs on MissAV",
+        "⚠️ 第 1 页没有影片：请确认已登录并在 missav 收藏页（/saved）": "⚠️ No titles on page 1. Make sure you are signed in on the missav favorites page (/saved)",
+        "⚠️ 跨站读取被拦截：请先在 jable.tv 页面打开本脚本再同步": "⚠️ Cross-site read blocked. Open this script on a jable.tv page first, then sync",
+        "⚠️ 没有解析到影片：请确认已登录 Jable 并停留在收藏页": "⚠️ No titles parsed. Make sure you are signed in to Jable and on the favorites page",
+        "🏁 站点未按 ?page 返回新内容（Jable 属于页内翻页）": "🏁 The site returned nothing new for ?page (Jable pages internally)",
+        "站点片单": "Site playlist",
+        "未知错误": "Unknown error",
+        "站点": "Site",
+        "本地": "Local",
+        "把本片单写入站点片单（MissAV）": "Write this playlist to the site playlist (MissAV)",
+        "导出该片单的番号列表": "Export this playlist’s code list",
+        "名称不能为空": "Name cannot be empty",
+        "数据排行": "Data ranking",
+        "番号与构成": "Codes & mix",
+        "女优网络": "Actress network",
+        "海报墙": "Poster wall",
+        "上次同步": "Last sync",
+        "数据仅存本机": "Data stays on this device",
+        "共 0 页": "0 pages",
+        "全部影片": "All titles",
+        "已识别 {0} 部": "{0} titles identified",
+        "{0} 月": "Month {0}",
+        "{0}月": "{0}",
+        "最近 {0} 个月的新增节奏": "New titles over the last {0} months",
+        "累计 {0} 小时": "{0} hours total",
+        "累计 {0} 部": "{0} titles in total",
+        "共 {0} 页": "{0} pages",
+        "共 {0} 部": "{0} titles",
+        "暂停中": "Paused",
+        "第 {0} 页": "Page {0}",
+        "{0} 部新片": "{0} new releases",
+        "{0} 小时": "{0} h",
+        "{0} 分钟": "{0} min",
+        "{0} 秒": "{0} s",
+        "{0} 天前": "{0} days ago",
+        "{0} 小时前": "{0} hours ago",
+        "{0} 分钟前": "{0} minutes ago",
+        "1月": "Jan",
+        "2月": "Feb",
+        "3月": "Mar",
+        "4月": "Apr",
+        "5月": "May",
+        "6月": "Jun",
+        "7月": "Jul",
+        "8月": "Aug",
+        "9月": "Sep",
+        "10月": "Oct",
+        "11月": "Nov",
+        "12月": "Dec",
+        "所以": "So",
+        "多人": "Multiple",
+        "👉 稍后重试；若持续失败，请手动打开站点片单页确认能正常访问": "👉 Retry later; if it keeps failing, open the site’s playlist page manually to confirm it loads",
+        "单人": "Single",
+        "检查 {0} 个关注，发现 {1} 部新片": "Checked {0} follows, found {1} new releases",
+        "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文同样即时还原，不会刷新页面": "Applies immediately: already-rendered text is translated in place, and switching back to Chinese restores it just as fast without a page reload",
+        "打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "Open any Jable actress page and click “Favorite actress” to the right of the name.",
+        "打开 123AV「我的女优」页后，脚本会自动把该页女优同步到这里。": "Open your 123AV “My actresses” page and the script syncs them here automatically.",
+        "打开 MissAV 的女优收藏页后，脚本会自动把该页女优同步到这里。": "Open your MissAV actress favorites page and the script syncs them here automatically.",
+        "自动同步需要在浏览器里能打开 MissAV 女优收藏页（需登录）。若没拿到数据，请点上方「重新同步收藏页」手动同步。": "Auto-sync needs the MissAV actress favorites page to load in this browser (sign-in required). If nothing arrives, click “Re-sync favorites page” above.",
+        "自动同步需要在浏览器里能打开 123AV「我的女优」页（需登录）。若没拿到数据，请点上方「重新同步收藏页」手动同步。": "Auto-sync needs the 123AV “My actresses” page to load in this browser (sign-in required). If nothing arrives, click “Re-sync favorites page” above.",
+        "还没有收藏。打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "Nothing favorited yet. Open any Jable actress page and click “Favorite actress” next to the name.",
+        "还没有收藏。点上方「重新同步收藏页」，在弹出的 123AV「我的女优」页里登录后，脚本会自动同步。": "Nothing favorited yet. Click “Re-sync favorites page” above, sign in on the 123AV page that opens, and the script syncs automatically.",
+        "还没有收藏。点上方「重新同步收藏页」，在弹出的 MissAV 收藏页里登录后，脚本会自动同步。": "Nothing favorited yet. Click “Re-sync favorites page” above, sign in on the MissAV page that opens, and the script syncs automatically.",
+        "再同步收藏页": "Re-sync favorites page",
+        "全部时长": "All durations",
+        "≥ 5 分钟": "≥ 5 min",
+        "≥ 10 分钟": "≥ 10 min",
+        "≥ 20 分钟": "≥ 20 min",
+        "≥ 30 分钟": "≥ 30 min",
+        "≥ 60 分钟": "≥ 60 min",
+        "项脚本缓存，约": " script cache entries, about ",
+        "清除后下次进入详情页会重新抓取。": " they are re-fetched the next time you open a detail page.",
+        "当前站点有": "This site has ",
+        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。": "Clicking a source name searches by the current code; “Apply” loads it, “Download” saves it locally. SubHD / JavSub only open detail pages (button reads “Open”).",
+        "字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "If a subtitle name is cut off, drag the hatched handle in the bottom-right corner to widen it; double-click to reset.",
+        "全量画像": "Full profile",
+        "全量畫像": "Full profile",
+        "观影画像": "Viewing profile",
+        "观风陋习": "Habits",
+        "专注品味鉴赏家": "Focused Connoisseur",
+        "暗夜沉浸品鉴家": "Midnight Immersive",
+        "晚间深度鉴赏者": "Evening Deep Diver",
+        "全景剧情探索家": "Full-Plot Explorer",
+        "深宵敏锐搜寻者": "Late-Night Seeker",
+        "黄金档快节奏先锋": "Prime-Time Sprinter",
+        "敏锐速览探索者": "Quick-Scan Explorer",
+        "专情专注鉴赏者": "Devoted Connoisseur",
+        "夜阑精准品味家": "Late-Night Tastemaker",
+        "晚风闲适鉴赏家": "Evening Ease",
+        "敏慧平衡探索者": "Balanced Explorer",
+        "深夜漫游": "Night wanderer",
+        "晚间黄金档": "Evening prime time",
+        "午后休憩": "Afternoon break",
+        "晨光早起": "Morning light",
+        "深夜时段 (00:00 - 06:00)": "Late night (00:00 - 06:00)",
+        "晚间黄金档 (18:00 - 24:00)": "Evening prime time (18:00 - 24:00)",
+        "午后闲暇 (12:00 - 18:00)": "Afternoon (12:00 - 18:00)",
+        "晨间时段 (06:00 - 12:00)": "Morning (06:00 - 12:00)",
+        "习惯在静谧深宵专属探索": "Explores in the quiet of the night",
+        "多在晚间闲暇时段静心品鉴": "Savoury viewing in the evening hours",
+        "倾向于在白昼空隙或午后放松": "Unwinds in the daytime or afternoon",
+        "偏好在清晨或上午开启观影": "Starts watching early in the morning",
+        "精选聚焦型": "Focused picks",
+        "自由漫游": "Free roaming",
+        "博览群芳": "Wide ranging",
+        "阵营": " camp",
+        "多元厂牌": "Mixed studios",
+        "常驻": "mostly ",
+        "题材基因": "Genre DNA",
+        "观看节律洞察": "Viewing rhythm",
+        "品味忠诚度": "Taste loyalty",
+        "喜欢的口味": "Taste range",
+        "总计观看数量": "Total videos watched",
+        "有效观看时长": "Effective watch time",
+        "小时": "h",
+        "近 30 天": "Last 30 days",
+        "近 7 天": "Last 7 days",
+        "观影行为数据大屏": "Watch behaviour dashboard",
+        "观看节律热力图 (近 365 天)": "Viewing rhythm heatmap (last 365 days)",
+        "按播放位置排序，点卡片可从断点继续": "Sorted by playback position; click a card to resume from where you left off",
+        "当前站点有 {0} 项脚本缓存，约 {1}；清除后下次进入详情页会重新抓取。": "This site has {0} script cache entries, about {1}; they are re-fetched the next time you open a detail page.",
+        "共 {0} 部 · 已显示 {1} 部": "{0} titles · showing {1}",
+        "已显示 {0} / 共 {1} 条短评": "Showing {0} of {1} reviews",
+        "已加载全部短评 (共 {0} 条)": "All reviews loaded ({0} total)",
+        "⏳ 正有字幕在下载中，请稍候": "⏳ A subtitle is downloading, please wait",
+        "❌ 下载失败: 网络错误，请确认该地址可直连": "❌ Download failed: network error. Make sure the URL is reachable directly",
+        "⚠️ 嵌入页还没就绪，字幕未应用": "⚠️ Embedded page not ready yet, subtitles not applied",
+        "📍 已写入本地快照，刷新本页或重进该视频会自动恢复；点「清除字幕」可移除": "📍 Saved to a local snapshot; it restores after a refresh or re-entering the video. Click “Clear subtitles” to remove it",
+        "❌ 字幕内容无法解析，可能不是有效的字幕文件": "❌ Cannot parse the subtitle content; it may not be a valid subtitle file",
+        "❌ 下载失败: 内容为空": "❌ Download failed: empty content",
+        "🧩 压缩包内没有可读字幕，已按原文件保存": "🧩 No readable subtitles in the archive; saved as the original file",
+        "🪟 字幕列表尺寸已复位": "🪟 Subtitle list size reset",
+        "所选设备": "Selected device",
+        "🔊 输出已恢复系统默认": "🔊 Output restored to system default",
+        "⚠️ 当前浏览器不支持声音设备路由": "⚠️ This browser does not support audio device routing",
+        "等待播放器就绪后自动套用": "Applied automatically once the player is ready",
+        "当前浏览器不支持音量增益": "This browser does not support volume gain",
+        "未生效 · 播放器音频通道已被其他脚本占用": "Not applied · another script has taken over the audio channel",
+        "未生效 · 该视频源不允许跨域音频处理": "Not applied · this video source blocks cross-origin audio processing",
+        "已设置 · 开始播放后自动应用增益": "Set · gain applies automatically once playback starts",
+        "未生效 · 无法连接音频通道": "Not applied · cannot connect to the audio channel",
+        "⚠️ 嵌入页还没就绪，音量设置已保存": "⚠️ Embedded page not ready yet, volume setting saved",
+        "⚠️ 播放器音频通道已被其他脚本占用，无法提升音量，已保持原生音量": "⚠️ Another script has taken over the audio channel, so volume cannot be boosted; original volume kept",
+        "⚠️ 该视频源不允许跨域音频处理，已保持原生音量": "⚠️ This video source blocks cross-origin audio processing; original volume kept",
+        "⚠️ 当前浏览器不支持音量增益，已保持原生音量": "⚠️ This browser does not support volume gain; original volume kept",
+        "已选": "Selected",
+        "当前使用系统默认输出": "Using the system default output",
+        "当前浏览器不支持声音设备路由，所选设备会保存但不会生效": "This browser does not support audio device routing; the choice is saved but will not take effect",
+        "名称": "Name",
+        "缩略图": "Thumbnail",
+        "类型": "Genre",
+        "已收藏": "Favorited",
+        "未看过": "Not watched",
+        "本地档案，暂无站外数据": "Local profile only; no external data yet",
+        "0 部": "0 titles",
+        "打开 Jable": "Open Jable",
+        "打开 123AV": "Open 123AV",
+        "打开 MissAV": "Open MissAV",
+        "名字": "Name",
+        "观看部数": "Videos watched",
+        "我的评分": "My rating",
+        "网格": "Grid",
+        "大图": "Large view",
+        "已收藏女优": "Favorited actress",
+        "点击取消收藏": "Click to remove from favorites",
+        "把这位女优加入 Jable 女优收藏": "Add this actress to Jable favorites",
+        "的女优页": "’s actress page",
+        "的女優頁": "’s actress page",
+        "，没有新增": ", nothing new",
+        "Jable 没有官方女优收藏接口，列表只保存在本地。": "Jable has no official actress favorites API; the list stays local.",
+        "所在地區年齡檢測": "Regional age verification",
+        "JAVBus 网友": "JAVBus user",
+        "年齡": "Age",
+        "年龄": "Age",
+        "胸圍": "Bust",
+        "胸围": "Bust",
+        "腰圍": "Waist",
+        "腰围": "Waist",
+        "臀圍": "Hips",
+        "臀围": "Hips",
+        "愛好": "Hobbies",
+        "發行日期": "Release date",
+        "導演": "Director",
+        "查询中": "Looking up…",
+        "未获取": "Not fetched",
+        "资料站": "Profile source",
+        "点左右按钮切换 · 点空白关闭": "Click the side buttons to switch · click outside to close",
+        "← → 切换 · Esc 关闭": "← → switch · Esc close",
+        "🪞 画面锐化已关闭（已下发到嵌入页）": "🪞 Sharpening off (sent to embedded page)",
+        "🪞 画面锐化已关闭": "🪞 Sharpening off",
+        "🎬 播放器已就绪": "🎬 Player ready",
+        "过滤: 关": "Filter: off",
+        "过滤已暂停，点击开启": "Filtering paused, click to enable",
+        "出演作品": "Titles appeared in",
+        "作品列表": "Title list",
+        "过滤条已隐藏，可在面板「内容过滤与屏蔽」中重新显示": "Filter bar hidden; turn it back on under “Content filter & blocking” in the panel",
+        "登录失败": "Sign-in failed",
+        "⚠️ 自动登录：账号或密码为空": "⚠️ Auto sign-in: username or password is empty",
+        "需要完成人机验证：请在页面右上角手动登录一次": "Human verification required: sign in manually once at the top-right of the page",
+        "空响应": "Empty response",
+        "Jable 用户名 / 邮箱": "Jable username / email",
+        "123AV 用户名 / 邮箱": "123AV username / email",
+        "用户名或邮箱": "Username or email",
+        "已保存密码，留空则不修改": "Password saved; leave blank to keep it",
+        "< 5 分钟 (速览)": "< 5 min (quick look)",
+        "5 - 15 分钟 (节选)": "5 - 15 min (excerpt)",
+        "15 - 30 分钟 (精选)": "15 - 30 min (selected)",
+        "> 30 分钟 (沉浸)": "> 30 min (immersive)",
+        "未知时间": "Unknown time",
+        "🎞️ 关键帧预览已开启（已下发到嵌入页）": "🎞️ Keyframe preview on (sent to embedded page)",
+        "⚠️ 嵌入页还没就绪，稍后自动生效": "⚠️ Embedded page not ready; it will apply shortly",
+        "🎞️ 关键帧预览已关闭（已下发到嵌入页）": "🎞️ Keyframe preview off (sent to embedded page)",
+        "🎚️ 自动最高清晰度已开启（已下发到嵌入页）": "🎚️ Auto max quality on (sent to embedded page)",
+        "🎚️ 自动最高清晰度已关闭": "🎚️ Auto max quality off",
+        "初登探索者": "First-time Explorer",
+        "暂无足够的观影数据，开始观看影片后将自动生成您的专属画像与偏好洞察。": "Not enough viewing data yet. Start watching and your personal profile and taste insights are generated automatically.",
+        "尚未形成": "Not formed yet",
+        "记录累积中": "Accumulating",
+        "探索中": "Exploring",
+        "0 分钟": "0 min",
+        "待发掘": "To discover",
+        "未确定": "Undetermined",
+        "整体鉴赏习惯稳定，展现出专注的个人品味取向。": "Viewing habits are steady, showing a focused personal taste.",
+        "全历史画像": "All-time profile",
+        "近 30 天画像": "Last 30 days profile",
+        "近 7 天画像": "Last 7 days profile",
+        "活跃时段型态": "Active hours pattern",
+        "观影节奏偏好": "Pacing preference",
+        "专属偏好专注度": "Taste focus",
+        "本时间范围内暂无观影记录": "No viewing records in this range",
+        "日": "Sun",
+        "一": "Mon",
+        "二": "Tue",
+        "三": "Wed",
+        "四": "Thu",
+        "五": "Fri",
+        "六": "Sat",
+        "按频次": "By frequency",
+        "按时长": "By duration",
+        "偏好女优 TOP 10": "Top 10 actresses",
+        "频次与时长加权，条长为相对榜首": "Weighted by frequency and duration; bars are relative to the top",
+        "次": "×",
+        "暂无女优信息（将在观看带演员标签的影片时更新）": "No actress data yet (updates as you watch titles with cast tags)",
+        "偏爱片商 TOP 8": "Top 8 studios",
+        "厂牌出品偏好": "Studio preference",
+        "暂无片商信息（已尝试从 JavDB 补全）": "No studio data yet (JavDB lookup attempted)",
+        "暂无片商信息": "No studio data yet",
+        "备份文件不是有效对象": "The backup file is not a valid object",
+        "未找到可导入的历史记录": "No importable history found",
+        "文件格式错误": "Invalid file format",
+        "🗑 数据大屏记录已清空": "🗑 Dashboard records cleared",
+        "观影行为数据 — 增强助手": "Watch behaviour — Enhancer",
+        "女优收藏 — 增强助手": "Actress favorites — Enhancer",
+        "全部历史": "All history",
+        "🔀 页面已切换，重新初始化播放器": "🔀 Page switched, player re-initialised",
+        "（空）": "(empty)",
+        "（页面无可点按钮）": "(no clickable button on the page)",
+        "勾选后复选框未变为选中": "The checkbox did not become checked",
+        "[av-helper] 初始化失败:": "[av-helper] Initialisation failed:",
+        "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV favorites are fetched from /me/collection with ?page=N; sign-in required",
+        "{0} 讨论": "{0} reviews",
+        "{0} 影单": "{0} lists"
+        },
+        ja: {
+        "播放": "再生",
+        "暂停": "一時停止",
+        "停止": "停止",
+        "关闭": "閉じる",
+        "打开": "開く",
+        "取消": "キャンセル",
+        "确定": "確定",
+        "确认": "確認",
+        "保存": "保存",
+        "重置": "リセット",
+        "删除": "削除",
+        "清空": "クリア",
+        "复制": "コピー",
+        "导出": "エクスポート",
+        "导入": "インポート",
+        "搜索": "検索",
+        "刷新": "更新",
+        "下载": "ダウンロード",
+        "应用": "適用",
+        "返回": "戻る",
+        "添加": "追加",
+        "编辑": "編集",
+        "全部": "すべて",
+        "无": "なし",
+        "默认": "デフォルト",
+        "自定义": "カスタム",
+        "开启": "オン",
+        "关闭：": "オフ",
+        "成功": "成功",
+        "失败": "失敗",
+        "完成": "完了",
+        "进行中": "進行中",
+        "已启用": "有効",
+        "已禁用": "無効",
+        "取消收藏": "お気に入り解除",
+        "收藏": "お気に入り",
+        "删除片单": "プレイリストを削除",
+        "清空片单": "プレイリストをクリア",
+        "新建": "新規",
+        "新建片单": "新規プレイリスト",
+        "重命名": "名前を変更",
+        "移出片单": "プレイリストから外す",
+        "加入片单": "プレイリストに追加",
+        "导出本片单": "プレイリストを書き出す",
+        "播放设置": "再生設定",
+        "字幕设置": "字幕設定",
+        "音量设置": "音量設定",
+        "过滤设置": "フィルター設定",
+        "情报设置": "情報設定",
+        "追番关注": "フォロー",
+        "设置与外观": "設定と外観",
+        "字幕": "字幕",
+        "音量": "音量",
+        "过滤": "フィルター",
+        "情报": "情報",
+        "设置": "設定",
+        "追番": "フォロー",
+        "倍速": "再生速度",
+        "按住加速": "長押しで加速",
+        "双击跳转": "ダブルタップで移動",
+        "跳转秒数": "移動秒数",
+        "记住播放位置": "再生位置を記憶",
+        "断点续播": "続きから再生",
+        "自动连播": "自動再生",
+        "循环播放": "ループ",
+        "单集循环": "1本リピート",
+        "列表循环": "全件リピート",
+        "随机播放": "シャッフル",
+        "顺序播放": "順番に再生",
+        "区间循环": "区間リピート",
+        "设置起点": "開始位置を設定",
+        "设置终点": "終了位置を設定",
+        "清除区间": "区間を解除",
+        "全屏": "全画面",
+        "画中画": "ピクチャ・イン・ピクチャ",
+        "网页全屏": "ページ全画面",
+        "影院模式": "シアターモード",
+        "截图": "スクリーンショット",
+        "录制": "録画",
+        "镜像": "ミラー",
+        "旋转": "回転",
+        "倍速播放": "倍速再生",
+        "恢复默认": "初期値に戻す",
+        "图片增强": "画像補強",
+        "画面缩放": "ズーム",
+        "亮度": "明るさ",
+        "对比度": "コントラスト",
+        "饱和度": "彩度",
+        "锐化": "シャープ",
+        "画面旋转": "回転",
+        "水平翻转": "左右反転",
+        "垂直翻转": "上下反転",
+        "字幕开关": "字幕",
+        "字幕大小": "字幕サイズ",
+        "字幕位置": "字幕位置",
+        "时间偏移": "タイミング調整",
+        "提前": "早める",
+        "延后": "遅らせる",
+        "加载本地": "ローカルを読み込む",
+        "清除字幕": "字幕をクリア",
+        "字幕源": "字幕ソース",
+        "字幕名称": "字幕名",
+        "匹配字幕": "字幕を検索",
+        "下载字幕": "字幕をダウンロード",
+        "双语字幕": "二言語字幕",
+        "字幕描边": "字幕の縁取り",
+        "字幕背景": "字幕の背景",
+        "音频增益": "音声ゲイン",
+        "声道模式": "チャンネルモード",
+        "双声道": "ステレオ",
+        "单声道": "モノラル",
+        "左声道": "左チャンネル",
+        "右声道": "右チャンネル",
+        "音量增强": "音量ブースト",
+        "输出设备": "出力デバイス",
+        "静音": "ミュート",
+        "取消静音": "ミュート解除",
+        "启用过滤": "フィルターを有効化",
+        "过滤已开启": "フィルター有効",
+        "过滤已关闭": "フィルター無効",
+        "黑名单": "ブラックリスト",
+        "女优屏蔽": "女優ブロック",
+        "题材屏蔽": "ジャンルブロック",
+        "番号屏蔽": "品番ブロック",
+        "已屏蔽": "ブロック済み",
+        "显示已屏蔽": "ブロック済みを表示",
+        "隐藏已屏蔽": "ブロック済みを隠す",
+        "添加规则": "ルールを追加",
+        "规则列表": "ルール一覧",
+        "逗号或换行分隔": "カンマまたは改行で区切る",
+        "全部時間": "全期間",
+        "已觀看": "視聴済み",
+        "黑名單": "ブラックリスト",
+        "影片信息": "作品情報",
+        "女优信息": "女優情報",
+        "番号": "品番",
+        "标题": "タイトル",
+        "时长": "再生時間",
+        "发行日期": "配信日",
+        "发行商": "メーカー",
+        "厂牌": "レーベル",
+        "系列": "シリーズ",
+        "导演": "監督",
+        "女优": "女優",
+        "男优": "男優",
+        "题材": "ジャンル",
+        "评分": "評価",
+        "评论": "コメント",
+        "剧照": "スチル",
+        "影单": "リスト",
+        "关联作品": "関連作品",
+        "相似影片": "類似作品",
+        "复制番号": "品番をコピー",
+        "在 JavDB 搜索该番号": "JavDB で検索",
+        "在 JavBus 搜索": "JavBus で検索",
+        "打开原站": "元サイトを開く",
+        "数据大屏": "ダッシュボード",
+        "影片收藏大屏": "お気に入りダッシュボード",
+        "收藏总数": "お気に入り総数",
+        "同步收藏": "お気に入りを同期",
+        "深度补全": "詳細を補完",
+        "补全": "補完",
+        "批量选择": "複数選択",
+        "全选": "すべて選択",
+        "取消全选": "選択解除",
+        "加载更多": "さらに読み込む",
+        "没有匹配的影片": "一致する作品がありません",
+        "还没有收藏数据": "お気に入りがまだありません",
+        "读取站点片单": "サイトのプレイリストを読む",
+        "同步到站点": "サイトへ同期",
+        "返回总览": "一覧に戻る",
+        "我的片单": "マイプレイリスト",
+        "未分类": "未分類",
+        "点此批量归类": "タップして分類",
+        "还有未归类": "未分類の作品",
+        "片单管理：重命名或删除": "プレイリスト：名前変更または削除",
+        "只看片单内": "プレイリスト内のみ",
+        "清除筛选": "フィルター解除",
+        "已追番": "フォロー中",
+        "关注本页": "このページをフォロー",
+        "取消关注": "フォロー解除",
+        "收藏女优": "女優をお気に入り",
+        "全部已读": "すべて既読",
+        "有新作品": "新着あり",
+        "追番列表": "フォロー一覧",
+        "批量管理": "一括管理",
+        "重新同步收藏页": "お気に入りページを再同期",
+        "重新抓取": "再取得",
+        "女优收藏": "女優お気に入り",
+        "女优资料": "女優プロフィール",
+        "作品数量": "作品数",
+        "出道年份": "デビュー年",
+        "生日": "誕生日",
+        "身高": "身長",
+        "三围": "スリーサイズ",
+        "罩杯": "カップ",
+        "刚刚": "たった今",
+        "分钟前": "分前",
+        "小时前": "時間前",
+        "天前": "日前",
+        "未命名": "名称未設定",
+        "已停止": "停止しました",
+        "已暂停": "一時停止中",
+        "已看完": "視聴済み",
+        "观看中": "視聴中",
+        "未观看": "未視聴",
+        "加载中": "読み込み中",
+        "处理中": "処理中",
+        "准备中": "準備中",
+        "已完成": "完了",
+        "共": "合計",
+        "部": "",
+        "个": "",
+        "移动端": "モバイル",
+        "桌面端": "デスクトップ",
+        "匿名": "匿名",
+        "未知": "不明",
+        "折叠设置面板": "設定パネルを折りたたむ",
+        "展开设置面板": "設定パネルを展開",
+        "主题": "テーマ",
+        "外观": "外観",
+        "语言": "言語",
+        "透明度": "不透明度",
+        "模糊": "ぼかし",
+        "紧凑模式": "コンパクトモード",
+        "面板宽度": "パネル幅",
+        "保存设置": "設定を保存",
+        "重置位置": "位置をリセット",
+        "本站": "このサイト",
+        "站外": "外部",
+        "简体中文": "簡体字中国語",
+        "英语": "英語",
+        "日语": "日本語",
+        "JavBus 影片": "JavBus 作品",
+        "JavDB 收录": "JavDB 収録",
+        "JavDB 详情：{0}": "JavDB 詳細：{0}",
+        "JavDB 搜索：{0}": "JavDB 検索：{0}",
+        "JavBus 详情：{0}": "JavBus 詳細：{0}",
+        "[关闭]": "[閉じる]",
+        "{0} {1} 秒": "{0} {1} 秒",
+        "{0} 个": "{0} 件",
+        "{0} 个在线源": "オンラインソース {0} 件",
+        "{0} 个源": "ソース {0} 件",
+        "{0} 作品列表": "{0} の作品一覧",
+        "{0} 分": "{0} 分",
+        "{0} 剧照": "スチル {0} 枚",
+        "{0} 收藏": "お気に入り {0}",
+        "{0} 星": "{0} つ星",
+        "{0} 的作品": "{0} の作品",
+        "{0} 部": "{0} 本",
+        "{0}视图": "{0} ビュー",
+        "⏹ 已停止": "⏹ 停止しました",
+        "⏹ 已手动停止": "⏹ 手動で停止しました",
+        "❌ 备份失败：{0}": "❌ バックアップ失敗：{0}",
+        "一键去重": "重複を一括削除",
+        "一键启停": "一括オン/オフ",
+        "专情长情 ({0})": "一途派 ({0})",
+        "个番号": "品番",
+        "临时加速": "一時加速",
+        "从头播放": "最初から再生",
+        "从女优收藏中移除": "女優お気に入りから削除",
+        "从选中影片开始": "選択した作品から開始",
+        "作品资料": "作品情報",
+        "偏爱 {0}": "{0} を好む",
+        "全部 {0}": "すべての {0}",
+        "公开资料补全": "公開情報で補完",
+        "共 0 部": "合計 0 本",
+        "共 {0} 部影片": "合計 {0} 本",
+        "关闭大屏": "ダッシュボードを閉じる",
+        "关闭女优收藏": "女優お気に入りを閉じる",
+        "关闭提示": "閉じる",
+        "出生": "誕生",
+        "切换到{0}视图": "{0} ビューに切替",
+        "切换站点互不影响": "サイトごとに独立",
+        "删除选中": "選択を削除",
+        "刷新列表": "リストを更新",
+        "刷新档案": "プロフィールを更新",
+        "刷新统计数据": "統計を更新",
+        "剧场模式": "シアターモード",
+        "剧照画廊": "スチルギャラリー",
+        "加入": "追加",
+        "加入 {0} 部到": "{0} 本を追加先",
+        "加速中": "加速中",
+        "原站 ↗": "元サイト ↗",
+        "双击快进快退": "ダブルタップで早送り/巻き戻し",
+        "反选": "選択を反転",
+        "取消选择": "選択を解除",
+        "只清脚本缓存": "スクリプトのキャッシュのみ削除",
+        "同步 {0}": "{0} を同期",
+        "启用声音设备路由": "音声出力デバイスのルーティングを有効化",
+        "启用路由": "ルーティングを有効化",
+        "启用黑名单屏蔽": "ブラックリストを有効化",
+        "圆点越大收藏越多": "円が大きいほどお気に入りが多い",
+        "在新标签页观看": "新しいタブで視聴",
+        "在线字幕源": "オンライン字幕ソース",
+        "声音设备路由": "音声出力デバイス",
+        "备份": "バックアップ",
+        "备份与清理": "バックアップと削除",
+        "备注（只保存在本机）": "メモ（この端末のみ）",
+        "复制番号 {0}": "品番 {0} をコピー",
+        "多": "多",
+        "完播": "完走",
+        "完整标题": "完全なタイトル",
+        "官方剧照 ({0})": "公式スチル ({0})",
+        "官方剧照与社区短评": "公式スチルとコミュニティレビュー",
+        "实时预览": "リアルタイムプレビュー",
+        "密码": "パスワード",
+        "导入 JSON": "JSON を読み込む",
+        "导入失败：{0}": "読み込み失敗：{0}",
+        "导出 JSON": "JSON を書き出す",
+        "少": "少",
+        "屏幕常亮": "画面を常時点灯",
+        "展开 / 收起日志": "ログを展開 / 折りたたむ",
+        "展开影片": "作品を展開",
+        "展开或折叠设置面板": "設定パネルの展開 / 折りたたみ",
+        "展开面板": "パネルを展開",
+        "已从上次位置继续：": "前回の位置から再開：",
+        "已加载 {0} 条": "{0} 件を読み込み済み",
+        "已就绪": "準備完了",
+        "已看部数": "視聴本数",
+        "已过滤": "フィルター済み",
+        "已选 {0} 位": "{0} 名を選択",
+        "已选择：{0}": "選択中：{0}",
+        "已配置黑名单规则": "ブラックリスト設定済み",
+        "广泛涉猎": "幅広い趣味",
+        "开始备份": "バックアップ開始",
+        "弱化显示模式": "控えめ表示モード",
+        "当前已过滤视频数": "フィルター中の件数",
+        "当前站点：{0}": "現在のサイト：{0}",
+        "影响已看库与统计": "視聴履歴と統計に影響",
+        "快捷操作": "クイック操作",
+        "快捷条": "クイックバー",
+        "总开关": "マスタースイッチ",
+        "总收藏": "お気に入り合計",
+        "情报分类": "情報カテゴリ",
+        "打包下载与本地清空": "一括ダウンロードとローカル削除",
+        "打开剧照 {0}": "スチル {0} を開く",
+        "打开女优收藏大屏": "女優お気に入りを開く",
+        "打开影片收藏大屏": "お気に入りダッシュボードを開く",
+        "打开播放设置": "再生設定を開く",
+        "打开观影数据大屏": "視聴データダッシュボードを開く",
+        "批量": "一括",
+        "批量打标签": "一括タグ付け",
+        "批量移除": "一括削除",
+        "把选中的影片加入片单": "選択した作品をプレイリストに追加",
+        "拖动调整字幕列表大小": "ドラッグで字幕リストのサイズ変更",
+        "按住 {0}": "{0} を長押し",
+        "按住加速键提速": "加速キーを長押しで速度アップ",
+        "按住可拖动面板": "長押しでパネルをドラッグ",
+        "按时长过滤": "再生時間で絞り込み",
+        "按站点独立记忆": "サイトごとに記憶",
+        "授权设备": "デバイスを許可",
+        "排序：{0}": "並び順：{0}",
+        "搜索女优": "女優を検索",
+        "搜索观影记录": "視聴履歴を検索",
+        "播放 / 暂停": "再生 / 一時停止",
+        "播放器上的快捷操作条": "プレーヤー上のクイックバー",
+        "播放行为": "再生の傾向",
+        "收藏批量备份": "お気に入りの一括バックアップ",
+        "收藏页": "お気に入りページ",
+        "收起": "折りたたむ",
+        "敏锐速览型": "素早いチェック派",
+        "数据专业版": "データ専門版",
+        "数据记录": "データ記録",
+        "数量上限": "件数上限",
+        "新建片单并加入": "新規プレイリストに追加",
+        "无社交": "SNS なし",
+        "显示过滤条": "フィルターバーを表示",
+        "暂无数据": "データなし",
+        "暂无行为数据": "行動データなし",
+        "暂未获取": "未取得",
+        "最短时长过滤：{0}": "最短時間フィルター：{0}",
+        "最近观看": "最近視聴",
+        "未选择": "未選択",
+        "本站影片": "このサイトの作品",
+        "本站收藏": "このサイトのお気に入り",
+        "松开立即恢复原速度": "離すと元の速度に戻る",
+        "样式与时间轴": "スタイルとタイムライン",
+        "核心题材基因": "コアなジャンル傾向",
+        "桌面端隐藏": "PC では非表示",
+        "档案": "プロフィール",
+        "检查更新": "更新を確認",
+        "模块开关": "モジュール切替",
+        "正在同步最新收藏…": "最新のお気に入りを同期中…",
+        "正在获取…": "取得中…",
+        "正在获取影单影片…": "リスト作品を取得中…",
+        "正在获取情报…": "情報を取得中…",
+        "每轮补全": "1 回あたりの補完数",
+        "没有检测到输出设备": "出力デバイスが見つかりません",
+        "测试音": "テスト音",
+        "测试音已播放：{0}": "テスト音を再生：{0}",
+        "测试音播放失败": "テスト音の再生に失敗",
+        "涉猎多元女优": "多くの女優を鑑賞",
+        "深宠 {0}": "{0} を贔屓",
+        "深度沉浸型": "じっくり派",
+        "深度补全详情": "詳細を深く補完",
+        "清理": "クリーンアップ",
+        "清空全部": "すべて消去",
+        "清空全部行为记录": "行動記録をすべて消去",
+        "清空所有影片": "すべての作品を消去",
+        "清空所有详情": "すべての詳細を消去",
+        "清空搜索": "検索をクリア",
+        "清除": "クリア",
+        "清除账号": "アカウントを消去",
+        "点击键位可重新绑定": "キーをクリックで再割当",
+        "爱好": "趣味",
+        "独立配置": "個別設定",
+        "画中画 (P)": "ピクチャ・イン・ピクチャ (P)",
+        "番号未识别": "品番を認識できません",
+        "登录状态：未检测": "ログイン状態：未確認",
+        "移出列表": "リストから削除",
+        "移动端增强": "モバイル強化",
+        "移除": "削除",
+        "移除标签 {0}": "タグ {0} を削除",
+        "移除此记录": "この記録を削除",
+        "立即登录": "今すぐログイン",
+        "立即重新过滤": "今すぐ再フィルター",
+        "站点账号": "サイトアカウント",
+        "紧凑界面": "コンパクト UI",
+        "累计时长": "累計時間",
+        "统计时间范围": "集計期間",
+        "续播 {0}": "{0} から再開",
+        "缓存清理": "キャッシュ整理",
+        "聚焦偏好 ({0})": "集中した好み ({0})",
+        "脚本不能替你新建片单": "スクリプトはプレイリストを新規作成できません",
+        "自动最高清晰度": "最高画質を自動選択",
+        "自动登录": "自動ログイン",
+        "自动记录已看视频": "視聴済みを自動記録",
+        "行为统计": "行動統計",
+        "补全信息": "情報を補完",
+        "观影行为数据": "視聴行動データ",
+        "观影记录明细": "視聴記録の詳細",
+        "视图切换": "ビュー切替",
+        "视频内容筛选": "コンテンツフィルター",
+        "设置随改随存": "設定は変更と同時に保存",
+        "详情": "詳細",
+        "请先点「授权设备」": "先に「デバイスを許可」を押してください",
+        "读取中…": "読み込み中…",
+        "跳到 {0}": "{0} へ移動",
+        "身型": "体型",
+        "过滤: 开": "フィルター：オン",
+        "过滤开关": "フィルター切替",
+        "运行平台": "動作環境",
+        "运行日志": "実行ログ",
+        "进度条关键帧预览": "シークバーのキーフレームプレビュー",
+        "连线越粗合作越多": "線が太いほど共演が多い",
+        "退出": "終了",
+        "选择": "選択",
+        "选择 {0}": "{0} を選択",
+        "选择字幕 ({0})": "字幕を選択 ({0})",
+        "重命名 / 删除": "名前変更 / 削除",
+        "重置偏移": "オフセットをリセット",
+        "重置本站偏移": "このサイトのオフセットをリセット",
+        "重试加载": "再読み込み",
+        "锁屏/耳机键控制": "ロック画面・ヘッドホンキー操作",
+        "随机一部": "ランダム再生",
+        "隐藏已看": "視聴済みを隠す",
+        "隐藏已看过的视频": "視聴済み作品を隠す",
+        "隐藏过滤条": "フィルターバーを隠す",
+        "面板外观": "パネルの外観",
+        "音量 {0}": "音量 {0}",
+        "音量增益": "音量ゲイン",
+        "黑名单规则": "ブラックリストルール",
+        "🎧 声音设备路由": "🎧 音声出力デバイス",
+        "📋 已复制 {0}": "📋 {0} をコピーしました",
+        "🔄 立即重新过滤": "🔄 今すぐ再フィルター",
+        "＋ 新建片单": "＋ 新規プレイリスト",
+        "{0} · 在新标签页观看": "{0} · 新しいタブで視聴",
+        "{0} · 收藏 {1} 部": "{0} · お気に入り {1} 件",
+        "{0} × {1} · 合作 {2} 部": "{0} × {1} · 共演 {2} 本",
+        "{0} 已收藏 {1} 位女优": "{0} は女優 {1} 名をお気に入り",
+        "{0} 年 {1} · {2} 部": "{0} 年 {1} · {2} 本",
+        "{0} 部 ({1}%)": "{0} 本 ({1}%)",
+        "{0}:00 - {1}:59：观看 {2} 次 · {3}": "{0}:00〜{1}:59 · 視聴 {2} 回 · {3}",
+        "{0}，收藏 {1} 部": "{0}、お気に入り {1} 本",
+        "ℹ️ 直接请求被拒（{0}），改用页面加载方式重试…": "ℹ️ 直接リクエストが拒否されました（{0}）。ページ読み込みで再試行します…",
+        "⏹ 已请求停止，将在当前步骤后中断": "⏹ 停止を要求しました。現在の処理の後に中断します",
+        "⚠️ JavDB 未找到：{0}": "⚠️ JavDB で見つかりません：{0}",
+        "⚠️ {0} 加入失败：{1}": "⚠️ {0} の追加に失敗：{1}",
+        "⚠️ {0} 取消失败：{1}": "⚠️ {0} の解除に失敗：{1}",
+        "⚠️ {0} 暂不可用，本轮停止查询此来源：{1}": "⚠️ {0} は現在利用できません。この回はこのソースの照会を停止します：{1}",
+        "⚠️ {0}：{1} 条（例如 {2}）": "⚠️ {0}：{1} 件（例：{2}）",
+        "⚠️ 只有 MissAV 有站点片单": "⚠️ サイトのプレイリストは MissAV のみ対応",
+        "⚠️ 复制失败，请手动选择": "⚠️ コピーに失敗しました。手動で選択してください",
+        "⚠️ 已到数量上限 {0}，要备份全部请把上限调大": "⚠️ 上限 {0} に達しました。全件を保存するには上限を上げてください",
+        "⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址": "⚠️ お気に入りページを自動認識できません。「お気に入りページ」欄に URL を貼り付けてください",
+        "⚠️ 未识别到站点片单（确认已登录且有片单）": "⚠️ サイトのプレイリストが見つかりません（ログイン済みでプレイリストがあるか確認してください）",
+        "⚠️ 本地存储写入失败（可能超出配额），本次数据可能不会保存": "⚠️ ローカル保存に失敗しました（容量超過の可能性）。今回のデータは保存されない場合があります",
+        "⚠️ 片单 {0} 读取失败：{1}": "⚠️ プレイリスト {0} の読み込みに失敗：{1}",
+        "⚠️ 站点片单读取失败：{0}": "⚠️ サイトのプレイリスト読み込みに失敗：{0}",
+        "⚠️ 站点详情读取失败：{0}": "⚠️ サイト詳細の読み込みに失敗：{0}",
+        "⚠️ 第 {0} 页读取失败：{1}": "⚠️ {0} ページ目の読み込みに失敗：{1}",
+        "⚠️ 缩略图下载失败：{0}": "⚠️ サムネイルのダウンロードに失敗：{0}",
+        "⚠️ 缺少番号，无法到 JavDB 查询：{0}": "⚠️ 品番がないため JavDB で照会できません：{0}",
+        "⚠️ 请至少勾选一项要备份的内容": "⚠️ バックアップする項目を 1 つ以上選択してください",
+        "⚠️ 读取站点片单失败：{0}": "⚠️ サイトのプレイリスト読み込みに失敗：{0}",
+        "✅ 「{0}」已是最新，站点已有 {1} 部": "✅ 「{0}」は最新です。サイトには {1} 本あります",
+        "✅ 同步完成：{0} · 库内共 {1} 部": "✅ 同期完了：{0} · ライブラリ合計 {1} 本",
+        "✅ 当前没有待补全的条目": "✅ 補完が必要な項目はありません",
+        "✅ 收藏列表完成：{0} 条": "✅ お気に入り一覧完了：{0} 件",
+        "✅ 站点片单读取完成：{0} 个": "✅ サイトのプレイリスト読み込み完了：{0} 件",
+        "✨ 开始补全：{0} / {1} 个番号（只走站内详情页）": "✨ 補完開始：{0} / {1} 品番（サイト内の詳細ページのみ）",
+        "✨ 没有需要补全的番号": "✨ 補完が必要な品番はありません",
+        "❌ {0}出错：{1}": "❌ {0} でエラー：{1}",
+        "仅 Wi-Fi / 宽带下生效": "Wi-Fi / ブロードバンド接続時のみ有効",
+        "从 JSON 恢复女优收藏（同名合并，不会删除现有条目）": "JSON から女優お気に入りを復元（同名は統合、既存項目は削除しません）",
+        "从站点拉取「我的片单」，导入为站点片单": "サイトの「マイプレイリスト」を取得して取り込みます",
+        "关掉则回到系统默认输出（不影响增益）": "オフにするとシステム既定の出力に戻ります（ゲインには影響しません）",
+        "关闭后不再抓取与显示情报面板": "オフにすると情報パネルの取得と表示を停止します",
+        "关闭后所有过滤与屏蔽立即失效": "オフにするとフィルターとブロックが即座に無効になります",
+        "切到另一个站点会读取它自己的设备与音量，两边互不影响": "別のサイトに切り替えると、そのサイト独自のデバイスと音量を読み込みます",
+        "切换 海报 / 列表 视图": "ポスター / リスト表示を切替",
+        "到站点取消收藏，成功后删除本地记录": "サイトでお気に入りを解除し、完了後にローカル記録を削除",
+        "加载更多记录 (剩余 {0} 部)": "さらに読み込む（残り {0} 本）",
+        "加载更多（剩余 {0} 部）": "さらに読み込む（残り {0} 本）",
+        "加速 / 快进 / 倒退": "加速 / 早送り / 巻き戻し",
+        "区间循环 {0}（点击关闭）": "区間リピート {0}（クリックで解除）",
+        "半透明+灰度，替代彻底隐藏": "半透明＋グレースケールで、完全に隠す代わりに表示",
+        "压缩行高与间距，一屏放下更多设置": "行間と余白を詰めて、1 画面に多くの設定を表示",
+        "双击视频左/右两侧前后 10 秒，双击中间播放或暂停": "左右のダブルタップで 10 秒移動、中央のダブルタップで再生/一時停止",
+        "取消标题截断，列表与海报墙显示完整片名": "タイトルを省略せず、リストとポスターに完全表示",
+        "另一个站点请到它自己的页面打开本大屏，两份数据互不影响": "もう一方のサイトではそのサイトのページでこの画面を開いてください。データは互いに独立しています",
+        "只从当前片单移出，不取消收藏": "このプレイリストからのみ外し、お気に入りは解除しません",
+        "只清空当前站点的已看标记，不影响另一个站点": "このサイトの視聴済みマークのみ消去します",
+        "可检查浏览器的麦克风权限": "ブラウザのマイク権限を確認できます",
+        "合作最多：{0} × {1}（{2} 部）": "最多共演：{0} × {1}（{2} 本）",
+        "在 JavDB 官方页查看完整影单": "JavDB の公式ページで完全なリストを見る",
+        "在 MissAV 搜索 {0}{1}": "MissAV で {0}{1} を検索",
+        "在 {0} 搜索当前番号": "{0} でこの品番を検索",
+        "在 {0} 查看该作品": "{0} でこの作品を見る",
+        "在列表页标题栏内显示快捷过滤条": "リストページのタイトルバーにクイックフィルターバーを表示",
+        "在新标签页打开女优收藏大屏": "女優お気に入りを新しいタブで開く",
+        "在新标签页打开收藏海报墙大屏": "お気に入りポスターウォールを新しいタブで開く",
+        "在新标签页打开本网站的女优收藏页": "このサイトの女優お気に入りページを新しいタブで開く",
+        "在新标签页打开观影行为数据大屏": "視聴行動データを新しいタブで開く",
+        "导入历史与播放进度备份": "履歴と再生位置のバックアップを読み込む",
+        "导入失败：文件不是有效的女优收藏导出文件。": "読み込み失敗：有効な女優お気に入りのエクスポートファイルではありません。",
+        "导出 JSON 格式数据备份": "JSON 形式でバックアップを書き出す",
+        "导出女优收藏为 JSON（含评分、标签、备注、档案）": "女優お気に入りを JSON で書き出す（評価・タグ・メモ・プロフィールを含む）",
+        "将用备份覆盖当前数据：{0}。\n此操作无法撤销，确定继续吗？": "現在のデータを上書きします：{0}。\nこの操作は取り消せません。続行しますか？",
+        "已保存上次播放位置：{0}{1}": "前回の再生位置を保存：{0}{1}",
+        "已保存到本站，切到另一个站点互不影响": "このサイトに保存しました。他のサイトには影響しません",
+        "已分类 {0} 部 · 未分类 {1} 部": "分類済み {0} 本 · 未分類 {1} 本",
+        "已同步最新收藏：当前共 {0} 位女优{1}": "最新のお気に入りを同期：現在 {0} 名{1}",
+        "已授权，设备名称现已可见": "許可しました。デバイス名が表示されます",
+        "当前浏览器不支持声音设备路由": "このブラウザは音声出力デバイスのルーティングに対応していません",
+        "当前浏览器不支持设备授权": "このブラウザはデバイスの許可に対応していません",
+        "当前浏览器不支持音频处理": "このブラウザは音声処理に対応していません",
+        "影片收藏大屏 — 增强助手": "お気に入りダッシュボード — 拡張ツール",
+        "悬停高亮 · 点击筛选": "ホバーで強調 · クリックで絞り込み",
+        "打开 {0} 的女优作品列表": "{0} の作品一覧を開く",
+        "批量选择影片，可批量取消收藏（会同步到站点）": "作品を複数選択して一括解除できます（サイトにも反映）",
+        "抓取每部影片详情页，补全女优、题材、发行商": "各作品の詳細ページを取得し、女優・ジャンル・メーカーを補完",
+        "拖动调整位置（双击复位）": "ドラッグで位置調整（ダブルクリックでリセット）",
+        "拖动调整窗口大小 · 双击复位": "ドラッグでサイズ変更 · ダブルクリックでリセット",
+        "按住可拖动面板 · {0}": "長押しでパネルをドラッグ · {0}",
+        "按播放进度筛选（数据来自观影行为统计）": "再生進度で絞り込み（視聴統計のデータ）",
+        "授权失败，设备名称可能仍为空": "許可に失敗しました。デバイス名が空のままの可能性があります",
+        "搜索女优或标签（简体 / 繁体 / 日文均可）": "女優やタグを検索（簡体字 / 繁体字 / 日本語いずれも可）",
+        "搜索番号 / 标题 / 女优 / 题材": "品番 / タイトル / 女優 / ジャンルを検索",
+        "播放时阻止屏幕自动熄灭，暂停或息屏后自动释放": "再生中は画面のスリープを防ぎ、一時停止や画面オフで解除します",
+        "放大播放器、收起右侧栏目（T 键切换）": "プレーヤーを拡大し右側の欄を畳みます（T キーで切替）",
+        "数据来自 whos.tv": "データ提供：whos.tv",
+        "暂时没能获取到这项资料": "この項目を取得できませんでした",
+        "有 {0} 条已不在收藏中（可能是取消收藏或换了路径）": "{0} 件はお気に入りにありません（解除またはパス変更の可能性）",
+        "未关联到 JavDB 条目，短评无法继续翻页": "JavDB の項目に紐付いておらず、レビューの続きを読み込めません",
+        "未在 JavDB 找到这位女优的社交账号": "この女優の SNS アカウントは JavDB で見つかりません",
+        "未登录时自动用上面的账号登录": "未ログイン時は上のアカウントで自動ログインします",
+        "本地记录的播放历史与时长清单": "ローカルの再生履歴と再生時間の一覧",
+        "本机还没有这位女优的观看记录。看完一部后会自动出现在这里。": "この女優の視聴履歴はまだありません。1 本見終えると自動的に表示されます。",
+        "来源 {0} · {1}更新": "ソース {0} · {1} 更新",
+        "查看 {0} 的档案与观看记录": "{0} のプロフィールと視聴履歴を見る",
+        "测试音将从系统默认输出播放": "テスト音はシステム既定の出力から再生されます",
+        "清理未识别记录 ({0})": "未認識の記録を整理 ({0})",
+        "清空{0}的全部女优收藏": "{0} の女優お気に入りをすべて消去",
+        "清空所有影片（详情缓存保留）": "すべての作品を消去（詳細キャッシュは保持）",
+        "清空所有详情缓存（女优 / 题材 / 发行商）": "詳細キャッシュをすべて消去（女優 / ジャンル / メーカー）",
+        "点「保存」写入本站配置": "「保存」を押すとこのサイトの設定を書き込みます",
+        "点击「同步」开始抓取收藏": "「同期」を押すとお気に入りの取得を開始します",
+        "点击任意厂牌，快速筛出同一番号前缀的作品": "メーカーをクリックすると同じ品番プレフィックスの作品に絞り込みます",
+        "点击任意女优，可在下方海报墙快速筛选": "女優をクリックすると下のポスターウォールで絞り込めます",
+        "点击任意题材，可在下方海报墙快速筛选": "ジャンルをクリックすると下のポスターウォールで絞り込めます",
+        "点击打开或播放时自动加入已看库": "開くまたは再生すると自動的に視聴済みに追加されます",
+        "点击筛选这两位女优中排前的合作作品": "クリックするとこの 2 名の共演作品に絞り込みます",
+        "片单只能加入已收藏的影片": "プレイリストにはお気に入りの作品のみ追加できます",
+        "用户画像 · 鉴赏档案": "ユーザー像 · 鑑賞プロフィール",
+        "留空自动识别，或粘贴收藏/片单地址": "空欄で自動認識、またはお気に入り / プレイリストの URL を貼り付け",
+        "确定从{0}收藏中移除选中的 {1} 位女优？": "{0} のお気に入りから選択した {1} 名を削除しますか？",
+        "确定删除 {0} 条已不在收藏中的条目吗？\n只影响本站数据。": "お気に入りにない {0} 件を削除しますか？\nこのサイトのデータのみに影響します。",
+        "确定清空{0}的全部 {1} 位女优收藏？此操作无法撤销。": "{0} の女優お気に入り {1} 名をすべて消去しますか？この操作は取り消せません。",
+        "确定要移除番号 {0} 的观看记录吗？": "品番 {0} の視聴記録を削除しますか？",
+        "粘贴演员/导演/题材/厂商/系列页面链接": "女優 / 監督 / ジャンル / メーカー / シリーズのページ URL を貼り付け",
+        "获取影单影片列表超时或失败。": "リスト作品の取得がタイムアウトまたは失敗しました。",
+        "补全缺失的标题与片商信息": "不足しているタイトルとメーカー情報を補完",
+        "记录播放时长，供数据大屏统计": "再生時間を記録し、ダッシュボードの統計に使用",
+        "该影单暂无收录影片或未解析到结果": "このリストには作品がないか、解析できませんでした",
+        "详情补全{0}：成功 {1} · 失败 {2}{3}": "詳細補完 {0}：成功 {1} · 失敗 {2}{3}",
+        "输入标签后回车（如：短发 / 演技派）": "タグを入力して Enter（例：ショートヘア / 演技派）",
+        "过滤已开启，点击可快速暂停过滤": "フィルター有効中。クリックで一時停止できます",
+        "还有 {0} 部影片未归类，点击筛选": "{0} 本が未分類です。クリックで絞り込み",
+        "这些女优的影片在本机累计观看 {0}": "これらの女優の作品は本機で累計 {0} 視聴",
+        "选择这位女优，以便批量操作": "この女優を選択して一括操作",
+        "锁屏与蓝牙耳机的播放/暂停/快进按键可控制当前视频": "ロック画面と Bluetooth ヘッドホンの再生 / 一時停止 / 早送りキーで操作できます",
+        "随机抽一部（快捷键 R）": "ランダムに 1 本選ぶ（ショートカット R）",
+        "需要 Chrome 或 Edge 110 及以上版本": "Chrome または Edge 110 以上が必要です",
+        "首页模块显示 / 隐藏": "ホームのモジュール表示 / 非表示",
+        "🎲 没有可随机的影片": "🎲 ランダム再生できる作品がありません",
+        "🎲 随机一部：{0}": "🎲 ランダム：{0}",
+        "🏁 第 {0} 页没有新条目，分页结束，共 {1} 条": "🏁 {0} ページ目に新しい項目なし。ページ送り終了、合計 {1} 件",
+        "💾 已导出 JSON：{0} 部": "💾 JSON を書き出しました：{0} 本",
+        "💾 已导出 {0}（{1} 个文件，{2}）": "💾 {0} を書き出しました（{1} ファイル、{2}）",
+        "📄 第 {0} 页新增 {1} 条，累计 {2} 条": "📄 {0} ページ目：{1} 件追加、累計 {2} 件",
+        "📌 当前收藏页猜测：{0}": "📌 お気に入りページの推定：{0}",
+        "📤 开始同步「{0}」：待加入 {1} 部": "📤 「{0}」の同期開始：{1} 本を追加予定",
+        "📥 已读取片单「{0}」：{1} 部": "📥 プレイリスト「{0}」を読み込み：{1} 本",
+        "📥 当前站点没有片单功能": "📥 このサイトにはプレイリスト機能がありません",
+        "📥 正在读取站点片单…": "📥 サイトのプレイリストを読み込み中…",
+        "📥 第 {0} 页：{1}": "📥 {0} ページ目：{1}",
+        "📭 当前站点没有影片可清空": "📭 このサイトに消去できる作品はありません",
+        "📭 当前站点没有详情缓存可清空": "📭 このサイトに消去できる詳細キャッシュはありません",
+        "🔍 探测收藏页：{0}": "🔍 お気に入りページを検出：{0}",
+        "🖼 缩略图 {0}/{1}": "🖼 サムネイル {0}/{1}",
+        "🗑 已清空 {0} 条详情缓存": "🗑 詳細キャッシュ {0} 件を消去しました",
+        "🗑 已清空 {0} 部影片": "🗑 作品 {0} 本を消去しました",
+        "🗑️ 开始取消收藏：{0} 部（站点 + 本地）": "🗑️ お気に入り解除を開始：{0} 本（サイト＋ローカル）",
+        "🚀 开始同步 {0} 收藏": "🚀 {0} のお気に入り同期を開始",
+        "🚀 开始备份（{0}，上限 {1} 条）": "🚀 バックアップ開始（{0}、上限 {1} 件）",
+        "🚫 已移出 {0} 条并加入忽略列表": "🚫 {0} 件を除外し、無視リストに追加しました",
+        "🧪 末次响应片段：{0}": "🧪 最後のレスポンス抜粋：{0}",
+        "🧭 收藏页共 {0} 页（每页约 {1} 条）": "🧭 お気に入りは全 {0} ページ（各約 {1} 件）",
+        "🧹 已剔除 {0} 条非影片条目": "🧹 作品以外の項目を {0} 件削除",
+        "🧹 已合并 {0} 个重复番号，删除 {1} 条": "🧹 重複品番 {0} 件を統合し、{1} 件を削除",
+        "🧹 已清理 {0} 条失效详情缓存": "🧹 無効な詳細キャッシュ {0} 件を整理",
+        "🧹 已清理 {0} 条未见条目": "🧹 未確認の項目 {0} 件を整理",
+        "🧹 已移除 {0} 个失效站点片单": "🧹 無効なサイトプレイリスト {0} 件を削除",
+        "🧾 已处理 {0}/{1} · 成功 {2}{3}": "🧾 処理済み {0}/{1} · 成功 {2}{3}",
+        "🧾 详情 {0}/{1}": "🧾 詳細 {0}/{1}",
+        "🪟 Jable 使用页面内翻页：请保持在收藏第 1 页": "🪟 Jable はページ内送りです。お気に入りの 1 ページ目を開いたままにしてください",
+        "🪟 Jable 页内翻页完成，共 {0} 条": "🪟 Jable のページ内送り完了、合計 {0} 件",
+        "🪟 已切回收藏第 1 页": "🪟 お気に入りの 1 ページ目に戻りました",
+        "🪟 页内已没有可点的下一页，停止抓取": "🪟 ページ内に次のページがないため停止します",
+        "🪟 页内抓取完成，但切回第 1 页失败": "🪟 ページ内の取得は完了しましたが、1 ページ目に戻れませんでした",
+        "🪟 页内翻页没有再新增条目，停止抓取": "🪟 ページ内送りで新しい項目がないため停止します",
+        "🪟 页内翻页需要真实跳转，改走隐藏框架": "🪟 ページ内送りには実際の遷移が必要なため、非表示フレームを使用します",
+        "＋ 已加入 {0} 条记录到 {1} 个片单": "＋ {0} 件を {1} 個のプレイリストに追加しました",
+        "－ 已从片单移出 {0} 部": "－ プレイリストから {0} 本を外しました",
+        "Jable 没有官方女优收藏。请在任意 Jable 女优页点「收藏女优」加入，数据保存在本地。": "Jable には公式の女優お気に入りがありません。Jable の女優ページで「女優をお気に入り」を押すと追加され、データはローカルに保存されます。",
+        "JavDB 接口需要登录、CORS 代理不可用时会查不到，可稍后重试": "JavDB の API はログインが必要で、CORS プロキシが使えないと照会できません。後で再試行してください。",
+        "⚠️ 当前页面没有找到收藏列表，请先回到收藏第 1 页再开始备份": "⚠️ このページにお気に入り一覧が見つかりません。お気に入りの 1 ページ目に戻ってからバックアップを開始してください。",
+        "⚠️ 没有可备份的收藏，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ バックアップできるお気に入りがありません。ログイン済みで、お気に入りページの URL が正しいか確認してください。",
+        "⚠️ 站点声明 {0} 页，本次只收到 {1} 条，后续页可能被登录态或反爬拦截": "⚠️ サイトは {0} ページとしていますが、今回は {1} 件のみ取得しました。以降のページはログイン状態や Bot 対策で遮断された可能性があります。",
+        "⚠️ 该地址没有解析到收藏卡片，请确认已登录并在收藏页地址栏粘贴正确地址": "⚠️ この URL からお気に入りカードを解析できません。ログイン済みで、お気に入りページの URL が正しいか確認してください。",
+        "「公开资料补全」匿名查询 JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。": "「公開情報で補完」は JavDB と JAV Database に匿名で照会し、欠けている女優 / ジャンル / メーカーのみ補います。同期と「詳細を深く補完」は引き続きサイト内の詳細ページを使用します。",
+        "从大屏移除这 {0} 条？\n不影响站点收藏，同步时也会跳过它们。": "この {0} 件をダッシュボードから削除しますか？\nサイトのお気に入りには影響せず、同期時もスキップされます。",
+        "公开来源遇到验证或限流时，本轮停止查询该来源。未查到的条目可稍后重试，已有资料不受影响。": "公開ソースで認証やレート制限が発生した場合、この回はそのソースの照会を停止します。未取得の項目は後で再試行でき、既存のデータには影響しません。",
+        "公开资料补全{0}：补齐 {1} · 部分补齐 {2} · 未匹配 {3} · 缺所需字段 {4} · 暂未确认 {5} · 本轮未处理 {6}": "公開情報で補完 {0}：補完 {1} · 一部補完 {2} · 未一致 {3} · 必要項目不足 {4} · 未確認 {5} · 今回未処理 {6}",
+        "公开资料补全：本轮 {0} / {1} 个番号（匿名查询，只补缺失字段）": "公開情報で補完：今回 {0} / {1} 品番（匿名照会、欠けている項目のみ補完）",
+        "再次确认：这 {0} 部会从站点收藏中移除，只能重新手动收藏。\n\n真的要执行吗？": "再確認：この {0} 本はサイトのお気に入りから削除され、手動で再度お気に入りにする必要があります。\n\n本当に実行しますか？",
+        "即将取消 {0} 部影片的收藏：\n· 会到 {1} 逐个取消收藏\n· 成功后再删除大屏本地记录\n\n确定继续？": "{0} 本のお気に入りを解除します：\n· {1} で 1 件ずつ解除します\n· 成功後にダッシュボードのローカル記録を削除します\n\n続行しますか？",
+        "即将把「{0}」的 {1} 部影片加入站点片单：\n· 站点已有 {2} 部，会自动跳过\n· 每部约 3 秒，可随时停止\n\n确定继续？": "「{0}」の {1} 本をサイトのプレイリストに追加します：\n· {2} 本は既に存在するためスキップします\n· 1 本あたり約 3 秒、いつでも停止できます\n\n続行しますか？",
+        "发现 {0} 个重复番号（多出 {1} 条），可能是不同语言路径的同一部": "重複品番 {0} 件（{1} 件多い）を検出しました。言語別パスの同一作品の可能性があります",
+        "取消收藏{0}：成功 {1} · 失败 {2} · 未处理 {3}": "お気に入り解除 {0}：成功 {1} · 失敗 {2} · 未処理 {3}",
+        "只从大屏移除，并加入忽略列表（不影响站点收藏，同步也不再收录）": "ダッシュボードからのみ削除し、無視リストに追加します（サイトのお気に入りには影響せず、同期でも取り込みません）",
+        "只统计 {0} 的收藏，数据只保存在本机（GM 存储），不会上传": "{0} のお気に入りのみを集計します。データは本機（GM ストレージ）にのみ保存され、アップロードされません",
+        "同步片单{0}：成功 {1} · 失败 {2} · 未处理 {3}": "プレイリスト同期 {0}：成功 {1} · 失敗 {2} · 未処理 {3}",
+        "周{0} {1}:00 - {2}:59：{3} 部 · {4}": "{0} {1}:00〜{2}:59 · {3} 本 · {4}",
+        "把收藏的名称、缩略图、番号、女优、类型、发行商批量打包下载到本地": "お気に入りのタイトル・サムネイル・品番・女優・ジャンル・メーカーを一括でローカルにダウンロードします",
+        "按 本站 → JavDB → JavBus → 维基百科 重新抓取头像与档案": "このサイト → JavDB → JavBus → Wikipedia の順でアバターとプロフィールを再取得",
+        "按 本站 → JavDB → JavBus → 维基百科 顺序抓取，前一个没有的字段由后一个补齐；Jable 没有女优资料，直接走站外。": "このサイト → JavDB → JavBus → Wikipedia の順に取得し、前の項目で欠けたフィールドを次が補います。Jable には女優情報がないため、外部ソースを直接使用します。",
+        "收藏列表已于 {0}从 {1} 收藏页同步。每次打开本页都会自动同步一次。": "お気に入りは {0} に {1} のお気に入りページから同期しました。このページを開くたびに自動で同期します。",
+        "无需登录；按完整番号查询公开页面，只填写缺失的女优、题材、片商": "ログイン不要。完全な品番で公開ページを照会し、欠けている女優・ジャンル・メーカーのみ補完します",
+        "正常观看视频时，脚本会在后台自动记录有效播放时长、番号、女优及题材标签，并实时在此大屏生成数据图表。": "通常の視聴中、スクリプトは有効再生時間・品番・女優・ジャンルタグをバックグラウンドで記録し、このダッシュボードにリアルタイムでグラフを生成します。",
+        "清除本站的剧照、短评、影单、关键帧、女优资料等脚本缓存，三个大屏的数据与全部设置都会保留": "このサイトのスクリプトキャッシュ（スチル・レビュー・リスト・キーフレーム・女優情報）を削除します。3 つのダッシュボードのデータとすべての設定は保持されます。",
+        "点击切换：自动识别 → 强制移动端 → 强制桌面端（切换后自动刷新页面）": "クリックで切替：自動認識 → モバイル強制 → デスクトップ強制（切替後にページを再読み込みします）",
+        "番号、名称、缩略图取自收藏列表，女优、类型、发行商一律到 JavDB 搜索下载；列表缺名称或缩略图时才到 JavDB 找。Jable 请停留在收藏第 1 页再开始抓取，输出 info.csv、info.json 与缩略图。": "品番・タイトル・サムネイルはお気に入り一覧から取得し、女優・ジャンル・メーカーは常に JavDB から検索します。タイトルやサムネイルが欠けている場合のみ JavDB を使用します。Jable ではお気に入りの 1 ページ目を開いたまま取得を開始してください。info.csv・info.json・サムネイルを出力します。",
+        "确定清空 {0} 条详情缓存（女优 / 题材 / 发行商）吗？\n影片列表不受影响，清空后需重新点「深度补全」。": "詳細キャッシュ {0} 件（女優 / ジャンル / メーカー）を消去しますか？\n作品一覧には影響しません。消去後は「詳細を深く補完」を再度押してください。",
+        "确定清空 {0} 的全部 {1} 部影片吗？\n只影响本站数据，详情缓存会保留（可单独清理）。": "{0} の全 {1} 本を消去しますか？\nこのサイトのデータのみに影響します。詳細キャッシュは保持され、別途消去できます。",
+        "确定要清空本站的观影统计、续播与行为数据吗？另一个站点的数据不受影响，此操作无法撤销。": "このサイトの視聴統計・続きから再生・行動データを消去しますか？他のサイトのデータには影響しません。この操作は取り消せません。",
+        "确定要移除 {0} 条番号未识别的记录吗？\n这些记录的番号是嵌入页内部编号，已无法还原成真实番号。": "品番を認識できない {0} 件の記録を削除しますか？\nこれらの品番は埋め込みページの内部 ID で、実際の品番に復元できません。",
+        "覆盖 {0} 部双人以上作品 · {1} 位女优 · {2} 条合作关系": "{0} 本の共演作品 · {1} 名の女優 · {2} 件の共演関係をカバー",
+        "还没有关注任何对象。在影片页点击「关注本页」，或在上方粘贴演员/导演/题材/厂商/系列页面链接。": "まだ何もフォローしていません。作品ページで「このページをフォロー」を押すか、上に女優 / 監督 / ジャンル / メーカー / シリーズのページ URL を貼り付けてください。",
+        "还没有合作数据：需要作品里至少有两位女优，点「深度补全」后自动生成": "共演データがまだありません。作品に女優が 2 名以上必要です。「詳細を深く補完」を押すと自動生成されます。",
+        "这是早期版本记录的嵌入页内部编号，重新播放该片后会自动换成真实番号": "これは初期バージョンが埋め込みページから記録した内部 ID です。この作品を再生し直すと実際の品番に置き換わります。",
+        "👋 首次使用：正在抓取收藏，抓完可点「深度补全」补齐女优/题材": "👋 初回起動：お気に入りを取得中です。完了後に「詳細を深く補完」を押すと女優 / ジャンルを補完できます。",
+        "🪟 页内翻页第 {0} 页没有读到新条目（当前容器链接 {1} 条）": "🪟 ページ内 {0} ページ目で新しい項目を取得できませんでした（現在のコンテナリンク {1} 件）",
+        "🪟 页内翻页第 {0} 页：新增 {1} 条，累计新增 {2} 条": "🪟 ページ内 {0} ページ目：{1} 件追加、累計 {2} 件",
+        "🪟 页内翻页起点：容器链接 {0} 条，已知 {1} 条，本次新增 {2} 条": "🪟 ページ内開始時点：コンテナリンク {0} 件、既知 {1} 件、今回の新規 {2} 件",
+        "，只能在站点已有的片单里加减影片。需要新片单请先到站点建立，再回来点「读取站点片单」；同步只增不减，站点那边改过之后也要重新读取。": "、サイトに既にあるプレイリスト内でのみ作品を追加・削除できます。新規作成はサイト側で行い、戻ってから「サイトのプレイリストを読む」を押してください。同期は追加のみで削除は行いません。サイト側で変更した場合は再度読み込んでください。",
+        "；如果大屏里找不到想加的影片，请先点右上角「同步收藏」再回来操作。": "。追加したい作品が見つからない場合は、右上の「お気に入りを同期」を押してから戻って操作してください。",
+        "片单": "プレイリスト",
+        "确定清空{0}的全部 {1} 位女优收藏？此操作不可撤销。": "{0} の女優お気に入り {1} 名をすべて消去しますか？この操作は取り消せません。",
+        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "ソース名をクリックすると現在の品番で検索します。「適用」で表示、「ダウンロード」でローカルに保存します。SubHD / JavSub は詳細ページのみ提供します（ボタンは「開く」）。<br>字幕名が省略されている場合は、右下の斜線ハンドルをドラッグして幅や高さを広げられます。ダブルクリックでリセットします。",
+        "JavDB 网页端启用了 Cloudflare 人机验证，暂时无法在站内解析影单影片，请直接前往原站浏览。": "JavDB のサイトでは Cloudflare の人間確認が有効なため、現在このページ内でリスト作品を解析できません。元サイトで直接ご覧ください。",
+        "保存设置：把当前所有开关与数值写入浏览器存储，下次打开自动恢复。重置位置：面板回到左上角默认位置。": "設定を保存：現在のすべてのスイッチと数値をブラウザに保存し、次回起動時に自動で復元します。位置をリセット：パネルを左上の既定位置に戻します。",
+        "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文会自动刷新一次页面": "切り替えるとすぐに反映され、表示済みの画面はその場で翻訳されます。簡体字中国語に戻すとページが 1 回再読み込みされます。",
+        "音频增益按站点独立保存；设备路由需浏览器支持 setSinkId。": "音声ゲインはサイトごとに保存されます。デバイスのルーティングには setSinkId へのブラウザ対応が必要です。",
+        "同一部作品同框即连线，线越粗合作越多；点节点可在海报墙筛选": "同じ作品に共演すると線で結ばれ、線が太いほど共演が多いことを示します。ノードをクリックするとポスターウォールで絞り込めます。",
+        "例如：FC2, SIRO, LUXU（逗号或换行分隔）": "例：FC2, SIRO, LUXU（カンマまたは改行で区切る）",
+        "例如：三上悠亚, 神木麗, 河北彩花（逗号或换行分隔）": "例：三上悠亜、神木麗、河北彩花（カンマまたは改行で区切る）",
+        "点海报直达影片页，支持按女优 / 题材 / 关键词筛选": "ポスターをクリックで作品ページへ。女優 / ジャンル / キーワードで絞り込めます",
+        "例如：VR, 熟女, 动画, 3D（逗号或换行分隔）": "例：VR、熟女、アニメ、3D（カンマまたは改行で区切る）",
+        "本页没有识别到可关注的演员/导演/题材/厂商/系列": "このページにフォロー可能な女優 / 監督 / ジャンル / メーカー / シリーズが見つかりません",
+        "简体、繁体、日文写法都能识别，命中任一形态即过滤": "簡体字・繁体字・日本語表記を認識し、いずれかに一致すればフィルターします",
+        "站点限制请求频率（HTTP 429），请稍后再试": "サイトがリクエスト頻度を制限しています（HTTP 429）。しばらくしてから再試行してください。",
+        "剧照 / 短评 / 关键帧等，不动大屏数据": "スチル / レビュー / キーフレームなど。ダッシュボードのデータには触れません",
+        "识别厂牌 / 系列，看收藏口味集中在哪里": "レーベル / シリーズを判定し、好みがどこに集中しているか表示します",
+        "按上次播放位置排序，点击番号回到该位置": "前回の再生位置で並べ替え、品番をクリックするとその位置に戻ります",
+        "站点返回验证页，请在本站完成验证后再试": "サイトが認証ページを返しました。サイト上で認証を完了してから再試行してください",
+        "站点跳转到登录页，请在本站登录后再试": "サイトがログインページに転送しました。サイトでログインしてから再試行してください",
+        "详情缓存已清空，可重新点「深度补全」": "詳細キャッシュを消去しました。「詳細を深く補完」を再度押してください",
+        "标题中包含任意关键词的视频将被过滤": "タイトルにいずれかのキーワードを含む作品をフィルターします",
+        "观影节律热力图 (近 365 天)": "視聴リズムのヒートマップ（直近 365 日）",
+        "名称 / 番号 / 封面打包下载": "タイトル / 品番 / カバーの一括ダウンロード",
+        "受 JavDB 网页安全防护拦截": "JavDB のウェブ保護によりブロックされました",
+        "影片已清空，可重新点「同步收藏」": "作品を消去しました。「お気に入りを同期」を再度押してください",
+        "请输入自定义循环时间（秒）:": "カスタムのリピート時間を入力（秒）：",
+        "以这些前缀开头的番号将被过滤": "これらのプレフィックスで始まる品番をフィルターします",
+        "星期 × 小时，定位高效时段": "曜日 × 時間で効率のよい時間帯を特定",
+        "CF 排障：关闭页面级改写": "CF 回避：ページレベルの書き換えを無効化",
+        "CF 排障：恢复页面级改写": "CF 回避：ページレベルの書き換えを復元",
+        "番号识别情况与元数据完整度": "品番認識とメタデータの充足度",
+        "在新标签页打开字幕详情页": "字幕の詳細ページを新しいタブで開く",
+        "在 JavDB 查看 ↗": "JavDB で見る ↗",
+        "未配置账号，展开后可填写": "アカウント未設定。展開して入力できます",
+        "刚刚尝试过登录，暂不重试": "ログインを試行したばかりのため、しばらく再試行しません",
+        "心跳累计，排除挂机与暂停": "ハートビート累計。離席や一時停止は除外",
+        "播放进度达 75% 以上": "再生進度 75% 以上",
+        "出现频次，条长为相对榜首": "出現回数。バーの長さは 1 位との相対値",
+        "按收藏中出现的作品数排序": "お気に入りに含まれる作品数で並べ替え",
+        "加载这条字幕并立即显示": "この字幕を読み込んで即座に表示",
+        "登录成功，正在刷新页面": "ログイン成功。ページを更新しています",
+        "24 小时活跃时段分布": "24 時間のアクティブ時間帯分布",
+        "偏好题材 TOP 15": "好みのジャンル TOP 15",
+        "把这条字幕保存到本地": "この字幕をローカルに保存",
+        "单片投入时长分布模型": "作品あたりの視聴時間分布モデル",
+        "分块接口(page)": "分割 API（page）",
+        "先粘贴一个页面链接": "先にページ URL を貼り付けてください",
+        "先勾选要删除的关注": "先に削除するフォローを選択してください",
+        "正在完成人机验证…": "人間確認を完了しています…",
+        "正在检测登录状态…": "ログイン状態を確認中…",
+        "女优 TOP 12": "女優 TOP 12",
+        "题材 TOP 12": "ジャンル TOP 12",
+        "没有可检查的关注": "確認できるフォローがありません",
+        "标题关键词黑名单": "タイトルキーワードのブラックリスト",
+        "单部作品平均停留": "作品あたりの平均滞在時間",
+        "分页参数(容器)": "ページングパラメータ（コンテナ）",
+        "分块接口(排序)": "分割 API（並び順）",
+        "分块接口(偏移)": "分割 API（オフセット）",
+        "正在检查更新…": "更新を確認中…",
+        "清空本站已看库": "このサイトの視聴済みを消去",
+        "只影响当前站点": "このサイトのみに影響",
+        "账号或密码为空": "アカウントまたはパスワードが空です",
+        "自动登录已关闭": "自動ログインはオフです",
+        "番号前缀黑名单": "品番プレフィックスのブラックリスト",
+        "独立番号记录库": "専用の品番記録ストア",
+        "周内时段热力图": "週内時間帯ヒートマップ",
+        "给片单起个名字": "プレイリストに名前を付ける",
+        "同步片单到站点": "プレイリストをサイトへ同期",
+        "完全隐藏菜单": "メニューを完全に隠す",
+        "正在检查中…": "確認中…",
+        "综合增强助手": "拡張ツール",
+        "清除本站缓存": "このサイトのキャッシュを消去",
+        "自定义时间…": "カスタム時間…",
+        "累计观影部数": "累計視聴本数",
+        "真实有效时长": "実効視聴時間",
+        "平均单片投入": "作品あたりの平均",
+        "作息节律洞察": "生活リズムの分析",
+        "观赏模式画像": "視聴スタイルのプロフィール",
+        "暂无题材信息": "ジャンル情報なし",
+        "女优合作网络": "女優の共演ネットワーク",
+        "常见题材分布": "よく見るジャンルの分布",
+        "番号前缀分布": "品番プレフィックスの分布",
+        "系统已就绪": "システム準備完了",
+        "强制移动端": "モバイル強制",
+        "强制桌面端": "デスクトップ強制",
+        "恢复的字幕": "復元された字幕",
+        "有社交账号": "SNS アカウントあり",
+        "正在登录…": "ログイン中…",
+        "账号已清除": "アカウントを消去しました",
+        "女优黑名单": "女優ブラックリスト",
+        "深度完播率": "完走率（詳細）",
+        "收藏海报墙": "お気に入りポスターウォール",
+        "重命名片单": "プレイリスト名を変更",
+        "显示菜单": "メニューを表示",
+        "重置面板": "パネルをリセット",
+        "常规透明": "通常の半透明",
+        "常规磨砂": "通常のぼかし",
+        "悬浮透明": "ホバー時の半透明",
+        "悬浮磨砂": "ホバー時のぼかし",
+        "字幕偏移": "字幕オフセット",
+        "字幕字号": "字幕サイズ",
+        "字幕高度": "字幕の高さ",
+        "加速倍率": "加速倍率",
+        "快进步长": "早送りステップ",
+        "画面锐化": "シャープ化",
+        "增益倍数": "ゲイン倍率",
+        "当前设备": "現在のデバイス",
+        "自动识别": "自動認識",
+        "关闭循环": "リピートを解除",
+        "观看统计": "視聴統計",
+        "最近添加": "最近追加",
+        "已看女优": "視聴した女優",
+        "发行时间": "配信日",
+        "继续观看": "続きを見る",
+        "分页参数": "ページングパラメータ",
+        "分块接口": "分割 API",
+        "页码参数": "ページ番号パラメータ",
+        "分页属性": "ページング属性",
+        "准备中…": "準備中…",
+        "收藏趋势": "お気に入りの推移",
+        "数据同步": "データ同期",
+        "收藏构成": "お気に入りの構成",
+        "發行商": "メーカー",
+        "製作商": "製作会社",
+        "已登录": "ログイン済み",
+        "加速": "加速",
+        "快进": "早送り",
+        "倒退": "巻き戻し",
+        "演員": "出演者",
+        "演员": "出演者",
+        "類別": "カテゴリ",
+        "类别": "カテゴリ",
+        "片商": "メーカー",
+        "直达": "開く",
+        "标签": "タグ",
+        "分钟": "分",
+        "同步": "同期",
+        "自动识别平台": "プラットフォームを自動認識",
+        "手动强制": "手動で強制",
+        "音频": "音声",
+        "数据": "データ",
+        "关": "オフ",
+        "轻": "弱",
+        "中": "中",
+        "强": "強",
+        "关闭画面处理": "画質処理をオフ",
+        "轻微提亮与对比，几乎不占资源": "わずかな明るさとコントラスト調整、ほぼ負荷なし",
+        "更明显的通透感，几乎不占资源": "より明確な透明感、ほぼ負荷なし",
+        "SVG 卷积真锐化，部分显卡会掉帧（掉帧会自动降为「中」）": "SVG コンボリューションによる本格的なシャープ化。一部の GPU ではフレーム落ちします（自動で「中」に下がります）",
+        "系统默认输出": "システム既定の出力",
+        "本页条目": "このページの件数",
+        "剩余可见": "表示中の残り",
+        "本月观看": "今月の視聴",
+        "累计小时": "累計時間",
+        "记录条目": "記録件数",
+        "窄 340": "ナロウ 340",
+        "标准 372": "標準 372",
+        "宽 424": "ワイド 424",
+        "窄": "ナロウ",
+        "宽": "ワイド",
+        "标准": "標準",
+        "自动登录 开": "自動ログイン オン",
+        "自动登录 关": "自動ログイン オフ",
+        "登录邮箱": "ログイン用メール",
+        "登录密码": "ログインパスワード",
+        "MissAV 登录邮箱": "MissAV ログイン用メール",
+        "当前站点暂无脚本缓存。": "このサイトにはまだスクリプトキャッシュがありません。",
+        "开": "オン",
+        "迅雷": "迅雷",
+        "字幕猫": "SubtitleCat",
+        "系统初始化完成（{0}档位 · {1} 评分{2}）": "システム初期化完了（{0}モード · {1} · スコア {2}）",
+        "档位": "モード",
+        "桌面端配置": "デスクトップ設定",
+        "移动端配置": "モバイル設定",
+        "跟随本站配置": "サイト設定に従う",
+        "维基百科": "Wikipedia",
+        "属性改写未抛异常但未生效": "プロパティ書き換えは例外なしだが反映されず",
+        "可写": "書き込み可",
+        "锁定": "ロック",
+        "缺失": "欠落",
+        "播放中": "再生中",
+        "▶️ 开始播放": "▶️ 再生開始",
+        "⏸️ 已暂停": "⏸️ 一時停止中",
+        "❌ 播放失败（可能需要先点击播放器）": "❌ 再生に失敗（先にプレイヤーをクリックしてください）",
+        "🌙 屏幕常亮": "🌙 画面を常時点灯",
+        "▶ 播放": "▶ 再生",
+        "⏸ 暂停": "⏸ 一時停止",
+        "⚠️ 当前浏览器不支持画中画": "⚠️ このブラウザはピクチャ・イン・ピクチャに対応していません",
+        "🖼️ 已切换画中画": "🖼️ ピクチャ・イン・ピクチャに切り替えました",
+        "❌ 画中画启动失败": "❌ ピクチャ・イン・ピクチャの起動に失敗",
+        "后退": "戻る",
+        "前进": "進む",
+        "👁️ 面板已完全隐藏，可在油猴菜单里点「显示菜单」恢复": "👁️ パネルを非表示にしました。ユーザースクリプトメニューの「メニューを表示」で復元できます",
+        "👁️ 面板已重新显示": "👁️ パネルを再表示しました",
+        "🧭 面板已重置：位置、折叠与隐藏状态全部恢复": "🧭 パネルをリセットしました：位置・折りたたみ・非表示をすべて復元",
+        "💾 设置已保存": "💾 設定を保存しました",
+        "面板已复位到左上角": "パネルを左上に戻しました",
+        "本站已看库已清空": "このサイトの視聴履歴を消去しました",
+        "⚠️ 当前环境无法写入本地存储，平台档位未保存": "⚠️ ローカルストレージに書き込めないため、設定を保存できませんでした",
+        "❌ 字幕读取失败": "❌ 字幕の読み込みに失敗",
+        "女演员": "女優",
+        "男演员": "男優",
+        "无法识别，请粘贴演员/导演/题材/厂商/系列页面链接": "識別できません。女優・監督・ジャンル・メーカー・シリーズのページリンクを貼り付けてください",
+        "已经在关注列表里了": "すでにフォローリストにあります",
+        "已关注：": "フォロー中：",
+        "部新片": " 本の新作",
+        "已在女优收藏中，点击移除": "女優お気に入りに登録済み。クリックで解除",
+        "收藏到女优收藏大屏": "女優お気に入りに追加",
+        "点击取消追番": "クリックでフォロー解除",
+        "关注这位女优，有新片时提醒": "この女優をフォローすると新作を通知します",
+        "本页对象都已在关注列表里": "このページの対象はすべてフォロー済みです",
+        "取消批量": "一括選択を解除",
+        "已停用声音设备路由": "音声デバイスのルーティングを解除しました",
+        "⚠️ 影片收藏大屏未加载，请刷新页面后重试": "⚠️ お気に入りダッシュボードが未読み込みです。ページを更新して再試行してください",
+        "🔄 平台档位已切换，正在刷新…": "🔄 プラットフォーム設定を切り替えました。更新中…",
+        "🎬 已关闭官方剧照与社区短评": "🎬 公式スチルとコミュニティレビューをオフにしました",
+        "🎬 已开启官方剧照与社区短评": "🎬 公式スチルとコミュニティレビューをオンにしました",
+        "🎬 已关闭快捷条": "🎬 クイックバーをオフにしました",
+        "🎬 已开启快捷条": "🎬 クイックバーをオンにしました",
+        "🧹 本站没有需要清理的脚本缓存": "🧹 このサイトに削除が必要なキャッシュはありません",
+        "↩️ 快捷条位置已复位": "↩️ クイックバーの位置をリセットしました",
+        "⏹️ 已关闭区间循环": "⏹️ 区間リピートを解除しました",
+        "⚠️ 输入无效": "⚠️ 入力が無効です",
+        "🔗 已把锐化 / 增益 / 关键帧 / 清晰度设置同步到嵌入页": "🔗 シャープネス・ゲイン・キーフレーム・画質の設定を埋め込みページに同期しました",
+        "🔗 已接管 123AV 外层快捷条，帧内快捷条已隐藏": "🔗 123AV の外側クイックバーを引き継ぎ、フレーム内のバーを非表示にしました",
+        "⚠️ 还没找到播放器，稍后再试": "⚠️ プレイヤーがまだ見つかりません。しばらくして再試行してください",
+        "🎬 已退出剧场模式": "🎬 シアターモードを終了しました",
+        "🎬 进入剧场模式（已收起侧栏）": "🎬 シアターモード開始（サイドバーを折りたたみ）",
+        "🎬 进入剧场模式": "🎬 シアターモード開始",
+        "⏩ 快进": "⏩ 早送り",
+        "⏪ 倒退": "⏪ 巻き戻し",
+        "⚠️ 未解析到有效字幕（请确认是 SRT / VTT 格式）": "⚠️ 有効な字幕を解析できません（SRT / VTT 形式か確認してください）",
+        "已缓存的字幕": "キャッシュ済みの字幕",
+        "📍 已自动恢复上次加载的字幕（可在面板中清除）": "📍 前回読み込んだ字幕を復元しました（パネルから削除できます）",
+        "字幕已清除（同时移除本地缓存快照）": "字幕を削除しました（ローカルキャッシュも削除）",
+        "未命名字幕": "名称未設定の字幕",
+        "Cloudflare 验证拦截": "Cloudflare の認証でブロック",
+        "⚠️ 无法识别视频番号": "⚠️ 品番を識別できません",
+        "已冷却": "クールダウン中",
+        "网络错误": "ネットワークエラー",
+        "请求超时": "リクエストがタイムアウト",
+        "请求已取消": "リクエストはキャンセルされました",
+        "主机冷却中（": "ホストをクールダウン中（",
+        "影评网友": "レビュー投稿者",
+        "MissAV 影迷": "MissAV のユーザー",
+        "未命名影单": "名称未設定のリスト",
+        "⚠️ 无法识别番号，跳过情报加载": "⚠️ 品番を識別できないため情報の読み込みをスキップ",
+        "官方剧照": "公式スチル",
+        "社区短评": "コミュニティレビュー",
+        "精选影单": "特選リスト",
+        "未获取到官方剧照": "公式スチルを取得できませんでした",
+        "暂无社区短评（该片较新或暂无影迷留言）": "コミュニティレビューはまだありません（新作かコメントなし）",
+        "暂无收录该影片的精选影单": "この作品を含む特選リストはありません",
+        "暂无情报": "情報はまだありません",
+        "正在加载更多短评…": "レビューをさらに読み込み中…",
+        "加载更多短评": "レビューをさらに読み込む",
+        "⚠️ 短评加载失败，可再点一次「加载更多」重试": "⚠️ レビューの読み込みに失敗。「さらに読み込む」で再試行できます",
+        "⚠️ 短评数据解析失败，可再点一次「加载更多」重试": "⚠️ レビューデータを解析できません。「さらに読み込む」で再試行できます",
+        "[av-helper] 标题补全失败:": "[av-helper] タイトル補完に失敗:",
+        "[av-helper] 片商补全失败:": "[av-helper] メーカー補完に失敗:",
+        "正在补全，请稍候": "補完中です。お待ちください",
+        "暂无缺失信息": "欠落情報はありません",
+        "⚠️ 后台收藏页加载超时": "⚠️ バックグラウンドのお気に入りページがタイムアウト",
+        "⚠️ 后台框架里没有读到收藏卡片": "⚠️ バックグラウンドフレームでお気に入りカードを取得できません",
+        "⚠️ 无法读取后台收藏页内容": "⚠️ バックグラウンドのお気に入りページを読み取れません",
+        "⚠️ 收藏页没有解析到影片：请确认已登录 jable.tv": "⚠️ お気に入りページから作品を解析できません。jable.tv にログイン済みか確認してください",
+        "🏁 已到最后一页": "🏁 最終ページです",
+        "🏁 翻页后回到已抓过的页面，判定已到末页": "🏁 既に取得したページに戻ったため最終ページと判定",
+        "⚠️ 未识别到 Jable 分块配置（block_id）": "⚠️ Jable のブロック設定（block_id）を認識できません",
+        "⚠️ 异步接口无响应": "⚠️ 非同期 API が応答しません",
+        "⚠️ 下一页加载超时": "⚠️ 次ページの読み込みがタイムアウト",
+        "下一页": "次のページ",
+        "🔍 站点没有发出翻页请求": "🔍 サイトからページ送りリクエストが送信されませんでした",
+        "无 data-* 属性": "data-* 属性がありません",
+        "🏁 没有更多新内容，抓取结束": "🏁 新しい内容がないため取得を終了",
+        "🏁 已到 Jable 收藏最后一页": "🏁 Jable お気に入りの最終ページです",
+        "↪️ 后台框架读不到收藏页（可能禁止被嵌入），改用 ?page=N 直连": "↪️ バックグラウンドフレームでお気に入りページを読めません（埋め込み禁止の可能性）。?page=N で直接取得します",
+        "⚠️ 123AV 返回验证页：请先在本站完成验证并确认已登录再同步": "⚠️ 123AV が認証ページを返しました。サイトで認証を完了しログインしてから同期してください",
+        "🏁 分页返回了与上一页相同的内容，判定已到末页": "🏁 ページ送りで前ページと同じ内容が返ったため最終ページと判定",
+        "没有变化": "変化なし",
+        "收藏链接不在当前域名，请重新同步本站收藏": "お気に入りのリンクが別ドメインです。このサイトのお気に入りを再同期してください",
+        "站点返回空响应": "サイトが空のレスポンスを返しました",
+        "缺少详情链接": "詳細リンクがありません",
+        "站内没有找到这个番号": "このサイトに該当する品番がありません",
+        "详情页已打开，但没有可补全的女优、题材或片商资料": "詳細ページは開きましたが、補完できる女優・ジャンル・メーカー情報がありません",
+        "站内": "サイト内",
+        "无数据": "データなし",
+        "已跳转到登录页或其他域名": "ログインページまたは別ドメインに遷移しました",
+        "站点要求验证": "サイトが認証を要求しています",
+        "响应为空": "空のレスポンス",
+        "请求失败": "リクエスト失敗",
+        "公开资料": "公開情報",
+        "暂无数据，先同步收藏或补全详情": "データがありません。先にお気に入りを同期するか詳細を補完してください",
+        "尚未抓取，登录后点右侧按钮": "未取得です。ログインして右側のボタンをクリックしてください",
+        "Jable 收藏在收藏页内逐页翻取，本页只统计 Jable": "Jable のお気に入りはお気に入りページ内でページ送りします。このページは Jable のみ集計",
+        "MissAV 收藏按 ?page=N 分页抓取，本页只统计 MissAV": "MissAV のお気に入りは ?page=N で取得します。このページは MissAV のみ集計",
+        "已识别番号": "品番を認識",
+        "未识别番号": "品番を認識できず",
+        "题材标签": "ジャンルタグ",
+        "番号识别": "品番認識",
+        "详情页加载超时": "詳細ページがタイムアウト",
+        "重载后按钮消失，视为已取消": "再読み込みでボタンが消えたため解除とみなします",
+        "站点本来就没收藏，已清理本地记录": "サイト側にお気に入りがなかったためローカル記録を削除",
+        "点成了加入收藏，已自动撤销": "誤ってお気に入りに追加したため元に戻しました",
+        "已删除": "削除しました",
+        "换个关键词，或清除当前筛选条件": "別のキーワードを試すか、現在のフィルターを解除してください",
+        "登录站点后点上方「同步 MissAV / 同步 Jable」，抓取完成后这里会自动生成海报墙": "サイトにログインし、上の「MissAV を同期 / Jable を同期」をクリックしてください。取得が終わるとポスターウォールが生成されます",
+        "海报": "ポスター",
+        "列表": "リスト",
+        "退出选择": "選択を終了",
+        "全部进度": "すべての進捗",
+        "收藏顺序": "お気に入り順",
+        "最新收录": "最近追加",
+        "片长": "再生時間",
+        "暂无女优数据": "女優データはまだありません",
+        "暂无题材数据": "ジャンルデータはまだありません",
+        "还没有同步过": "まだ同期していません",
+        "女优覆盖": "女優カバー率",
+        "题材覆盖": "ジャンルカバー率",
+        "番号识别率": "品番認識率",
+        "平均片长": "平均再生時間",
+        "等待补全时长": "再生時間の補完待ち",
+        "待补全": "補完待ち",
+        "缺女优或题材，点「深度补全」": "女優またはジャンルが欠落。「詳細を補完」をクリック",
+        "元数据已补全": "メタデータ補完済み",
+        "点击清除全部筛选": "クリックで全フィルターを解除",
+        "还没有女优数据，点「深度补全详情」后再看": "女優データがありません。先に「詳細を補完」を実行してください",
+        "还没有题材数据，点「深度补全详情」后再看": "ジャンルデータがありません。先に「詳細を補完」を実行してください",
+        "还没有识别到番号": "品番はまだ認識されていません",
+        "暂无日志": "ログはまだありません",
+        "昨天": "昨日",
+        "需要完成站点验证": "サイトの認証が必要です",
+        "页面加载超时": "ページの読み込みがタイムアウト",
+        "页面内容为空": "ページ内容が空です",
+        "站点拒绝了脚本请求，通常是登录状态或风控拦截：请确认已在站点登录，先手动打开一次「片單」页面，再回来点「读取站点片单」": "サイトがリクエストを拒否しました。多くの場合ログイン状態かbot対策が原因です。ログインを確認し、「プレイリスト」ページを一度手動で開いてから「サイトのプレイリストを読む」を再度クリックしてください",
+        "登录状态已失效，请重新登录站点后再试": "ログイン状態が失効しました。サイトに再ログインしてから再試行してください",
+        "遇到站点人机验证，请手动打开片单页完成验证，再回来重试": "人認証ページが表示されました。プレイリストページを手動で開いて認証を完了し、再試行してください",
+        "页面加载超时，可能是网络慢或站点无响应，稍后重试": "ページの読み込みがタイムアウトしました。回線が遅いかサイトが応答していません。後で再試行してください",
+        "页面没有返回内容，可能是片单页地址不对或未登录": "ページが内容を返しませんでした。プレイリストのURLが違うか、ログインしていない可能性があります",
+        "稍后重试；若持续失败，请手动打开站点片单页确认能正常访问": "後で再試行してください。繰り返し失敗する場合は、サイトのプレイリストページを手動で開いて表示できるか確認してください",
+        "确定删除 {0} 条已不在收藏中的条目吗？\\n只影响本站数据。": "お気に入りにない {0} 件を削除しますか？\\nこのサイトのデータにのみ影響します。",
+        "从大屏移除这 {0} 条？\\n不影响站点收藏，同步时也会跳过它们。": "この {0} 件をダッシュボードから削除しますか？\\nサイトのお気に入りには影響せず、同期時もスキップされます。",
+        "即将取消 {0} 部影片的收藏：\\n· 会到 {1} 逐个取消收藏\\n· 成功后再删除大屏本地记录\\n\\n确定继续？": "{0} 本のお気に入りを解除します：\\n· {1} で 1 件ずつ解除します\\n· 成功後にダッシュボードのローカル記録を削除します\\n\\n続行しますか？",
+        "再次确认：这 {0} 部会从站点收藏中移除，只能重新手动收藏。\\n\\n真的要执行吗？": "再確認：この {0} 本はサイトのお気に入りから削除され、手動で再追加する必要があります。\\n\\n本当に実行しますか？",
+        "新": "新着",
+        "⚠️ 第 1 页没有影片：请确认已登录 123AV 并停留在「我的收藏」（/me/collection）": "⚠️ 1 ページ目に作品がありません。123AV にログインし「マイコレクション」（/me/collection）にいるか確認してください",
+        "位": "",
+        "类": "",
+        "无女优": "女優なし",
+        "无题材": "ジャンルなし",
+        "无封面": "カバーなし",
+        "无时长": "再生時間なし",
+        "无番号": "品番なし",
+        "尚未同步": "未同期",
+        "⚠️ 直连被站点拦截，改用页内框架读取": "⚠️ 直接アクセスがサイトに遮断されました。ページ内フレームに切り替えます",
+        "⚠️ 跨站读取被拦截：请先在 MissAV 页面打开本脚本再同步": "⚠️ クロスサイト読み取りが遮断されました。先に MissAV のページで本スクリプトを開いてから同期してください",
+        "⚠️ 直连没有解析到卡片，改用页内框架读取": "⚠️ 直接アクセスではカードを取得できません。ページ内フレームに切り替えます",
+        "⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页": "⚠️ カードを取得できません。MissAV にログインしお気に入りページにいるか確認してください",
+        "⚠️ 无法读取框架内容，请确认脚本运行在 MissAV 站点上": "⚠️ フレームの内容を読み取れません。スクリプトが MissAV 上で動作しているか確認してください",
+        "⚠️ 第 1 页没有影片：请确认已登录并在 missav 收藏页（/saved）": "⚠️ 1 ページ目に作品がありません。ログインし missav のお気に入りページ（/saved）にいるか確認してください",
+        "⚠️ 跨站读取被拦截：请先在 jable.tv 页面打开本脚本再同步": "⚠️ クロスサイト読み取りが遮断されました。先に jable.tv のページで本スクリプトを開いてから同期してください",
+        "⚠️ 没有解析到影片：请确认已登录 Jable 并停留在收藏页": "⚠️ 作品を取得できません。Jable にログインしお気に入りページにいるか確認してください",
+        "🏁 站点未按 ?page 返回新内容（Jable 属于页内翻页）": "🏁 サイトが ?page に新しい内容を返しません（Jable はページ内送り）",
+        "站点片单": "サイトのプレイリスト",
+        "未知错误": "不明なエラー",
+        "站点": "サイト",
+        "本地": "ローカル",
+        "把本片单写入站点片单（MissAV）": "このプレイリストをサイトのプレイリストに書き込む（MissAV）",
+        "导出该片单的番号列表": "このプレイリストの品番リストを書き出す",
+        "名称不能为空": "名前を空にできません",
+        "数据排行": "データランキング",
+        "番号与构成": "品番と構成",
+        "女优网络": "女優ネットワーク",
+        "海报墙": "ポスターウォール",
+        "上次同步": "前回の同期",
+        "数据仅存本机": "データはこの端末のみ",
+        "共 0 页": "0 ページ",
+        "全部影片": "すべての作品",
+        "已识别 {0} 部": "{0} 本を認識",
+        "{0} 月": "{0}月",
+        "{0}月": "{0}月",
+        "最近 {0} 个月的新增节奏": "直近 {0} か月の追加ペース",
+        "累计 {0} 小时": "累計 {0} 時間",
+        "累计 {0} 部": "累計 {0} 本",
+        "共 {0} 页": "{0} ページ",
+        "共 {0} 部": "{0} 本",
+        "暂停中": "一時停止中",
+        "第 {0} 页": "{0} ページ",
+        "{0} 部新片": "{0} 本の新作",
+        "{0} 小时": "{0} 時間",
+        "{0} 分钟": "{0} 分",
+        "{0} 秒": "{0} 秒",
+        "{0} 天前": "{0} 日前",
+        "{0} 小时前": "{0} 時間前",
+        "{0} 分钟前": "{0} 分前",
+        "1月": "1月",
+        "2月": "2月",
+        "3月": "3月",
+        "4月": "4月",
+        "5月": "5月",
+        "6月": "6月",
+        "7月": "7月",
+        "8月": "8月",
+        "9月": "9月",
+        "10月": "10月",
+        "11月": "11月",
+        "12月": "12月",
+        "所以": "つまり",
+        "多人": "多人",
+        "👉 稍后重试；若持续失败，请手动打开站点片单页确认能正常访问": "👉 後で再試行してください。繰り返し失敗する場合は、サイトのプレイリストページを手動で開いて表示できるか確認してください",
+        "单人": "単体",
+        "检查 {0} 个关注，发现 {1} 部新片": "{0} 件をフォロー確認、{1} 本の新作を発見",
+        "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文同样即时还原，不会刷新页面": "切り替えは即時反映されます。描画済みのテキストはその場で翻訳され、簡体字中国語に戻すときも再読み込みなしで即座に復元されます",
+        "打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "Jable の女優ページを開き、女優名の右にある「女優をお気に入り」をクリックしてください。",
+        "打开 123AV「我的女优」页后，脚本会自动把该页女优同步到这里。": "123AV の「マイ女優」ページを開くと、そのページの女優が自動でここに同期されます。",
+        "打开 MissAV 的女优收藏页后，脚本会自动把该页女优同步到这里。": "MissAV の女優お気に入りページを開くと、そのページの女優が自動でここに同期されます。",
+        "自动同步需要在浏览器里能打开 MissAV 女优收藏页（需登录）。若没拿到数据，请点上方「重新同步收藏页」手动同步。": "自動同期にはブラウザで MissAV の女優お気に入りページを開ける必要があります（ログイン必須）。取得できない場合は上の「お気に入りページを再同期」をクリックしてください。",
+        "自动同步需要在浏览器里能打开 123AV「我的女优」页（需登录）。若没拿到数据，请点上方「重新同步收藏页」手动同步。": "自動同期にはブラウザで 123AV の「マイ女優」ページを開ける必要があります（ログイン必須）。取得できない場合は上の「お気に入りページを再同期」をクリックしてください。",
+        "还没有收藏。打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "まだお気に入りがありません。Jable の女優ページで女優名の右の「女優をお気に入り」をクリックしてください。",
+        "还没有收藏。点上方「重新同步收藏页」，在弹出的 123AV「我的女优」页里登录后，脚本会自动同步。": "まだお気に入りがありません。上の「お気に入りページを再同期」をクリックし、開いた 123AV ページでログインすると自動同期されます。",
+        "还没有收藏。点上方「重新同步收藏页」，在弹出的 MissAV 收藏页里登录后，脚本会自动同步。": "まだお気に入りがありません。上の「お気に入りページを再同期」をクリックし、開いた MissAV ページでログインすると自動同期されます。",
+        "再同步收藏页": "お気に入りページを再同期",
+        "全部时长": "すべての再生時間",
+        "≥ 5 分钟": "≥ 5 分",
+        "≥ 10 分钟": "≥ 10 分",
+        "≥ 20 分钟": "≥ 20 分",
+        "≥ 30 分钟": "≥ 30 分",
+        "≥ 60 分钟": "≥ 60 分",
+        "项脚本缓存，约": " 件のスクリプトキャッシュ、約",
+        "清除后下次进入详情页会重新抓取。": " 削除後は次に詳細ページを開いたときに再取得します。",
+        "当前站点有": "このサイトには ",
+        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。": "ソース名をクリックすると現在の品番で検索します。「適用」で読み込み、「ダウンロード」でローカル保存。SubHD / JavSub は詳細ページのみ（ボタンは「開く」）。",
+        "字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "字幕名が切れている場合は右下の斜線ハンドルをドラッグして幅と高さを広げ、ダブルクリックで元に戻せます。",
+        "全量画像": "全体プロフィール",
+        "全量畫像": "全体プロフィール",
+        "观影画像": "視聴プロフィール",
+        "观风陋习": "視聴傾向",
+        "专注品味鉴赏家": "こだわり鑑賞家",
+        "暗夜沉浸品鉴家": "深夜の没入派",
+        "晚间深度鉴赏者": "夜の深掘り派",
+        "全景剧情探索家": "全編ストーリー派",
+        "深宵敏锐搜寻者": "深夜の探索者",
+        "黄金档快节奏先锋": "ゴールデン帯の快速派",
+        "敏锐速览探索者": "高速チェック派",
+        "专情专注鉴赏者": "一途な鑑賞者",
+        "夜阑精准品味家": "深夜の目利き",
+        "晚风闲适鉴赏家": "夜風ののんびり派",
+        "敏慧平衡探索者": "バランス探索派",
+        "深夜漫游": "深夜の放浪",
+        "晚间黄金档": "夜のゴールデン帯",
+        "午后休憩": "午後のひと休み",
+        "晨光早起": "朝の目覚め",
+        "深夜时段 (00:00 - 06:00)": "深夜帯 (00:00 - 06:00)",
+        "晚间黄金档 (18:00 - 24:00)": "夜のゴールデン帯 (18:00 - 24:00)",
+        "午后闲暇 (12:00 - 18:00)": "午後 (12:00 - 18:00)",
+        "晨间时段 (06:00 - 12:00)": "朝 (06:00 - 12:00)",
+        "习惯在静谧深宵专属探索": "静かな深夜にじっくり探索",
+        "多在晚间闲暇时段静心品鉴": "夜のひとときにじっくり鑑賞",
+        "倾向于在白昼空隙或午后放松": "昼間や午後にリラックス",
+        "偏好在清晨或上午开启观影": "朝や午前中に視聴開始",
+        "精选聚焦型": "厳選フォーカス型",
+        "自由漫游": "自由に巡回",
+        "博览群芳": "幅広く鑑賞",
+        "阵营": " 派",
+        "多元厂牌": "多彩なメーカー",
+        "常驻": "常連 ",
+        "题材基因": "ジャンル DNA",
+        "观看节律洞察": "視聴リズム",
+        "品味忠诚度": "好みの一貫性",
+        "喜欢的口味": "好みの幅",
+        "总计观看数量": "総視聴本数",
+        "有效观看时长": "実効視聴時間",
+        "小时": "時間",
+        "近 30 天": "過去 30 日",
+        "近 7 天": "過去 7 日",
+        "观影行为数据大屏": "視聴行動ダッシュボード",
+        "观看节律热力图 (近 365 天)": "視聴リズムヒートマップ（過去 365 日）",
+        "按播放位置排序，点卡片可从断点继续": "再生位置順。カードをクリックすると続きから再生します",
+        "当前站点有 {0} 项脚本缓存，约 {1}；清除后下次进入详情页会重新抓取。": "このサイトには {0} 件のスクリプトキャッシュ、約 {1} あります。削除後は次に詳細ページを開いたときに再取得します。",
+        "共 {0} 部 · 已显示 {1} 部": "全 {0} 本 · {1} 本を表示",
+        "已显示 {0} / 共 {1} 条短评": "レビュー {0} / {1} 件を表示",
+        "已加载全部短评 (共 {0} 条)": "すべてのレビューを読み込みました（全 {0} 件）",
+        "⏳ 正有字幕在下载中，请稍候": "⏳ 字幕をダウンロード中です。お待ちください",
+        "❌ 下载失败: 网络错误，请确认该地址可直连": "❌ ダウンロード失敗：ネットワークエラー。URL に直接アクセスできるか確認してください",
+        "⚠️ 嵌入页还没就绪，字幕未应用": "⚠️ 埋め込みページの準備ができていないため、字幕は適用されていません",
+        "📍 已写入本地快照，刷新本页或重进该视频会自动恢复；点「清除字幕」可移除": "📍 ローカルスナップショットに保存しました。再読み込みまたは再入室で自動復元されます。「字幕をクリア」で削除できます",
+        "❌ 字幕内容无法解析，可能不是有效的字幕文件": "❌ 字幕の内容を解析できません。有効な字幕ファイルではない可能性があります",
+        "❌ 下载失败: 内容为空": "❌ ダウンロード失敗：内容が空です",
+        "🧩 压缩包内没有可读字幕，已按原文件保存": "🧩 アーカイブ内に読み取り可能な字幕がないため、元ファイルのまま保存しました",
+        "🪟 字幕列表尺寸已复位": "🪟 字幕リストのサイズをリセットしました",
+        "所选设备": "選択中のデバイス",
+        "🔊 输出已恢复系统默认": "🔊 出力をシステム既定に戻しました",
+        "⚠️ 当前浏览器不支持声音设备路由": "⚠️ このブラウザは音声デバイスのルーティングに対応していません",
+        "等待播放器就绪后自动套用": "プレイヤーの準備ができ次第、自動で適用されます",
+        "当前浏览器不支持音量增益": "このブラウザは音量ゲインに対応していません",
+        "未生效 · 播放器音频通道已被其他脚本占用": "未適用 · 音声チャンネルは他のスクリプトが使用中です",
+        "未生效 · 该视频源不允许跨域音频处理": "未適用 · この動画ソースはクロスオリジンの音声処理を許可していません",
+        "已设置 · 开始播放后自动应用增益": "設定済み · 再生開始後にゲインを自動適用します",
+        "未生效 · 无法连接音频通道": "未適用 · 音声チャンネルに接続できません",
+        "⚠️ 嵌入页还没就绪，音量设置已保存": "⚠️ 埋め込みページの準備ができていません。音量設定は保存しました",
+        "⚠️ 播放器音频通道已被其他脚本占用，无法提升音量，已保持原生音量": "⚠️ 音声チャンネルは他のスクリプトが使用中のため音量を上げられません。元の音量を維持します",
+        "⚠️ 该视频源不允许跨域音频处理，已保持原生音量": "⚠️ この動画ソースはクロスオリジン音声処理を許可していません。元の音量を維持します",
+        "⚠️ 当前浏览器不支持音量增益，已保持原生音量": "⚠️ このブラウザは音量ゲインに対応していません。元の音量を維持します",
+        "已选": "選択中",
+        "当前使用系统默认输出": "システム既定の出力を使用中",
+        "当前浏览器不支持声音设备路由，所选设备会保存但不会生效": "このブラウザは音声デバイスのルーティングに対応していません。選択は保存されますが反映されません",
+        "名称": "名前",
+        "缩略图": "サムネイル",
+        "类型": "ジャンル",
+        "已收藏": "お気に入り済み",
+        "未看过": "未視聴",
+        "本地档案，暂无站外数据": "ローカル情報のみ。外部データはまだありません",
+        "0 部": "0 本",
+        "打开 Jable": "Jable を開く",
+        "打开 123AV": "123AV を開く",
+        "打开 MissAV": "MissAV を開く",
+        "名字": "名前",
+        "观看部数": "視聴本数",
+        "我的评分": "マイ評価",
+        "网格": "グリッド",
+        "大图": "大表示",
+        "已收藏女优": "お気に入り女優",
+        "点击取消收藏": "クリックでお気に入り解除",
+        "把这位女优加入 Jable 女优收藏": "この女優を Jable のお気に入りに追加",
+        "的女优页": " の女優ページ",
+        "的女優頁": " の女優ページ",
+        "，没有新增": "、新規なし",
+        "Jable 没有官方女优收藏接口，列表只保存在本地。": "Jable には公式の女優お気に入り API がありません。リストはローカルのみ保存されます。",
+        "所在地區年齡檢測": "地域の年齢確認",
+        "JAVBus 网友": "JAVBus ユーザー",
+        "年齡": "年齢",
+        "年龄": "年齢",
+        "胸圍": "バスト",
+        "胸围": "バスト",
+        "腰圍": "ウエスト",
+        "腰围": "ウエスト",
+        "臀圍": "ヒップ",
+        "臀围": "ヒップ",
+        "愛好": "趣味",
+        "發行日期": "配信日",
+        "導演": "監督",
+        "查询中": "照会中",
+        "未获取": "未取得",
+        "资料站": "情報サイト",
+        "点左右按钮切换 · 点空白关闭": "左右のボタンで切替 · 外側をクリックで閉じる",
+        "← → 切换 · Esc 关闭": "← → 切替 · Esc 閉じる",
+        "🪞 画面锐化已关闭（已下发到嵌入页）": "🪞 シャープ化をオフにしました（埋め込みページへ送信済み）",
+        "🪞 画面锐化已关闭": "🪞 シャープ化をオフにしました",
+        "🎬 播放器已就绪": "🎬 プレイヤー準備完了",
+        "过滤: 关": "フィルター：オフ",
+        "过滤已暂停，点击开启": "フィルター停止中。クリックで有効化",
+        "出演作品": "出演作品",
+        "作品列表": "作品リスト",
+        "过滤条已隐藏，可在面板「内容过滤与屏蔽」中重新显示": "フィルターバーは非表示です。パネルの「コンテンツフィルター」から再表示できます",
+        "登录失败": "ログイン失敗",
+        "⚠️ 自动登录：账号或密码为空": "⚠️ 自動ログイン：ユーザー名またはパスワードが空です",
+        "需要完成人机验证：请在页面右上角手动登录一次": "人認証が必要です。ページ右上から一度手動でログインしてください",
+        "空响应": "空のレスポンス",
+        "Jable 用户名 / 邮箱": "Jable ユーザー名 / メール",
+        "123AV 用户名 / 邮箱": "123AV ユーザー名 / メール",
+        "用户名或邮箱": "ユーザー名またはメール",
+        "已保存密码，留空则不修改": "パスワード保存済み。空欄なら変更しません",
+        "< 5 分钟 (速览)": "< 5 分（流し見）",
+        "5 - 15 分钟 (节选)": "5〜15 分（抜粋）",
+        "15 - 30 分钟 (精选)": "15〜30 分（厳選）",
+        "> 30 分钟 (沉浸)": "30 分以上（没入）",
+        "未知时间": "不明な時間",
+        "🎞️ 关键帧预览已开启（已下发到嵌入页）": "🎞️ キーフレームプレビューをオンにしました（埋め込みページへ送信済み）",
+        "⚠️ 嵌入页还没就绪，稍后自动生效": "⚠️ 埋め込みページの準備中です。まもなく適用されます",
+        "🎞️ 关键帧预览已关闭（已下发到嵌入页）": "🎞️ キーフレームプレビューをオフにしました（埋め込みページへ送信済み）",
+        "🎚️ 自动最高清晰度已开启（已下发到嵌入页）": "🎚️ 最高画質の自動選択をオンにしました（埋め込みページへ送信済み）",
+        "🎚️ 自动最高清晰度已关闭": "🎚️ 最高画質の自動選択をオフにしました",
+        "初登探索者": "初めての探索者",
+        "暂无足够的观影数据，开始观看影片后将自动生成您的专属画像与偏好洞察。": "視聴データがまだ十分ではありません。視聴を始めると、あなた専用のプロフィールと好みの分析が自動生成されます。",
+        "尚未形成": "まだ形成されていません",
+        "记录累积中": "記録を蓄積中",
+        "探索中": "探索中",
+        "0 分钟": "0 分",
+        "待发掘": "未発見",
+        "未确定": "未確定",
+        "整体鉴赏习惯稳定，展现出专注的个人品味取向。": "視聴習慣は安定しており、こだわりのある好みが見えます。",
+        "全历史画像": "全期間プロフィール",
+        "近 30 天画像": "過去 30 日プロフィール",
+        "近 7 天画像": "過去 7 日プロフィール",
+        "活跃时段型态": "活動時間帯の傾向",
+        "观影节奏偏好": "視聴ペースの好み",
+        "专属偏好专注度": "好みの集中度",
+        "本时间范围内暂无观影记录": "この期間の視聴記録はありません",
+        "日": "日",
+        "一": "月",
+        "二": "火",
+        "三": "水",
+        "四": "木",
+        "五": "金",
+        "六": "土",
+        "按频次": "頻度順",
+        "按时长": "再生時間順",
+        "偏好女优 TOP 10": "お気に入り女優 TOP 10",
+        "频次与时长加权，条长为相对榜首": "頻度と再生時間で重み付け。バーは 1 位との相対値",
+        "次": "回",
+        "暂无女优信息（将在观看带演员标签的影片时更新）": "女優情報はまだありません（出演タグ付きの作品を視聴すると更新されます）",
+        "偏爱片商 TOP 8": "お気に入りメーカー TOP 8",
+        "厂牌出品偏好": "メーカーの好み",
+        "暂无片商信息（已尝试从 JavDB 补全）": "メーカー情報はまだありません（JavDB からの補完を試行済み）",
+        "暂无片商信息": "メーカー情報はまだありません",
+        "备份文件不是有效对象": "バックアップファイルが有効なオブジェクトではありません",
+        "未找到可导入的历史记录": "インポートできる履歴が見つかりません",
+        "文件格式错误": "ファイル形式が不正です",
+        "🗑 数据大屏记录已清空": "🗑 ダッシュボードの記録を消去しました",
+        "观影行为数据 — 增强助手": "視聴行動データ — Enhancer",
+        "女优收藏 — 增强助手": "女優お気に入り — Enhancer",
+        "全部历史": "全履歴",
+        "🔀 页面已切换，重新初始化播放器": "🔀 ページが切り替わったため、プレイヤーを再初期化しました",
+        "（空）": "（空）",
+        "（页面无可点按钮）": "（クリックできるボタンがありません）",
+        "勾选后复选框未变为选中": "チェック後にチェックボックスが選択状態になりません",
+        "[av-helper] 初始化失败:": "[av-helper] 初期化に失敗:",
+        "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV のお気に入りは /me/collection から ?page=N で取得します。ログインが必要です",
+        "{0} 讨论": "{0} レビュー",
+        "{0} 影单": "{0} リスト"
+        }
+    };
+    let currentLang = (() => {
+        const saved = store.get(LANG_KEY);
+        return LANGS.includes(saved) ? saved : 'zh';
+    })();
+
+    function t(text) {
+        if (currentLang === 'zh') return text;
+        const table = I18N[currentLang];
+        if (!table) return text;
+        return Object.prototype.hasOwnProperty.call(table, text) ? table[text] : text;
+    }
+
+    function tv(text, values) {
+        const table = currentLang === 'zh' ? null : I18N[currentLang];
+        let out = table && Object.prototype.hasOwnProperty.call(table, text) ? table[text] : text;
+        if (values && values.length) {
+            out = out.replace(/\{(\d+)\}/g, (whole, index) => {
+                const value = values[Number(index)];
+                return value === undefined || value === null ? whole : String(value);
+            });
+        }
+        return out;
+    }
+
+    const I18N_SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA']);
+    const I18N_SKIP_ATTR = 'data-no-i18n';
+    const I18N_ORIGINALS = new WeakMap();
+    const I18N_ATTR_ORIGINALS = new WeakMap();
+    const I18N_OWN_ROOTS = [
+        '.custom-control-panel', '.custom-quick-controls', '.custom-ui-layer',
+        '#fav-screen-root', '.av-cockpit-page', '.av-analytics-page', '.av-actress-page',
+        '.av-info-section',
+        '.lightbox-layer', '.av-sheet', '.avx-follow-input'
+    ].join(', ');
+
+    const I18N_SKIP_SELECTOR = [
+        '.fs-poster-title', '.fs-poster-meta', '.fs-poster-actress',
+        '.fs-pl-name', '.fs-pl-detail-name', '.fs-pl-picker-name',
+        '.avx-follow-name', '.avx-follow-meta', '.av-actor-name',
+        '.fs-pl-tip b'
+    ].join(', ');
+
+    scheduleAutoTranslate();
+
+        function i18nFill(template, values) {
+        return template.replace(/\{(\d+)\}/g, (whole, index) => {
+            const value = values[Number(index)];
+            return value === undefined ? whole : value;
+        });
+    }
+
+    function i18nNormalize(text) {
+        const nums = [];
+        const normalized = text.replace(/\d+(?:[.,]\d+)?/g, (hit) => {
+            nums.push(hit);
+            return '{' + (nums.length - 1) + '}';
+        });
+        return { normalized, nums };
+    }
+
+    function translateLookup(raw, table) {
+        const text = String(raw);
+        const trimmed = text.trim();
+        if (!trimmed) return raw;
+
+        if (Object.prototype.hasOwnProperty.call(table, trimmed)) {
+            return text.replace(trimmed, table[trimmed]);
+        }
+
+        if (/\d/.test(trimmed)) {
+            const { normalized, nums } = i18nNormalize(trimmed);
+            if (Object.prototype.hasOwnProperty.call(table, normalized)) {
+                return text.replace(trimmed, i18nFill(table[normalized], nums));
+            }
+        }
+
+        const prefixed = /^([^\u4e00-\u9fffA-Za-z0-9]+)(.+)$/.exec(trimmed);
+        if (prefixed) {
+            const rest = prefixed[2].trim();
+            if (Object.prototype.hasOwnProperty.call(table, rest)) {
+                return text.replace(trimmed, prefixed[1] + table[rest]);
+            }
+            if (/\d/.test(rest)) {
+                const { normalized, nums } = i18nNormalize(rest);
+                if (Object.prototype.hasOwnProperty.call(table, normalized)) {
+                    return text.replace(trimmed, prefixed[1] + i18nFill(table[normalized], nums));
+                }
+            }
+        }
+
+        const noTail = trimmed.replace(/[\s:：,，.。!！?？、]+$/, '');
+        if (noTail && noTail !== trimmed && Object.prototype.hasOwnProperty.call(table, noTail)) {
+            return text.replace(trimmed, table[noTail] + trimmed.slice(noTail.length));
+        }
+
+        const withCount = /^(.+?)\s*[(（]\s*\d+\s*[)）]$/.exec(trimmed);
+        if (withCount) {
+            const base = withCount[1].trim();
+            if (Object.prototype.hasOwnProperty.call(table, base)) {
+                const tail = trimmed.slice(base.length);
+                return text.replace(trimmed, table[base] + tail);
+            }
+        }
+
+        const unwrapped = /^([【\[（(「『])(.+?)([】\]）)」』])$/.exec(trimmed);
+        if (unwrapped) {
+            const inner = unwrapped[2].trim();
+            if (Object.prototype.hasOwnProperty.call(table, inner)) {
+                return text.replace(trimmed, unwrapped[1] + table[inner] + unwrapped[3]);
+            }
+        }
+
+        const clauseRe = /[^。；！？，：\n]+[。；！？，：]?/g;
+        const clauses = trimmed.match(clauseRe) || [];
+        if (clauses.length > 1) {
+            let touched = false;
+            const mapped = trimmed.replace(clauseRe, (piece) => {
+                const body = piece.trim();
+                const tail = piece.slice(body.length);
+                if (!body) return piece;
+                let next = null;
+                if (Object.prototype.hasOwnProperty.call(table, body)) next = table[body];
+                else if (/\d/.test(body)) {
+                    const { normalized, nums } = i18nNormalize(body);
+                    if (Object.prototype.hasOwnProperty.call(table, normalized)) next = i18nFill(table[normalized], nums);
+                }
+                if (next === null) return piece;
+                const cut = tail.replace(/[。]$/, '.').replace(/[，]$/, ', ').replace(/[；]$/, '; ').replace(/[：]$/, ': ');
+                touched = true;
+                return next + cut;
+            });
+            if (touched) return text.replace(trimmed, mapped);
+        }
+
+        return raw;
+    }
+
+    function translateValue(raw) {
+        if (!raw) return raw;
+        if (currentLang === 'zh') return raw;
+        const table = I18N[currentLang];
+        if (!table) return raw;
+        const text = String(raw);
+        if (!/[\u4e00-\u9fff]/.test(text)) return raw;
+
+        const direct = translateLookup(text, table);
+        if (direct !== raw) return direct;
+
+        if (/[·|｜]|\s\/\s/.test(text)) {
+            const pieces = text.split(/(\s*[·|｜]\s*|\s\/\s)/);
+            let touched = false;
+            const mapped = pieces.map((piece) => {
+                if (!piece.trim()) return piece;
+                const next = translateLookup(piece, table);
+                if (next !== piece) touched = true;
+                return next;
+            }).join('');
+            if (touched) return mapped;
+        }
+
+        return raw;
+    }
+
+    const I18N_ATTR_LIST = ['title', 'aria-label', 'placeholder', 'alt'];
+
+    const I18N_LAST_OUT = new WeakMap();
+
+    function i18nIsSkipped(parent) {
+        if (!parent) return true;
+        if (I18N_SKIP_TAGS.has(parent.tagName)) return true;
+        if (parent.closest('[' + I18N_SKIP_ATTR + ']')) return true;
+        if (I18N_SKIP_SELECTOR && parent.closest(I18N_SKIP_SELECTOR)) return true;
+        return false;
+    }
+
+    function i18nNode(node) {
+        const current = node.nodeValue;
+        if (!current) return;
+        let source = I18N_ORIGINALS.get(node);
+        if (source === undefined) {
+            if (!/[\u4e00-\u9fff]/.test(current)) return;
+            source = current;
+            I18N_ORIGINALS.set(node, source);
+        } else if (I18N_LAST_OUT.get(node) === current) {
+            return;
+        }
+        const next = translateValue(source);
+        if (next !== current) node.nodeValue = next;
+        I18N_LAST_OUT.set(node, next);
+    }
+
+    function i18nAttrs(node) {
+        if (!node.hasAttribute || node.hasAttribute(I18N_SKIP_ATTR)) return;
+        for (const attr of I18N_ATTR_LIST) {
+            if (!node.hasAttribute(attr)) continue;
+            const current = node.getAttribute(attr);
+            if (!current) continue;
+            let bag = I18N_ATTR_ORIGINALS.get(node);
+            if (!bag) {
+                bag = Object.create(null);
+                I18N_ATTR_ORIGINALS.set(node, bag);
+            }
+            if (!(attr in bag)) {
+                if (!/[\u4e00-\u9fff]/.test(current)) continue;
+                bag[attr] = current;
+            }
+            const next = translateValue(bag[attr]);
+            if (next !== current) node.setAttribute(attr, next);
+        }
+    }
+
+    function translateElement(root) {
+        if (!root || currentLang === 'zh') return;
+        if (root.nodeType === 3) {
+            if (i18nIsSkipped(root.parentElement)) return;
+            i18nNode(root);
+            return;
+        }
+        if (root.nodeType !== 1 && root.nodeType !== 11) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+            acceptNode(node) {
+                if (node.nodeType === 1) {
+                    if (I18N_SKIP_TAGS.has(node.tagName)) return NodeFilter.FILTER_REJECT;
+                    if (node.hasAttribute(I18N_SKIP_ATTR)) return NodeFilter.FILTER_REJECT;
+                    if (I18N_SKIP_SELECTOR && node.matches(I18N_SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT;
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+                return i18nIsSkipped(node.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+            }
+        });
+        if (root.nodeType === 1) i18nAttrs(root);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (node.nodeType === 3) i18nNode(node);
+            else i18nAttrs(node);
+        }
+    }
+
+    function restoreOriginals(root) {
+        const scope = root || document;
+        try {
+            const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            for (const node of nodes) {
+                const original = I18N_ORIGINALS.get(node);
+                if (original !== undefined && original !== node.nodeValue) node.nodeValue = original;
+            }
+        } catch (error) { }
+        try {
+            const list = scope.querySelectorAll ? scope.querySelectorAll('*') : [];
+            for (const node of list) {
+                const bag = I18N_ATTR_ORIGINALS.get(node);
+                if (!bag) continue;
+                for (const attr of Object.keys(bag)) node.setAttribute(attr, bag[attr]);
+            }
+        } catch (error) { }
+    }
+
+    function refreshLangChips() {
+        try {
+            const chips = document.querySelectorAll('.avx-chips--lang .avx-chip');
+            for (const chip of chips) {
+                const code = chip.dataset.lang;
+                if (!code) continue;
+                const next = langLabel(code);
+                if (chip.textContent !== next) chip.textContent = next;
+            }
+        } catch (error) { }
+    }
+
+    function refreshTabLabels() {
+        refreshLangChips();
+        try {
+            const bars = document.querySelectorAll('.avx-tabs');
+            for (const bar of bars) {
+                for (const button of bar.querySelectorAll('.avx-tab')) {
+                    const key = button.dataset.tab;
+                    const def = AVX_TABS.find((item) => item.key === key);
+                    if (!def) continue;
+                    const label = button.querySelector('span');
+                    const next = t(def.label);
+                    if (label && label.textContent !== next) label.textContent = next;
+                }
+            }
+        } catch (error) { }
+    }
+
+    function collectOwnRoots() {
+        const roots = [];
+        for (const node of document.querySelectorAll(I18N_OWN_ROOTS)) roots.push(node);
+        const host = document.getElementById('fav-screen-root');
+        if (host && host.shadowRoot) roots.push(host.shadowRoot);
+        return roots;
+    }
+
+    function applyLanguage() {
+        try {
+            const roots = collectOwnRoots();
+            for (const root of roots) if (root) translateElement(root);
+            refreshTabLabels();
+        } catch (error) { }
+    }
+
+    function scheduleAutoTranslate() {
+        if (currentLang === 'zh') return;
+        let queued = false;
+        let pending = false;
+        const run = () => {
+            if (queued) return;
+            queued = true;
+            pending = false;
+            requestAnimationFrame(() => {
+                queued = false;
+                applyLanguage();
+            });
+        };
+        const markDirty = () => {
+            if (queued) return;
+            pending = true;
+            requestAnimationFrame(() => {
+                if (!pending) return;
+                pending = false;
+                applyLanguage();
+            });
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', run, { once: true });
+        } else {
+            run();
+        }
+        const fastTimer = setInterval(run, 600);
+        setTimeout(() => clearInterval(fastTimer), 12000);
+        const slowTimer = setInterval(() => {
+            if (document.hidden || queued) return;
+            run();
+        }, 2500);
+        try {
+            const observer = new MutationObserver((records) => {
+                let hit = false;
+                for (const rec of records) {
+                    for (const node of rec.addedNodes) {
+                        if (node.nodeType !== 1 && node.nodeType !== 11) continue;
+                        if (node.nodeType === 1 && !node.matches(I18N_OWN_ROOTS) && !node.closest(I18N_OWN_ROOTS)) continue;
+                        translateElement(node);
+                        hit = true;
+                    }
+                }
+                if (hit) {
+                    refreshTabLabels();
+                    return;
+                }
+                for (const rec of records) {
+                    const target = rec.target;
+                    if (!target) continue;
+                    const el = target.nodeType === 1 ? target : target.parentElement;
+                    if (el && el.closest(I18N_OWN_ROOTS)) {
+                        markDirty();
+                        return;
+                    }
+                }
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+            let shadowObserver = null;
+            let shadowHost = null;
+            const attachShadow = () => {
+                const host = document.getElementById('fav-screen-root');
+                if (!host || !host.shadowRoot) {
+                    shadowObserver = null;
+                    shadowHost = null;
+                    return;
+                }
+                if (shadowHost === host.shadowRoot) return;
+                if (shadowObserver) shadowObserver.disconnect();
+                shadowHost = host.shadowRoot;
+                shadowObserver = new MutationObserver(markDirty);
+                shadowObserver.observe(shadowHost, { childList: true, subtree: true });
+                run();
+            };
+            attachShadow();
+            const shadowTimer = setInterval(attachShadow, 1500);
+            const shadowStop = setInterval(() => {
+                if (shadowHost) {
+                    clearInterval(shadowTimer);
+                    clearInterval(shadowStop);
+                }
+            }, 1500);
+            setTimeout(() => {
+                clearInterval(shadowTimer);
+                clearInterval(shadowStop);
+            }, 60000);
+            document.addEventListener('av-lang-change', (event) => {
+                if (event.detail && event.detail.to === 'zh') {
+                    observer.disconnect();
+                    if (shadowObserver) shadowObserver.disconnect();
+                    clearInterval(slowTimer);
+                }
+            });
+        } catch (error) { }
+    }
+
+    function setLanguage(lang) {
+        if (!LANGS.includes(lang) || lang === currentLang) return;
+        const previous = currentLang;
+        currentLang = lang;
+        store.set(LANG_KEY, lang);
+        if (lang === 'zh') {
+            for (const node of document.querySelectorAll(I18N_OWN_ROOTS)) restoreOriginals(node);
+            const host = document.getElementById('fav-screen-root');
+            if (host && host.shadowRoot) restoreOriginals(host.shadowRoot);
+            refreshTabLabels();
+            document.documentElement.setAttribute('lang', 'zh-Hans');
+            try {
+                document.dispatchEvent(new CustomEvent('av-lang-change', { detail: { from: previous, to: lang } }));
+            } catch (error) { }
+            return;
+        }
+        applyLanguage();
+        document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'ja');
+        try {
+            document.dispatchEvent(new CustomEvent('av-lang-change', { detail: { from: previous, to: lang } }));
+        } catch (error) { }
+    }
+
     const CREDENTIAL_PREFIX = 'avCred:';
     function credentialXor(text) {
         const salt = `av-${SITE_TAG}-${location.hostname}`;
@@ -3080,7 +6139,7 @@
         .panel-gear:hover { color: #fff; background: rgba(148,163,184,.18); border-color: rgba(148,163,184,.32); box-shadow: 0 0 10px rgba(129,140,248,.45); }
         .panel-gear:focus-visible { outline: 2px solid rgba(143,178,255,.7); outline-offset: 2px; }
         .custom-control-panel.panel-collapsed .panel-gear { transform: rotate(180deg); }
-        .panel-hint { padding: 2px 10px 0; text-align: center; font-size: 10px; line-height: 1.5; color: rgba(148,163,184,.92); letter-spacing: .2px; }
+        .panel-hint { padding: 2px 10px 0; text-align: center; font-size: 11px; line-height: 1.5; color: rgba(148,163,184,.92); letter-spacing: .2px; }
         .custom-control-panel.panel-menu-hidden { display: none !important; }
         .custom-control-panel.panel-collapsed .panel-header { gap: 0; }
         .custom-control-panel.panel-collapsed .panel-title { max-width: 0; opacity: 0; }
@@ -3114,10 +6173,10 @@
         .avx-btn-group .av-open-cockpit:hover { filter: brightness(1.12); }
         .av-audio { margin: 0 0 6px; }
         .av-audio .av-audio-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
-        .av-audio .av-audio-caret { display: inline-block; font-size: 9px; line-height: 1; color: #cbd5e1; transition: transform .2s ease; }
+        .av-audio .av-audio-caret { display: inline-block; font-size: 11px; line-height: 1; color: #cbd5e1; transition: transform .2s ease; }
         .av-audio .av-audio-btn.is-open .av-audio-caret { transform: rotate(180deg); }
         .av-audio .av-audio-panel { max-height: 300px; margin-top: 6px; padding: 6px 8px 8px; border: 1px solid rgba(148,163,184,.24); border-radius: 6px; background: rgba(0,0,0,.24); }
-        .av-audio .av-audio-state { margin-top: 6px; color: var(--avui-sub); font-size: 10px; line-height: 1.35; }
+        .av-audio .av-audio-state { margin-top: 6px; color: var(--avui-sub); font-size: 11px; line-height: 1.35; }
         .av-audio .av-audio-state.is-on { color: #6ee7b7; }
         .av-audio .av-audio-state.is-warn { color: #fcd34d; }
         .av-audio .av-audio-state.is-off { color: #fca5a5; }
@@ -3162,7 +6221,7 @@
         .custom-subtitle { position: absolute !important; left: 50% !important; top: 78% !important; bottom: auto !important; z-index: 10000 !important; max-width: 85%; width: max-content; transform: translateX(-50%) !important; color: #fff; font-size: 24px; font-weight: 700; text-align: center; white-space: pre-line; text-shadow: -1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,2px 2px 4px rgba(0,0,0,.8); pointer-events: none; }
         .avx-sub-panel { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 10px 0 14px; border-top: 1px solid rgba(255,255,255,.15); }
         .avx-sub-src-head { display: flex; align-items: center; gap: 6px; color: #e2e8f0; font-size: 12px; font-weight: 600; }
-        .avx-sub-src-status { margin-left: auto; font-size: 10.5px; font-weight: 400; color: var(--avui-sub); }
+        .avx-sub-src-status { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--avui-sub); }
         .avx-sub-src-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
         .avx-sub-src-btn { font-size: 11px; padding: 6px 2px; min-height: 30px; }
         .avx-sub-src-btn.is-busy { opacity: .55; }
@@ -3187,7 +6246,7 @@
         .custom-control-panel .avx-slider-group input.avx-slider-num { width: 38px; height: 20px; padding: 0 3px; border: 1px solid rgba(255,255,255,.14); border-radius: 5px; outline: none; background: rgba(255,255,255,.08); color: #f1f5f9; font-family: ui-monospace,Consolas,monospace; font-size: 11px; font-weight: 700; text-align: right; text-shadow: none; transition: border-color .18s ease, background .18s ease; }
         .custom-control-panel .avx-slider-group input.avx-slider-num:hover { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.14); }
         .custom-control-panel .avx-slider-group input.avx-slider-num:focus { border-color: #60a5fa; background: rgba(255,255,255,.2); }
-        .avx-slider-group .avx-slider-unit { width: 12px; flex-shrink: 0; color: #cbd5e1; font-family: ui-monospace,Consolas,monospace; font-size: 10px; font-style: normal; text-align: left; }
+        .avx-slider-group .avx-slider-unit { width: 12px; flex-shrink: 0; color: #cbd5e1; font-family: ui-monospace,Consolas,monospace; font-size: 11px; font-style: normal; text-align: left; }
         .panel-row .av-open-cockpit { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 24px; padding: 0 4px; border: 1px solid rgba(59,130,246,.5); border-radius: 6px; background: linear-gradient(135deg,#3b82f6,#2563eb); color: #f8fafc; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: .2px; text-decoration: none; text-shadow: 0 1px 2px rgba(0,0,0,.4); cursor: pointer; transition: filter .2s ease; }
         .panel-row .av-open-cockpit:hover { filter: brightness(1.12); }
         .panel-row button.av-panel-actress { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 24px; margin: 0; padding: 0 4px; border: 1px solid rgba(143,178,255,.45); border-radius: 6px; background: rgba(14,165,233,.16); color: #e0f2fe; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: .2px; cursor: pointer; transition: background .2s ease, filter .2s ease; }
@@ -3201,7 +6260,7 @@
         .quick-group-left { margin-right: 2px; }
         .quick-group-right { margin-left: 2px; }
         .quick-outer { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
-        .quick-more-btn { min-width: 36px; padding: 0 6px; font-size: 15px; }
+        .quick-more-btn { min-width: 36px; padding: 0 6px; font-size: 16px; }
         html:not(.av-platform-mobile) .quick-group-left { display: none; }
         .more-menu { max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
         .avx-loop-menu { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); background: rgba(20,22,30,.95); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px; display: none; flex-direction: column; gap: 4px; z-index: 2147480000; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.5); pointer-events: auto; }
@@ -3236,16 +6295,16 @@
         .av-audio-win { width: 322px; max-height: min(78vh, 560px); }
         .av-audio-site { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 4px; font-size: 12px; font-weight: 600; }
         .av-audio-site-name { color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .av-audio-badge { flex: 0 0 auto; padding: 1px 6px; border: 1px solid rgba(16,185,129,.32); border-radius: 999px; background: rgba(16,185,129,.16); color: #6ee7b7; font-size: 10px; font-weight: 700; }
+        .av-audio-badge { flex: 0 0 auto; padding: 1px 6px; border: 1px solid rgba(16,185,129,.32); border-radius: 999px; background: rgba(16,185,129,.16); color: #6ee7b7; font-size: 11px; font-weight: 700; }
         .av-audio-toggle { display: flex; align-items: center; gap: 8px; padding: 8px; margin-top: 5px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: rgba(255,255,255,.05); cursor: pointer; }
         .av-audio-toggle input { flex: 0 0 auto; width: 14px; height: 14px; margin: 0; accent-color: #3b82f6; cursor: pointer; }
         .av-audio-toggle-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .av-audio-toggle-title { color: #e2e8f0; font-size: 12px; font-weight: 700; }
-        .av-audio-toggle-hint { color: var(--avui-sub); font-size: 10px; font-weight: 500; }
+        .av-audio-toggle-hint { color: var(--avui-sub); font-size: 11px; font-weight: 500; }
         .av-audio-device { display: flex; align-items: center; gap: 8px; }
         .av-audio-device input { flex: 0 0 auto; width: 13px; height: 13px; margin: 0; accent-color: #3b82f6; cursor: pointer; }
         .av-audio-device-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .av-audio-device-tag { flex: 0 0 auto; margin-left: auto; color: var(--avui-sub); font-size: 10px; }
+        .av-audio-device-tag { flex: 0 0 auto; margin-left: auto; color: var(--avui-sub); font-size: 11px; }
         .av-audio-empty { padding: 10px 8px; color: var(--avui-sub); font-size: 11px; }
         .av-audio-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
         .av-audio-actions button { width: 100%; min-height: 28px; padding: 4px 5px; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; background: rgba(255,255,255,.12); color: #f8fafc; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 600; transition: background .2s ease, border-color .2s ease; }
@@ -3253,7 +6312,7 @@
         .av-audio-actions button.avx-btn-primary { background: linear-gradient(135deg,#3b82f6,#2563eb); border-color: rgba(59,130,246,.5); }
         .av-audio-actions button.avx-btn-primary:hover { filter: brightness(1.12); }
         .av-audio-status { margin-top: 8px; color: #6ee7b7; font-size: 11px; font-weight: 600; word-break: break-all; }
-        .av-audio-status-hint { margin-top: 3px; color: var(--avui-sub); font-size: 10px; font-weight: 500; }
+        .av-audio-status-hint { margin-top: 3px; color: var(--avui-sub); font-size: 11px; font-weight: 500; }
         .av-actress-ops { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         .av-actress-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
         .av-actress-search { flex: 1 1 180px; min-width: 0; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, .26); background: rgba(2, 6, 23, .45); color: #e2e8f0; font: 500 12px/1.4 inherit; }
@@ -3265,16 +6324,16 @@
         .av-actress-bulk.is-danger:hover { background: rgba(248, 113, 113, .2); color: #fee2e2; }
         .av-actress-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
         .av-actress-kpi { padding: 9px 11px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, .13); background: rgba(148, 163, 184, .05); min-width: 0; }
-        .av-actress-kpi-label { font-size: 10px; color: var(--avui-muted); letter-spacing: .3px; }
+        .av-actress-kpi-label { font-size: 11px; color: var(--avui-muted); letter-spacing: .3px; }
         .av-actress-kpi-value { margin-top: 3px; font-size: 16px; font-weight: 700; color: #e0f2fe; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .av-actress-status { margin-top: 10px; padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(143, 178, 255, .22); background: rgba(143, 178, 255, .08); color: var(--avui-acc-soft); font-size: 11px; line-height: 1.5; }
         .av-actress-status.is-warn { border-color: rgba(251, 191, 36, .3); background: rgba(251, 191, 36, .1); color: #fcd34d; }
         .av-actress-info { display: flex; flex: 1 1 170px; flex-direction: column; gap: 2px; min-width: 0; }
-        .av-actress-meta { font-size: 10.5px; color: var(--avui-muted); white-space: normal; overflow-wrap: break-word; word-break: keep-all; line-height: 1.4; }
-        .av-actress-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(148, 163, 184, .22); background: linear-gradient(135deg, rgba(143, 178, 255, .28), rgba(139, 92, 246, .28)); color: #e0f2fe; font-size: 14px; font-weight: 700; }
+        .av-actress-meta { font-size: 11px; color: var(--avui-muted); white-space: normal; overflow-wrap: break-word; word-break: keep-all; line-height: 1.4; }
+        .av-actress-avatar { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(148, 163, 184, .22); background: linear-gradient(135deg, rgba(143, 178, 255, .28), rgba(139, 92, 246, .28)); color: #e0f2fe; font-size: 16px; font-weight: 700; }
         .av-actress-social { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
         .av-actress-social .avx-social-badge { width: 20px; height: 20px; font-size: 11px; }
-        .av-actress-social-idle { font-size: 10px; color: #475569; }
+        .av-actress-social-idle { font-size: 11px; color: #475569; }
         .av-actress-empty { padding: 22px 12px; border-radius: 10px; border: 1px dashed rgba(148, 163, 184, .24); color: var(--avui-sub); font-size: 12px; line-height: 1.7; text-align: center; margin-top: 12px; }
         .av-actress-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 8px; margin-top: 12px; }
         .av-actress-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, .14); background: rgba(148, 163, 184, .06); min-width: 0; }
@@ -3298,7 +6357,7 @@
         .av-star.is-on { color: #fbbf24; }
         .av-star:hover { transform: scale(1.15); }
         .av-actress-tagline { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-        .av-actress-tag { padding: 1px 6px; border-radius: 999px; font-size: 10px; color: #a5b4fc; background: rgba(129, 140, 248, .14); border: 1px solid rgba(129, 140, 248, .3); }
+        .av-actress-tag { padding: 1px 6px; border-radius: 999px; font-size: 11px; color: #a5b4fc; background: rgba(129, 140, 248, .14); border: 1px solid rgba(129, 140, 248, .3); }
         .av-actress-tag.is-more { color: var(--avui-muted); border-color: rgba(148, 163, 184, .24); background: rgba(148, 163, 184, .1); }
         .av-actress-actions { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; margin-left: auto; }
         .av-actress-detail { padding: 4px 8px; border-radius: 7px; border: 1px solid rgba(143, 178, 255, .35); background: rgba(143, 178, 255, .12); color: var(--avui-acc-soft); font: 600 11px/1.2 inherit; cursor: pointer; }
@@ -3323,7 +6382,7 @@
             .av-actress-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
             .av-actress-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
             .av-actress-kpi { padding: 8px; }
-            .av-actress-kpi-value { font-size: 14px; }
+            .av-actress-kpi-value { font-size: 16px; }
         }
         .av-actress-grid[data-view="grid"] .av-actress-row, .av-actress-grid[data-view="wall"] .av-actress-row { position: relative; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; text-align: center; }
         .av-actress-grid[data-view="grid"] .av-actress-info, .av-actress-grid[data-view="wall"] .av-actress-info { width: 100%; flex: 0 0 auto; align-items: center; }
@@ -3334,19 +6393,19 @@
         .av-actress-grid[data-view="grid"] .av-actress-actions { margin-top: auto; width: 100%; }
         .av-actress-grid[data-view="grid"] .av-actress-check, .av-actress-grid[data-view="wall"] .av-actress-check { position: absolute; top: 6px; left: 6px; }
         .av-actress-grid[data-view="grid"] .av-actress-avatar { width: 56px; height: 56px; font-size: 20px; }
-        .av-actress-grid[data-view="wall"] .av-actress-avatar { width: 48px; height: 48px; font-size: 18px; }
+        .av-actress-grid[data-view="wall"] .av-actress-avatar { width: 48px; height: 48px; font-size: 20px; }
         .av-actress-grid[data-view="grid"] .av-actress-name, .av-actress-grid[data-view="wall"] .av-actress-name { font-size: 12px; text-align: center; }
         .av-actress-grid[data-view="wall"] .av-actress-meta, .av-actress-grid[data-view="wall"] .av-actress-tagline, .av-actress-grid[data-view="wall"] .av-actress-del { display: none; }
         .av-actress-actions > button { white-space: nowrap; word-break: keep-all; }
         .av-actress-follow-toggle { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(244,114,182,.45); background: rgba(244,114,182,.1); color: #f472b6; font: 600 11px/1.3 inherit; cursor: pointer; white-space: nowrap; word-break: keep-all; flex: 0 0 auto; }
         .av-actress-follow-toggle:hover { background: rgba(244,114,182,.22); }
-        .av-actress-follow-toggle.is-on { background: #f472b6; border-color: #f472b6; color: #fff; }
-        .av-actress-follow-new { display: inline-block; flex: 0 0 auto; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(239,68,68,.18); color: #fca5a5; font-size: 10px; white-space: nowrap; }
+        .av-actress-follow-toggle.is-on { background: #f472b6; border-color: #f472b6; color: #45142c; }
+        .av-actress-follow-new { display: inline-block; flex: 0 0 auto; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(239,68,68,.18); color: #fca5a5; font-size: 11px; white-space: nowrap; }
         .av-actress-grid[data-view="grid"] .av-actress-actions,
         .av-actress-grid[data-view="wall"] .av-actress-actions { width: 100%; margin: auto 0 0; padding: 0 1px; justify-content: center; flex-wrap: nowrap; gap: 4px; }
         .av-actress-grid[data-view="grid"] .av-actress-actions > button,
         .av-actress-grid[data-view="wall"] .av-actress-actions > button { flex: 1 1 0; min-width: 0; max-width: 64px; height: 24px; min-height: 24px; padding: 0 6px; font-size: 11px; line-height: 22px; overflow: hidden; }
-        .av-actress-grid[data-view="wall"] .av-actress-actions > button { max-width: 50px; padding: 0 4px; font-size: 10.5px; }
+        .av-actress-grid[data-view="wall"] .av-actress-actions > button { max-width: 50px; padding: 0 4px; font-size: 11px; }
         .av-actress-grid[data-view="grid"] .av-actress-tagline,
         .av-actress-grid[data-view="wall"] .av-actress-tagline { display: none; }
         .av-actress-grid[data-view="grid"] .av-actress-row,
@@ -3356,12 +6415,12 @@
         .av-actress-grid[data-view="grid"] .av-actress-avatar,
         .av-actress-grid[data-view="wall"] .av-actress-avatar { border-radius: 50%; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
         .av-actress-grid[data-view="grid"] .av-actress-meta,
-        .av-actress-grid[data-view="wall"] .av-actress-meta { font-size: 10.5px; line-height: 1.5; opacity: .78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .av-actress-grid[data-view="wall"] .av-actress-meta { font-size: 11px; line-height: 1.5; opacity: .78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .av-actress-grid[data-view="wall"] .av-actress-meta { display: none; }
         .av-actress-grid[data-view="grid"] .av-actress-star-row,
         .av-actress-grid[data-view="wall"] .av-star { transform-origin: center; }
         .av-actress-row .av-actress-follow-new { margin-left: 4px; vertical-align: middle; white-space: nowrap; flex: 0 0 auto; }
-        .av-actress-grid[data-view="wall"] .av-actress-follow-new { margin-left: 3px; padding: 0 5px; font-size: 9.5px; }
+        .av-actress-grid[data-view="wall"] .av-actress-follow-new { margin-left: 3px; padding: 0 5px; font-size: 11px; }
         .av-actress-grid[data-view="grid"] .av-actress-name, .av-actress-grid[data-view="wall"] .av-actress-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
         .av-actress-grid[data-view="grid"] .av-actress-stars, .av-actress-grid[data-view="wall"] .av-actress-stars { margin-top: 0; }
         .av-actress-grid[data-view="grid"] .av-actress-info, .av-actress-grid[data-view="wall"] .av-actress-info { gap: 2px; }
@@ -3370,21 +6429,21 @@
         .av-actress-sheet { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 6, 23, .74); backdrop-filter: blur(3px); }
         .av-actress-sheet-card { box-sizing: border-box; width: min(560px, 100%); max-height: min(86vh, 760px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; border-radius: 14px; border: 1px solid rgba(148, 163, 184, .24); background: rgba(15, 23, 42, .97); color: #e2e8f0; font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); }
         .av-sheet-head { display: flex; gap: 12px; align-items: flex-start; }
-        .av-sheet-avatar { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 72px; height: 72px; overflow: hidden; border-radius: 50%; border: 1px solid rgba(148, 163, 184, .24); background: linear-gradient(135deg, rgba(143, 178, 255, .28), rgba(139, 92, 246, .28)); color: #e0f2fe; font-size: 26px; font-weight: 700; }
+        .av-sheet-avatar { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 72px; height: 72px; overflow: hidden; border-radius: 50%; border: 1px solid rgba(148, 163, 184, .24); background: linear-gradient(135deg, rgba(143, 178, 255, .28), rgba(139, 92, 246, .28)); color: #e0f2fe; font-size: 24px; font-weight: 700; }
         .av-sheet-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
-        .av-sheet-name { font-size: 17px; font-weight: 700; color: #f1f5f9; overflow-wrap: anywhere; }
+        .av-sheet-name { font-size: 16px; font-weight: 700; color: #f1f5f9; overflow-wrap: anywhere; }
         .av-sheet-sub { margin-top: 3px; font-size: 11px; color: var(--avui-sub); overflow-wrap: anywhere; }
         .av-sheet-close { flex: 0 0 auto; margin-left: auto; width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, .28); background: rgba(148, 163, 184, .1); color: #cbd5e1; font: 600 13px/1 inherit; cursor: pointer; }
         .av-sheet-close:hover { color: #f8fafc; border-color: rgba(248, 113, 113, .5); }
         .av-sheet-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(148, 163, 184, .14); }
-        .av-sheet-label { margin-bottom: 6px; font-size: 10px; letter-spacing: .4px; text-transform: uppercase; color: var(--avui-muted); }
+        .av-sheet-label { margin-bottom: 6px; font-size: 11px; letter-spacing: .4px; text-transform: uppercase; color: var(--avui-muted); }
         .av-sheet-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
         .av-sheet-stat { min-width: 0; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, .14); background: rgba(148, 163, 184, .06); }
-        .av-sheet-stat b { display: block; font-size: 14px; color: #e0f2fe; overflow-wrap: anywhere; }
-        .av-sheet-stat span { font-size: 10px; color: var(--avui-muted); }
+        .av-sheet-stat b { display: block; font-size: 16px; color: #e0f2fe; overflow-wrap: anywhere; }
+        .av-sheet-stat span { font-size: 11px; color: var(--avui-muted); }
         .av-sheet-stat.is-wide { grid-column: 1 / -1; }
         .av-sheet-stat b.is-quiet { font-weight: 600; color: var(--avui-sub); }
-        .av-sheet-hint { margin-top: 6px; color: var(--avui-muted); font-size: 10px; }
+        .av-sheet-hint { margin-top: 6px; color: var(--avui-muted); font-size: 11px; }
         .av-sheet-retry { margin-top: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, .3); background: rgba(148, 163, 184, .1); color: #cbd5e1; font: 600 11px/1.3 inherit; cursor: pointer; }
         .av-sheet-links { display: flex; flex-wrap: wrap; gap: 6px; }
         .av-sheet-link { padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, .26); background: rgba(148, 163, 184, .08); color: #cbd5e1; font: 600 11px/1.3 inherit; text-decoration: none; }
@@ -3398,7 +6457,7 @@
         .av-sheet-work { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(148, 163, 184, .06); color: #cbd5e1; font-size: 11px; text-decoration: none; }
         .av-sheet-work:hover { background: rgba(143, 178, 255, .14); color: #e0f2fe; }
         .av-sheet-work b { color: var(--avui-acc-soft); font-weight: 700; white-space: nowrap; }
-        .av-sheet-work span { white-space: nowrap; color: var(--avui-muted); font-size: 10px; }
+        .av-sheet-work span { white-space: nowrap; color: var(--avui-muted); font-size: 11px; }
         .av-backup-window { position: fixed; left: 15px; top: 12%; z-index: 1; box-sizing: border-box; width: min(560px, 94vw); max-height: min(78vh, 640px); overflow-y: auto; overscroll-behavior: contain; padding: 12px; border-radius: 12px; --ui-bg-opacity: .34; --ui-blur: 1px; --ui-hover-opacity: .94; --ui-hover-blur: 1px; background: rgba(28,28,34,var(--ui-bg-opacity)); backdrop-filter: blur(var(--ui-blur)) saturate(200%); -webkit-backdrop-filter: blur(var(--ui-blur)) saturate(200%); border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 12px 34px rgba(0,0,0,.45); color: #f8fafc; font: 13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.6); transition: background .2s ease, box-shadow .2s ease; pointer-events: auto; contain: layout style; }
         .av-backup-window:hover, .av-backup-window:focus-within { background: rgba(28,28,34,var(--ui-hover-opacity)); backdrop-filter: blur(var(--ui-hover-blur)) saturate(200%); -webkit-backdrop-filter: blur(var(--ui-hover-blur)) saturate(200%); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 14px 38px rgba(0,0,0,.55); }
         .av-backup-window.panel-dragging { transition: none; }
@@ -3426,7 +6485,7 @@
         .avx-speed-hud-host { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding-top: 24px; pointer-events: none; z-index: 26; }
         .avx-speed-hud { display: inline-flex; align-items: center; justify-content: center; padding: 8px 18px; border-radius: 9999px; background: rgba(10,10,10,.85); border: 1px solid rgba(255,255,255,.16); color: #ededed; box-shadow: 0 4px 20px rgba(0,0,0,.5); pointer-events: none; user-select: none; -webkit-user-select: none; animation: avx-speed-hud-pulse 1.2s ease-in-out infinite alternate; }
         .avx-speed-hud-content { display: flex; align-items: center; gap: 8px; font: 500 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; letter-spacing: -.2px; }
-        .avx-speed-hud-rate { color: #50e3c2; font-family: ui-monospace,Consolas,monospace; font-size: 14px; font-weight: 600; }
+        .avx-speed-hud-rate { color: #50e3c2; font-family: ui-monospace,Consolas,monospace; font-size: 16px; font-weight: 600; }
         .avx-speed-hud-arrows { font-size: 12px; letter-spacing: -1px; opacity: .85; }
         .avx-tap-hud-host { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 27; }
         .avx-tap-hud { display: none; align-items: center; justify-content: center; padding: 10px 20px; border-radius: 9999px; background: rgba(10,10,10,.82); border: 1px solid rgba(255,255,255,.16); color: #ededed; font: 600 15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; letter-spacing: .3px; box-shadow: 0 4px 20px rgba(0,0,0,.5); pointer-events: none; user-select: none; -webkit-user-select: none; }
@@ -3476,7 +6535,7 @@
         @media (max-width: 640px) { .av-jable-meta { padding: 10px 12px; } .av-jable-meta-item { grid-template-columns: 54px 1fr; gap: 8px; } }
         .av-info-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; user-select: none; background: rgba(255,255,255,.02); transition: background .15s; }
         .av-info-head:hover { background: rgba(255,255,255,.05); }
-        .av-info-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 600; color: #f1f5f9; letter-spacing: -.01em; }
+        .av-info-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 600; color: #f1f5f9; letter-spacing: -.01em; }
         .av-info-title svg { flex: 0 0 16px; width: 16px; height: 16px; fill: none; stroke: var(--avui-sub); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
         .av-info-meta { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--avui-sub); font-size: 12px; white-space: nowrap; }
         .av-info-stats { display: flex; gap: 8px; }
@@ -3484,7 +6543,7 @@
         .av-ext-link { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 3px; text-decoration: none; opacity: .9; transition: opacity .15s ease, transform .15s ease; }
         .av-ext-link img { display: block; width: 16px; height: 16px; border-radius: 3px; }
         .av-ext-link:hover { opacity: 1; transform: translateY(-1px); }
-        .av-ext-link.is-text { width: auto; padding: 0 4px; font-size: 9px; font-weight: 700; letter-spacing: .3px; line-height: 1; color: #d8c4ff; background: rgba(139,92,246,.26); border: 1px solid rgba(139,92,246,.5); }
+        .av-ext-link.is-text { width: auto; padding: 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .3px; line-height: 1; color: #d8c4ff; background: rgba(139,92,246,.26); border: 1px solid rgba(139,92,246,.5); }
         .av-ext-link.is-busy { opacity: .5; }
         .plyr__menu, .plyr__menu__container { z-index: 2147483645 !important; }
         .av-frame-marks { position: absolute; left: 0; width: 100%; height: 14px; pointer-events: none; z-index: 3; }
@@ -3502,7 +6561,7 @@
         .plyr__preview-thumb.av-preview-off, [class*="preview-thumb"].av-preview-off { opacity: 0 !important; visibility: hidden !important; }
         @media (max-width: 480px) {
             .av-frame-img { --av-frame-def: 160px; --av-frame-defh: 90px; }
-            .av-frame-time { font-size: 10px; padding: 10px 4px 3px; }
+            .av-frame-time { font-size: 11px; padding: 10px 4px 3px; }
             .av-frame-tick { width: 15px; margin-left: -7.5px; }
             .av-frame-tick::before { width: 2px; margin-left: -1px; }
         }
@@ -3610,11 +6669,11 @@
         .av-list-movie-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
         .av-list-movie strong { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .av-list-movie:hover strong { color: #93c5fd; }
-        .quick-pip-btn { min-width: 32px; font-size: 15px; line-height: 1; }
+        .quick-pip-btn { min-width: 32px; font-size: 16px; line-height: 1; }
     `);
     queueStyle(`
         .avx2 .avx-chips.av-sub-srcs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 10px 11px 12px; flex-wrap: nowrap; }
-        .avx2 .avx-chips.av-sub-srcs > .avx-chip { width: 100%; min-width: 0; flex: 0 1 auto; justify-content: center; padding: 6px 3px; font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .avx2 .avx-chips.av-sub-srcs > .avx-chip { width: 100%; min-width: 0; flex: 0 1 auto; justify-content: center; padding: 6px 3px; font-size: 11px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .avx2.avx2 .avx-btn, .avx2.avx2 a.avx-btn { border-radius: 8px !important; font-family: inherit !important; text-transform: none !important; }
         .avx2.avx2 .avx-btn--sm { border-radius: 7px !important; }
         .avx2.avx2 .avx-btn--lg { border-radius: 10px !important; }
@@ -3653,7 +6712,7 @@
             html .custom-control-panel .avx-capsule .avx-ico { width: 24px; height: 24px; }
             html .custom-control-panel .avx-capsule .avx-rate { padding: 2px 7px; font-size: 11px; min-height: 0 !important; height: 24px; }
             html .custom-control-panel input.avx-num { width: 68px; min-width: 64px; padding-left: 6px; padding-right: 6px; }
-            html .custom-control-panel.avx2 { font-size: 12.5px; }
+            html .custom-control-panel.avx2 { font-size: 13px; }
             body.avx-panel-open #av-helper-quick-portal { z-index: 2147483500 !important; }
             body.avx-panel-open .custom-quick-controls { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
             .custom-control-panel .panel-gear { min-width: 40px; }
@@ -3665,7 +6724,7 @@
             .custom-control-panel input[type="password"],
             .custom-control-panel select { min-height: 40px; }
             .custom-quick-controls { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
-            .quick-btn { min-width: 44px; height: 38px; font-size: 14px; }
+            .quick-btn { min-width: 44px; height: 38px; font-size: 16px; }
             .custom-control-panel.avx2.panel-collapsed {
                 left: auto !important;
                 right: calc(12px + env(safe-area-inset-right, 0px)) !important;
@@ -3738,7 +6797,7 @@
             .custom-quick-controls.quick-docked .quick-btn { min-width: 42px; height: 40px; font-size: 13px; padding: 0 6px; border-radius: 10px; }
             .custom-quick-controls.quick-docked .quick-play-btn { min-width: 72px; margin: 0 2px; border-radius: 14px; }
             .custom-quick-controls.quick-docked .quick-more-btn { min-width: 38px; }
-            .custom-subtitle { font-size: 18px; max-width: 92%; }
+            .custom-subtitle { font-size: 20px; max-width: 92%; }
             .avx-btn-group button.av-platform-btn, .avx-btn-group button.av-frames-btn { min-height: 40px; font-size: 13px; }
             .av-info-section, .av-jable-meta { box-sizing: border-box; min-width: 0; max-width: 100%; }
             .av-info-section *, .av-info-section *::before, .av-info-section *::after { box-sizing: border-box; }
@@ -3759,7 +6818,7 @@
             .av-actress-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
             .av-actress-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
             .av-actress-kpi { padding: 8px; }
-            .av-actress-kpi-value { font-size: 14px; }
+            .av-actress-kpi-value { font-size: 16px; }
             .av-actress-search { flex: 1 1 100%; min-height: 36px; font-size: 13px; }
             .av-actress-view { flex: 1 1 100%; box-sizing: border-box; }
             .av-actress-view button { flex: 1 1 0; justify-content: center; min-height: 32px; }
@@ -3767,7 +6826,7 @@
             .av-actress-sort, .av-actress-bulk { min-height: 36px; padding: 8px 12px; font-size: 12px; }
             .av-actress-social .avx-social-badge { width: 26px; height: 26px; font-size: 12px; }
             .av-actress-info { flex-basis: 130px; }
-            .av-actress-avatar { width: 40px; height: 40px; font-size: 15px; }
+            .av-actress-avatar { width: 40px; height: 40px; font-size: 16px; }
             .av-actress-sheet { padding: 8px; }
             .av-actress-sheet-card { padding: 12px; max-height: 90vh; }
             .av-actress-row { padding: 10px; }
@@ -3791,24 +6850,24 @@
             .av-record-row { font-size: 12px; }
             .avx-social-badge { width: 40px; height: 40px; font-size: 16px; }
             .lightbox-close { width: 40px; height: 40px; font-size: 16px; }
-            .avx-subtitle-picker-close { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+            .avx-subtitle-picker-close { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
             .avx-subtitle-picker-row { padding: 11px 9px; min-height: 40px; display: flex; align-items: center; }
             .avx-subtitle-picker-row.has-acts { padding: 9px; gap: 6px; }
             .avx-subtitle-picker-name { max-width: none; }
             .avx-subtitle-picker-acts { gap: 6px; }
             .avx-subtitle-picker-act { height: 30px; min-width: 52px; padding: 0 8px; font-size: 12px; }
-            .custom-control-panel.avx2 .avx-note.av-sub-hint { font-size: 11.5px; line-height: 1.55; }
+            .custom-control-panel.avx2 .avx-note.av-sub-hint { font-size: 12px; line-height: 1.55; }
             .avx-subtitle-picker.is-resizable .avx-subtitle-picker-grip { width: 26px; height: 26px; padding: 0 4px 4px 0; }
             .avx-subtitle-picker.is-resizable .avx-subtitle-picker-body { padding-bottom: 28px; }
             .avx-subtitle-picker { --ui-bg-opacity: .88; }
             .av-fb-chip { min-height: 40px; padding: 7px 12px; }
-            .av-fb-chip.av-fb-hide { min-width: 40px; padding: 7px 0; justify-content: center; font-size: 15px; }
+            .av-fb-chip.av-fb-hide { min-width: 40px; padding: 7px 0; justify-content: center; font-size: 16px; }
             .quick-btn { min-height: 40px; }
             .avx-loop-menu { max-width: calc(100vw - 12px); max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; }
             .avx-loop-menu-btn { min-height: 40px; padding: 11px 14px; font-size: 13px; }
             .avx-subtitle-picker, .av-audio-win { left: 6px; right: 6px; width: auto; min-width: 0; max-width: none; max-height: 76vh; max-height: 76dvh; padding: 10px; }
             .avx-subtitle-picker-header { margin: -10px -10px 0; padding: 10px 10px 8px; top: -10px; }
-            .av-backup-close { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+            .av-backup-close { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
             .av-audio-win .av-audio-actions button, .av-audio-win .av-audio-presets button, .av-audio-win .av-audio-device { min-height: 40px; }
             .av-audio-win input[type="checkbox"], .av-audio-win input[type="radio"] { width: 20px; height: 20px; }
             .av-audio-win select, .av-audio-win input[type="range"] { min-height: 40px; }
@@ -3834,7 +6893,7 @@
             .av-resume-host { align-items: flex-end; padding: 0 8px; z-index: 2147483646; }
             .av-resume-toast-text { white-space: normal; }
             .av-resume-toast-btn { min-height: 40px; padding: 10px 14px; font-size: 13px; }
-            .av-resume-toast-close { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; padding: 0; }
+            .av-resume-toast-close { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; padding: 0; }
             @media (max-height: 480px) {
                 .custom-control-panel .panel-collapse-inner { max-height: calc(100dvh - 72px); }
                 .avx-subtitle-picker, .av-audio-win { max-height: 88dvh; }
@@ -3909,7 +6968,7 @@
         rate.textContent = `${settings.accelerationRate}×`;
         const text = document.createElement('span');
         text.className = 'speed-hud-text';
-        text.textContent = '加速中';
+        text.textContent = t('加速中');
         const arrows = document.createElement('span');
         arrows.className = 'avx-speed-hud-arrows';
         arrows.textContent = '▶▶';
@@ -4343,7 +7402,7 @@
             });
             button.append(glyph, text);
         }
-        button.title = `${direction === 'back' ? '后退' : '前进'} ${seconds} 秒`;
+        button.title = tv('{0} {1} 秒', [direction === 'back' ? '后退' : '前进', seconds]);
         button.addEventListener('click', () => {
             seek(delta);
             log(`${delta > 0 ? '⏩' : '⏪'} 跳转 ${Math.abs(delta)} 秒`);
@@ -4715,10 +7774,10 @@
 }
 :where(.avx2) .avx-logo svg { width: 14px; height: 14px; stroke: #0a0d14; fill: none; stroke-width: 2.1; stroke-linejoin: round; }
 :where(.avx2) .avx-titles { flex: 1; min-width: 0; }
-:where(.avx2) .avx-titles b { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:where(.avx2) .avx-titles b { display: block; font-size: 13px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :where(.avx2) .avx-titles small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :where(.avx2) .avx-pill {
-    display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: #a7e9c0;
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #a7e9c0;
     background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.18);
     padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex: 0 0 auto;
 }
@@ -4745,10 +7804,24 @@
 
 :where(.avx2) .avx-tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid rgba(255,255,255,.055); position: relative; }
 :where(.avx2) .avx-tab {
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px;
     padding: 9px 0 10px; color: var(--muted); font-size: 11px; letter-spacing: .02em;
     position: relative; transition: color .16s; border-radius: 8px 8px 0 0;
 }
+:where(.avx2) .avx-tab > span {
+    display: block; max-width: 100%; min-width: 0; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; line-height: 1.15;
+}
+/* 非中文语种的页签名更长，收紧字号与字距并把左右内边距压到 0，保证 7 个页签始终一排 */
+html[lang="en"] :where(.avx2) .avx-tab,
+html[lang="ja"] :where(.avx2) .avx-tab {
+    font-size: 9.5px; letter-spacing: -.01em; padding-left: 1px; padding-right: 1px;
+}
+html[lang="en"] :where(.avx2) .avx-tab svg,
+html[lang="ja"] :where(.avx2) .avx-tab svg { width: 14px; height: 14px; }
+/* 极窄面板（340）下再收一档，避免 Subtitles / フィルター 被省略号截断 */
+html[lang="en"] .custom-control-panel[style*="width: 340px"] :where(.avx2) .avx-tab,
+html[lang="ja"] .custom-control-panel[style*="width: 340px"] :where(.avx2) .avx-tab { font-size: 9px; }
 :where(.avx2) .avx-tab svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: .16s; }
 :where(.avx2) .avx-tab:hover { color: #b8c5d8; background: rgba(255,255,255,.035); }
 :where(.avx2) .avx-tab.is-on { color: #eaf1ff; background: linear-gradient(180deg, rgba(143,178,255,.12), rgba(143,178,255,0)); }
@@ -4770,15 +7843,15 @@
 
 :where(.avx2) .avx-card { background: rgba(255,255,255,.028); border: 1px solid rgba(255,255,255,.06); border-radius: 11px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.025); }
 :where(.avx2) .avx-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px 8px; }
-:where(.avx2) .avx-card-h b { font-size: 10.5px; font-weight: 600; color: #98a6bb; letter-spacing: .13em; text-transform: uppercase; }
-:where(.avx2) .avx-card-h span { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+:where(.avx2) .avx-card-h b { font-size: 11px; font-weight: 600; color: #98a6bb; letter-spacing: .13em; text-transform: uppercase; }
+:where(.avx2) .avx-card-h span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 :where(.avx2) .avx-row { display: flex; align-items: center; gap: 9px; padding: 9px 11px; min-height: 38px; border-top: 1px solid rgba(255,255,255,.045); }
 :where(.avx2) .avx-card > .avx-row:first-child, :where(.avx2) .avx-card-h + .avx-row { border-top: 0; }
 :where(.avx2) .avx-row--tight { min-height: 32px; padding: 7px 11px; }
 :where(.avx2) .avx-row .avx-lbl { flex: 1; min-width: 0; }
-:where(.avx2) .avx-row .avx-lbl b { display: block; font-size: 11.5px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em; }
-:where(.avx2) .avx-row .avx-lbl small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+:where(.avx2) .avx-row .avx-lbl b { display: block; font-size: 12px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em; }
+:where(.avx2) .avx-row .avx-lbl small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
 :where(.avx2) .avx-val { font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 :where(.avx2) .avx-sw { width: 32px; height: 18px; border-radius: 999px; background: rgba(255,255,255,.11); position: relative; flex: 0 0 auto; transition: .2s; border: 1px solid rgba(255,255,255,.06); }
@@ -4796,15 +7869,15 @@
 :where(.avx2) .avx-sl { padding: 10px 11px 9px; border-top: 1px solid rgba(255,255,255,.045); }
 :where(.avx2) .avx-card > .avx-sl:first-child { border-top: 0; }
 :where(.avx2) .avx-sl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; gap: 8px; }
-:where(.avx2) .avx-sl-h b { font-size: 11.5px; font-weight: 500; color: #dbe3f0; }
-:where(.avx2) .avx-sl-h .avx-unit { font-size: 10px; color: var(--muted); margin-left: 3px; }
+:where(.avx2) .avx-sl-h b { font-size: 12px; font-weight: 500; color: #dbe3f0; }
+:where(.avx2) .avx-sl-h .avx-unit { font-size: 11px; color: var(--muted); margin-left: 3px; }
 :where(.avx2) .avx-num {
-    font-size: 10.5px; color: #cfdaef; font-variant-numeric: tabular-nums;
+    font-size: 11px; color: #cfdaef; font-variant-numeric: tabular-nums;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07);
     border-radius: 6px; padding: 2px 7px; min-width: 48px; text-align: center; flex: 0 0 auto;
 }
 :where(.avx2) input.avx-num {
-    font-family: inherit; font-size: 10.5px; box-sizing: border-box; width: 64px; min-width: 52px;
+    font-family: inherit; font-size: 11px; box-sizing: border-box; width: 64px; min-width: 52px;
     appearance: none; -webkit-appearance: none; cursor: text; line-height: 1.2;
 }
 :where(.avx2) input.avx-num::selection { background: rgba(143,178,255,.35); }
@@ -4828,7 +7901,7 @@
 
 :where(.avx2) .avx-btn {
     border: 1px solid var(--line2); background: rgba(255,255,255,.045); color: #dbe3f0;
-    font-size: 11.5px; font-weight: 500; padding: 8px 12px; border-radius: 9px; transition: .15s;
+    font-size: 12px; font-weight: 500; padding: 8px 12px; border-radius: 9px; transition: .15s;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
 }
 :where(.avx2) .avx-btn:hover { background: rgba(255,255,255,.085); border-color: rgba(255,255,255,.2); }
@@ -4855,7 +7928,7 @@
 :where(.avx2) .avx-chip:hover { background: rgba(143,178,255,.13); border-color: rgba(143,178,255,.4); color: #fff; }
 :where(.avx2) .avx-chip.is-on { background: rgba(143,178,255,.16); border-color: rgba(143,178,255,.45); color: #eaf1ff; }
 :where(.avx2) .avx-chip i.dot { width: 4px; height: 4px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-:where(.avx2) .avx-chip small { color: var(--muted); font-size: 10px; }
+:where(.avx2) .avx-chip small { color: var(--muted); font-size: 11px; }
 
 :where(.avx2) .avx-key {
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; min-width: 24px; text-align: center;
@@ -4869,7 +7942,7 @@
 
 :where(.avx2) .avx-field { padding: 9px 11px; border-top: 1px solid rgba(255,255,255,.045); }
 :where(.avx2) .avx-card > .avx-field:first-child, :where(.avx2) .avx-card-h + .avx-field { border-top: 0; }
-:where(.avx2) .avx-field label { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); margin-bottom: 6px; letter-spacing: .03em; }
+:where(.avx2) .avx-field label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: .03em; }
 :where(.avx2) .avx-inp {
     width: 100%; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
     border-radius: 8px; color: #dbe3f0; font-size: 11px; padding: 7px 9px; outline: none; transition: .15s;
@@ -4879,7 +7952,7 @@
 
 :where(.avx2) .avx-foot {
     display: flex; align-items: center; gap: 7px; padding: 8px 12px 9px;
-    border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted);
+    border-top: 1px solid var(--line); font-size: 11px; color: var(--muted);
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 :where(.avx2) .avx-foot .avx-t { color: #8492a6; flex: 0 0 auto; }
@@ -4888,7 +7961,7 @@
 :where(.avx2) .avx-foot .avx-ico svg { width: 10px; height: 10px; }
 :where(.avx2) .avx-log { max-height: 0; overflow: hidden; transition: max-height .22s ease; border-top: 1px solid transparent; }
 :where(.avx2) .avx-log.avx-log-open { max-height: 120px; overflow-y: auto; border-top-color: rgba(255,255,255,.05); }
-:where(.avx2) .avx-log div { display: flex; gap: 8px; padding: 6px 12px; font-size: 11.5px; color: #93a1b6;
+:where(.avx2) .avx-log div { display: flex; gap: 8px; padding: 6px 12px; font-size: 12px; color: #93a1b6;
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 :where(.avx2) .avx-log div span:first-child { color: #6b7789; flex: 0 0 auto; }
 
@@ -4930,7 +8003,7 @@
 .avx2.is-compact :where(.avx-tab) { padding: 7px 0 8px; }
 
 :where(.avx2) .avx-qj-main { display: inline-flex; align-items: center; gap: 3px; }
-:where(.avx2) .avx-qj-main b { font-size: 10px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+:where(.avx2) .avx-qj-main b { font-size: 11px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 :where(.avx2) .avx-qj-caret {
     display: grid; place-items: center; width: 14px; height: 20px; margin-left: 1px;
     color: #6b7891; border-radius: 4px;
@@ -4947,10 +8020,10 @@
 .avx2 .avx-card-h + .av-check-row { border-top: 0; }
 .avx2 .av-check-row > span { flex: 1; min-width: 0; }
 .avx2 .av-check-row > span > span {
-    display: block; font-size: 11.5px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em;
+    display: block; font-size: 12px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em;
 }
 .avx2 .av-check-row .av-help {
-    display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4;
+    display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4;
 }
 
 .avx2 .av-check-row input[type="checkbox"],
@@ -4983,11 +8056,11 @@
 .avx2 .avx-card-h + .avx-input-group,
 .avx2 .avx-input-group:first-child { border-top: 0; }
 .avx2 .avx-input-group > label {
-    flex: 1; min-width: 0; font-size: 11.5px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em;
+    flex: 1; min-width: 0; font-size: 12px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em;
 }
 .avx2 .avx-input-group > input {
     flex: 0 0 auto; width: 62px; text-align: center;
-    font-size: 10.5px; font-weight: 500; color: #cfdaef;
+    font-size: 11px; font-weight: 500; color: #cfdaef;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07);
     border-radius: 6px; padding: 3px 7px; outline: none;
     font-variant-numeric: tabular-nums;
@@ -5001,7 +8074,7 @@
 .avx2 .avx-slider-group:first-child { border-top: 0; }
 .avx2 .avx-slider-group > label {
     grid-column: 1; grid-row: 1;
-    font-size: 11.5px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em;
+    font-size: 12px; font-weight: 500; color: #dbe3f0; letter-spacing: .01em;
 }
 .avx2 .avx-slider-group > .avx-slider-value {
     grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 3px; justify-self: end;
@@ -5024,12 +8097,12 @@
 .avx2 .avx-slider-group > input[type="range"]::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--grad); }
 .avx2 .avx-slider-group > input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #fff; }
 .avx2 .avx-slider-group .avx-slider-num {
-    width: 52px; text-align: center; font-size: 10.5px; font-weight: 500; color: #cfdaef;
+    width: 52px; text-align: center; font-size: 11px; font-weight: 500; color: #cfdaef;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07);
     border-radius: 6px; padding: 2px 6px; outline: none; font-variant-numeric: tabular-nums;
 }
 .avx2 .avx-slider-group .avx-slider-num:focus { border-color: rgba(143,178,255,.55); background: rgba(143,178,255,.08); }
-.avx2 .avx-slider-group .avx-slider-unit { font-size: 9.5px; color: var(--muted); }
+.avx2 .avx-slider-group .avx-slider-unit { font-size: 11px; color: var(--muted); }
 .avx2 .avx-btn-group {
     display: flex; flex-wrap: wrap; gap: 7px; padding: 9px 11px;
     border-top: 1px solid rgba(255,255,255,.045); align-items: center;
@@ -5061,10 +8134,10 @@
     padding: 9px 11px 8px;
 }
 .avx2 .avx-sub-src-head > span:first-child {
-    font-size: 10px; font-weight: 600; color: #8e9bb0;
+    font-size: 11px; font-weight: 600; color: #8e9bb0;
     letter-spacing: .13em; text-transform: uppercase;
 }
-.avx2 .avx-sub-src-status { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.avx2 .avx-sub-src-status { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .avx2 .avx-sub-src-grid {
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px; padding: 0 11px 10px;
@@ -5073,7 +8146,7 @@
 .avx2 .avx-sub-src-btn {
     display: inline-flex; align-items: center; justify-content: center;
     padding: 5px 4px; border-radius: 7px;
-    font-size: 10.5px; font-weight: 400; color: #c3cede;
+    font-size: 11px; font-weight: 400; color: #c3cede;
     background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09);
     transition: .15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -5094,7 +8167,7 @@
 .avx2 .av-text-row { padding: 9px 11px; border-top: 1px solid rgba(255,255,255,.045); }
 .avx2 .av-text-row:first-child { border-top: 0; }
 .avx2 .av-text-row > label {
-    display: block; font-size: 10px; color: var(--muted);
+    display: block; font-size: 11px; color: var(--muted);
     margin-bottom: 6px; letter-spacing: .03em; font-weight: 400;
 }
 .avx2 .av-text-row > textarea {
@@ -5105,7 +8178,7 @@
 }
 .avx2 .av-text-row > textarea::placeholder { color: #57647a; }
 .avx2 .av-text-row > textarea:focus { border-color: rgba(143,178,255,.55); background: rgba(143,178,255,.06); }
-.avx2 .av-text-row > small { display: block; font-size: 9.5px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+.avx2 .av-text-row > small { display: block; font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
 .avx2 .av-text-row > input[type="range"] {
     -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 12px;
     background: transparent; cursor: pointer; margin: 4px 0 0;
@@ -5135,7 +8208,7 @@
 .avx2 .av-login-field { display: block; padding: 9px 11px; border-top: 1px solid rgba(255,255,255,.045); }
 .avx2 .av-login-panel > .av-login-field:first-child { border-top: 0; }
 .avx2 .av-login-field > span {
-    display: block; font-size: 10px; color: var(--muted);
+    display: block; font-size: 11px; color: var(--muted);
     margin-bottom: 6px; letter-spacing: .03em;
 }
 .avx2 .av-login-field > input {
@@ -5145,7 +8218,7 @@
 .avx2 .av-login-field > input::placeholder { color: #57647a; }
 .avx2 .av-login-field > input:focus { border-color: rgba(143,178,255,.55); background: rgba(143,178,255,.06); }
 .avx2 .av-login-status {
-    padding: 7px 11px 9px; font-size: 9.5px; color: var(--muted);
+    padding: 7px 11px 9px; font-size: 11px; color: var(--muted);
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .avx2 .av-audio { display: flex; flex-direction: column; }
@@ -5154,15 +8227,15 @@
     justify-content: space-between; background: rgba(255,255,255,.045);
 }
 .avx2 .av-audio-label { font-size: 11px; }
-.avx2 .av-audio-caret { font-size: 9px; color: var(--muted); transition: .2s; }
+.avx2 .av-audio-caret { font-size: 11px; color: var(--muted); transition: .2s; }
 .avx2 .av-audio-btn.is-open .av-audio-caret { transform: rotate(180deg); }
 .avx2 .av-audio-panel { display: flex; flex-direction: column; }
 .avx2 .av-audio-panel.av-collapsed { display: none; }
 .avx2 .av-audio-line {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 9px 11px 4px; font-size: 11.5px; font-weight: 500; color: #dbe3f0;
+    padding: 9px 11px 4px; font-size: 12px; font-weight: 500; color: #dbe3f0;
 }
-.avx2 .av-audio-scope { font-size: 9.5px; font-weight: 400; color: var(--muted); }
+.avx2 .av-audio-scope { font-size: 11px; font-weight: 400; color: var(--muted); }
 .avx2 .av-audio-range { display: flex; align-items: center; gap: 9px; padding: 0 11px 8px; }
 .avx2 .av-audio-range > input[type="range"] {
     -webkit-appearance: none; appearance: none; flex: 1; display: block; height: 12px;
@@ -5178,7 +8251,7 @@
 }
 .avx2 .av-audio-value {
     flex: 0 0 auto; min-width: 52px; text-align: center;
-    font-size: 10.5px; color: #cfdaef; font-variant-numeric: tabular-nums;
+    font-size: 11px; color: #cfdaef; font-variant-numeric: tabular-nums;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07);
     border-radius: 6px; padding: 2px 6px;
 }
@@ -5186,7 +8259,7 @@
 .avx2 .avx-chips.av-audio-presets > button {
     min-width: 0; padding: 5px 0; border-radius: 7px; white-space: nowrap;
     display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15;
-    font-size: 10.5px; color: #c3cede; font-variant-numeric: tabular-nums; letter-spacing: .01em;
+    font-size: 11px; color: #c3cede; font-variant-numeric: tabular-nums; letter-spacing: .01em;
     background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.09); transition: .15s;
 }
 .avx2 .avx-chips.av-audio-presets > button:hover { background: rgba(143,178,255,.13); border-color: rgba(143,178,255,.4); color: #fff; }
@@ -5194,7 +8267,7 @@
     background: rgba(143,178,255,.16); border-color: rgba(143,178,255,.45); color: #eaf1ff;
 }
 .avx2 .av-audio-state {
-    padding: 7px 11px 9px; font-size: 9.5px; color: var(--muted); line-height: 1.4;
+    padding: 7px 11px 9px; font-size: 11px; color: var(--muted); line-height: 1.4;
 }
 .avx2 .av-audio-state.is-on { color: #7ee0a8; }
 .avx2 .av-audio-state.is-warn { color: #f0c674; }
@@ -5202,7 +8275,7 @@
 .avx2 .avx-panel-status-log { max-height: 120px; overflow-y: auto; }
 .avx2 .avx-panel-status-log > div,
 .avx2 .avx-log-entry {
-    display: flex; gap: 8px; padding: 6px 12px; font-size: 11.5px; color: #93a1b6;
+    display: flex; gap: 8px; padding: 6px 12px; font-size: 12px; color: #93a1b6;
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace; line-height: 1.4;
 }
 .avx2 .avx-log-entry .avx-log-time { color: #4d5769; flex: 0 0 auto; }
@@ -5217,12 +8290,12 @@
     border-radius: 10px; padding: 10px 11px; overflow: hidden;
 }
 .avx2 .avx-kpi b {
-    display: block; font-size: 17px; font-weight: 600; letter-spacing: -.02em;
+    display: block; font-size: 16px; font-weight: 600; letter-spacing: -.02em;
     font-variant-numeric: tabular-nums;
     background: linear-gradient(120deg,#eaf1ff,#a9bfff);
     -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.avx2 .avx-kpi span { display: block; font-size: 9.5px; color: var(--muted); margin-top: 3px; letter-spacing: .03em; }
+.avx2 .avx-kpi span { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; letter-spacing: .03em; }
 .avx2 .avx-pill > span { font: inherit; color: inherit; letter-spacing: inherit; }
 .avx2 .avx-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 11px; border-top: 1px solid rgba(255,255,255,.045); }
 .avx2 .avx-card-h + .avx-chips, .avx2 .avx-chips:first-child { border-top: 0; }
@@ -5253,7 +8326,7 @@
 .avx2 .av-filter-strip,
 .avx2 .av-filter-text-slide { display: contents; }
 .avx2 input.avx-sw { background: none; border: 0; color: #e9eef7; }
-.avx2 .avx-field .avx-hint { display: block; margin-top: 5px; font-size: 9.5px; color: var(--muted); }
+.avx2 .avx-field .avx-hint { display: block; margin-top: 5px; font-size: 11px; color: var(--muted); }
 .avx2 .avx-field textarea.avx-inp { resize: vertical; min-height: 46px; }
 .avx2 .avx-panel-status-log.avx-log {
     max-height: 0;
@@ -5273,7 +8346,7 @@
     display: flex;
     gap: 8px;
     padding: 6px 12px;
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.45;
     color: #93a1b6;
     border: 0;
@@ -5283,8 +8356,8 @@
 .avx2 .av-login-panel { display: contents; }
 .avx2 .av-login-field { padding: 9px 11px; border-top: 1px solid rgba(255,255,255,.045); }
 .avx2 .av-login-field:first-child { border-top: 0; }
-.avx2 .av-login-field label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 6px; }
-.avx2 .av-login-field input { width: 100%; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.035); color: var(--text); font-size: 11.5px; }
+.avx2 .av-login-field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.avx2 .av-login-field input { width: 100%; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.035); color: var(--text); font-size: 12px; }
 .custom-control-panel.avx2 {
     background: rgba(18, 21, 29, var(--ui-bg-opacity, .93));
     -webkit-backdrop-filter: blur(var(--ui-blur, 26px)) saturate(1.35);
@@ -5300,27 +8373,29 @@
     background: rgba(18, 21, 29, var(--ui-hover-opacity, .96));
 }
 @keyframes avxExpandIn {
-    from { opacity: 0; transform: translateY(-6px); }
+    from { opacity: 0; transform: translateY(-4px) scale(.995); }
     to { opacity: 1; transform: none; }
 }
 @keyframes avxCapsuleIn {
-    from { opacity: 0; transform: scale(.92); }
+    from { opacity: 0; transform: scale(.94); }
+    60% { opacity: 1; }
     to { opacity: 1; transform: none; }
 }
 @keyframes avxPaneIn {
-    from { opacity: 0; transform: translateY(5px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
 }
 .avx2:not(.panel-collapsed) > .avx-tabs,
 .avx2:not(.panel-collapsed) > .avx-body {
     transform-origin: top center;
-    animation: avxExpandIn .28s cubic-bezier(.22,1,.36,1) both;
+    animation: avxExpandIn .3s cubic-bezier(.32,.72,0,1) both;
 }
 .avx2.panel-collapsed > .avx-capsule {
     transform-origin: center;
-    animation: avxCapsuleIn .2s cubic-bezier(.22,1,.36,1) both;
+    animation: avxCapsuleIn .26s cubic-bezier(.32,.72,0,1) both;
 }
-.avx2 .avx-pane.is-on { animation: avxPaneIn .22s cubic-bezier(.22,1,.36,1) both; }
+.avx2 .avx-pane.is-on { animation: avxPaneIn .24s cubic-bezier(.32,.72,0,1) both; }
+.avx2 .avx-tabs, .avx2 .avx-capsule { will-change: transform, opacity; }
 .avx2.is-switching { transition: none !important; will-change: width, height; }
 .avx2.is-closing { pointer-events: none; }
 .avx2.is-closing > .avx-capsule { display: none; }
@@ -5422,14 +8497,59 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .custom-control-panel.avx2.avx-preview-hover { background: rgba(18, 21, 29, var(--ui-hover-opacity, .96)); }
 .avx2 .avx-note {
     padding: 2px 11px 11px;
-    font-size: 9.5px;
+    font-size: 11px;
     line-height: 1.6;
     color: var(--muted);
     word-break: break-word;
     overflow-wrap: anywhere;
 }
-.avx2 .avx-note.av-sub-hint { font-size: 10.5px; line-height: 1.55; }
+.avx2 .avx-note.av-sub-hint { font-size: 11px; line-height: 1.55; }
 .avx2 .avx-note + .avx-btns { margin-top: 2px; }
+/* 语言卡片说明：小字改为可换行的两行排版，行距与字重都放宽 */
+.avx2 .avx-note.avx-lang-hint {
+    margin: 2px 0 0;
+    padding: 8px 11px 10px;
+    border-top: 1px solid rgba(255,255,255,.05);
+    font-size: 11.5px;
+    line-height: 1.75;
+    letter-spacing: .01em;
+    color: rgba(154, 168, 189, .95);
+    text-wrap: pretty;
+}
+.avx2 .avx-note.avx-lang-hint::before {
+    content: '';
+    display: block;
+    margin-bottom: 4px;
+}
+/* 语言芯片：加大点击区、字重与选中态描边，与设置项对齐 */
+.avx2 .avx-card > .avx-chips.avx-chips--lang {
+    gap: 6px; padding: 10px 11px 12px;
+    display: flex; flex-wrap: nowrap;
+}
+.avx2 .avx-chips--lang .avx-chip {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    border-radius: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* 语言自称按语种收字：英文 Simplified Chinese 用更短的自称，避免挤压换行 */
+html[lang="en"] .avx2 .avx-chips--lang .avx-chip,
+html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
+    font-size: 11.5px;
+    letter-spacing: 0;
+    padding: 0 6px;
+}
+.avx2 .avx-chips--lang .avx-chip.is-on {
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px rgba(143,178,255,.45);
+}
 
 .avx2 button.avx-sw.is-on,
 .avx2 input.avx-sw[type="checkbox"]:checked,
@@ -5442,7 +8562,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .avx2 .avx-actions .avx-btn {
     flex: 1; height: 38px; min-width: 0; padding: 0 10px;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+    font-size: 12px; font-weight: 600; letter-spacing: .02em;
     border: 1px solid var(--line2); border-radius: 10px;
     background: rgba(255,255,255,.05); color: #dbe3f0;
     box-shadow: 0 1px 0 rgba(255,255,255,.05) inset;
@@ -5495,7 +8615,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function buildPanelHeader(panelTitleText) {
         const header = document.createElement('div');
         header.className = 'avx-head';
-        header.title = '按住可拖动面板';
+        header.title = t('按住可拖动面板');
         const logo = document.createElement('div');
         logo.className = 'avx-logo';
         logo.innerHTML = avxSvg(AVX_LOGO_PATH, { w: 2.1 });
@@ -5506,17 +8626,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const sub = document.createElement('small');
         const modeName = AV_PLATFORM.mode === 'mobile' ? '移动端' : '桌面端';
         sub.textContent = `${SITE_LABEL} · ${modeName}`;
-        header.title = `按住可拖动面板 · ${AV_PLATFORM.forced === 'auto' ? '自动识别平台' : '手动强制' + modeName}`;
+        header.title = tv('按住可拖动面板 · {0}', [AV_PLATFORM.forced === 'auto' ? '自动识别平台' : '手动强制' + modeName]);
         titles.append(title, sub);
         const pill = document.createElement('span');
         pill.className = 'avx-pill';
         const pillDot = document.createElement('i');
-        const pillText = document.createTextNode('已就绪');
+        const pillText = document.createTextNode(t('已就绪'));
         pill.append(pillDot, pillText);
         const gearBtn = document.createElement('button');
         gearBtn.type = 'button';
         gearBtn.className = 'avx-ico panel-gear';
-        gearBtn.setAttribute('aria-label', '展开或折叠设置面板');
+        gearBtn.setAttribute('aria-label', t('展开或折叠设置面板'));
         gearBtn.setAttribute('aria-expanded', settings.isMinimized ? 'false' : 'true');
         gearBtn.title = settings.isMinimized ? '展开设置面板' : '折叠设置面板';
         gearBtn.innerHTML = avxSvg('<path d="m6 15 6-6 6 6"/>', { w: 1.9 });
@@ -5529,9 +8649,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         link.href = analyticsUrl();
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.title = '在新标签页打开观影行为数据大屏';
-        link.setAttribute('aria-label', '数据大屏');
-        link.append(document.createTextNode('数据大屏'));
+        link.title = t('在新标签页打开观影行为数据大屏');
+        link.setAttribute('aria-label', t('数据大屏'));
+        link.append(document.createTextNode(t('数据大屏')));
         link.addEventListener('click', () => {
             link.href = analyticsUrl();
         });
@@ -5544,9 +8664,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const lbl = document.createElement('div');
         lbl.className = 'avx-lbl';
         const b = document.createElement('b');
-        b.textContent = '加速 / 快进 / 倒退';
+        b.textContent = t('加速 / 快进 / 倒退');
         const small = document.createElement('small');
-        small.textContent = '点击键位可重新绑定';
+        small.textContent = t('点击键位可重新绑定');
         lbl.append(b, small);
         row.appendChild(lbl);
         const makeChip = (slot, name) => {
@@ -5577,9 +8697,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             });
             return chip;
         };
-        const chipAcc = makeChip('accelerate', '加速');
-        const chipFwd = makeChip('forward', '快进');
-        const chipBack = makeChip('backward', '倒退');
+        const chipAcc = makeChip('accelerate', t('加速'));
+        const chipFwd = makeChip('forward', t('快进'));
+        const chipBack = makeChip('backward', t('倒退'));
         row.append(chipAcc, chipFwd, chipBack);
         return { keysRow: row, chipAcc, chipFwd, chipBack };
     }
@@ -5608,7 +8728,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const gear = panel.querySelector('.panel-gear');
             if (gear) {
                 gear.setAttribute('aria-expanded', 'true');
-                gear.title = '折叠设置面板';
+                gear.title = t('折叠设置面板');
             }
             document.body.classList.toggle('avx-panel-open', true);
             if (typeof state.applyPanelSkin === 'function') state.applyPanelSkin();
@@ -5622,10 +8742,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (panelMenusRegistered) return;
         if (typeof GM_registerMenuCommand !== 'function') return;
         try {
-            GM_registerMenuCommand('完全隐藏菜单', () => setMenuHidden(true));
-            GM_registerMenuCommand('显示菜单', () => setMenuHidden(false));
-            GM_registerMenuCommand('重置面板', () => resetPanelLayout());
-            GM_registerMenuCommand('CF 排障：关闭页面级改写', () => {
+            GM_registerMenuCommand(t('完全隐藏菜单'), () => setMenuHidden(true));
+            GM_registerMenuCommand(t('显示菜单'), () => setMenuHidden(false));
+            GM_registerMenuCommand(t('重置面板'), () => resetPanelLayout());
+            GM_registerMenuCommand(t('CF 排障：关闭页面级改写'), () => {
                 try {
                     localStorage.setItem(`${STORAGE_PREFIX}noPagePatch`, '1');
                 } catch (error) {
@@ -5633,7 +8753,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 }
                 location.reload();
             });
-            GM_registerMenuCommand('CF 排障：恢复页面级改写', () => {
+            GM_registerMenuCommand(t('CF 排障：恢复页面级改写'), () => {
                 try {
                     localStorage.removeItem(`${STORAGE_PREFIX}noPagePatch`);
                 } catch (error) {
@@ -5647,12 +8767,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
     }
     function buildPanelActionRow(panel, layoutPanel) {
-        const btnSave = createButton('保存设置', 'avx-btn-primary');
+        const btnSave = createButton(t('保存设置'), 'avx-btn-primary');
         btnSave.addEventListener('click', () => {
             persistSettings();
             log('💾 设置已保存');
         });
-        const resetPosBtn = createButton('重置位置', 'avx-btn-ghost');
+        const resetPosBtn = createButton(t('重置位置'), 'avx-btn-ghost');
         resetPosBtn.addEventListener('click', () => {
             settings.panelX = 20;
             settings.panelY = 88;
@@ -5663,15 +8783,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             layoutPanel();
             log('面板已复位到左上角');
         });
-        const btnClearLib = createButton('清空', 'avx-btn-danger');
-        btnClearLib.title = '只清空当前站点的已看标记，不影响另一个站点';
+        const btnClearLib = createButton(t('清空'), 'avx-btn-danger');
+        btnClearLib.title = t('只清空当前站点的已看标记，不影响另一个站点');
         btnClearLib.addEventListener('click', () => {
             clearWatched();
             log('本站已看库已清空');
             refreshFilters();
         });
-        const btnBackup = createButton('备份');
-        btnBackup.title = '把收藏的名称、缩略图、番号、女优、类型、发行商批量打包下载到本地';
+        const btnBackup = createButton(t('备份'));
+        btnBackup.title = t('把收藏的名称、缩略图、番号、女优、类型、发行商批量打包下载到本地');
         btnBackup.addEventListener('click', openFavoriteBackup);
         const btnPlatform = createButton('');
         btnPlatform.classList.add('av-platform-btn');
@@ -5680,7 +8800,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             return AV_PLATFORM.forced === 'auto' ? `自动识别 · ${AV_PLATFORM.score} 分` : `强制：${modeName}`;
         };
         btnPlatform.textContent = platformLabel();
-        btnPlatform.title = '点击切换：自动识别 → 强制移动端 → 强制桌面端（切换后自动刷新页面）';
+        btnPlatform.title = t('点击切换：自动识别 → 强制移动端 → 强制桌面端（切换后自动刷新页面）');
         btnPlatform.addEventListener('click', () => {
             const next = AV_PLATFORM.forced === 'auto' ? 'mobile' : AV_PLATFORM.forced === 'mobile' ? 'desktop' : 'auto';
             const nextName = next === 'auto' ? '自动识别' : next === 'mobile' ? '强制移动端' : '强制桌面端';
@@ -5761,10 +8881,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         sliderRow.className = 'avx-slider-row-container av-collapse';
         setCollapsed(sliderRow, true);
         sliderRow.append(
-            createSettingSlider('常规透明', 'opacity', 0, 1, 0.05),
-            createSettingSlider('常规磨砂', 'blur', 0, 20, 1),
-            createSettingSlider('悬浮透明', 'hoverOpacity', 0, 1, 0.05),
-            createSettingSlider('悬浮磨砂', 'hoverBlur', 0, 20, 1)
+            createSettingSlider(t('常规透明'), 'opacity', 0, 1, 0.05),
+            createSettingSlider(t('常规磨砂'), 'blur', 0, 20, 1),
+            createSettingSlider(t('悬浮透明'), 'hoverOpacity', 0, 1, 0.05),
+            createSettingSlider(t('悬浮磨砂'), 'hoverBlur', 0, 20, 1)
         );
         return sliderRow;
     }
@@ -5791,10 +8911,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const head = document.createElement('div');
         head.className = 'avx-sub-src-head';
         const headTitle = document.createElement('span');
-        headTitle.textContent = '字幕源';
+        headTitle.textContent = t('字幕源');
         const headStatus = document.createElement('span');
         headStatus.className = 'avx-sub-src-status';
-        headStatus.textContent = `${SUBTITLE_SOURCES.length} 个在线源`;
+        headStatus.textContent = tv('{0} 个在线源', [SUBTITLE_SOURCES.length]);
         head.append(headTitle, headStatus);
         const grid = document.createElement('div');
         grid.className = 'avx-sub-src-grid';
@@ -5802,20 +8922,20 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const btn = createButton(source.label, 'avx-sub-src-btn');
             btn.type = 'button';
             btn.dataset.source = source.key;
-            btn.title = `在 ${source.label} 搜索当前番号`;
+            btn.title = tv('在 {0} 搜索当前番号', [t(source.label)]);
             btn.addEventListener('click', () => searchSubtitleSource(source.key, btn));
             grid.appendChild(btn);
         }
         const localRow = document.createElement('div');
         localRow.className = 'avx-btn-group';
-        const btnLocal = createButton('加载本地');
-        const btnClear = createButton('清除字幕');
+        const btnLocal = createButton(t('加载本地'));
+        const btnClear = createButton(t('清除字幕'));
         btnLocal.addEventListener('click', () => fileInput.click());
         btnClear.addEventListener('click', clearSubtitles);
         localRow.append(btnLocal, btnClear);
         const styleBox = document.createElement('div');
         styleBox.className = 'avx-sub-style-box';
-        const btnResetOffset = createButton('重置本站偏移');
+        const btnResetOffset = createButton(t('重置本站偏移'));
         btnResetOffset.addEventListener('click', () => {
             applySubtitleOffset(0);
             const slider = styleBox.querySelector('input[type="range"]');
@@ -5828,9 +8948,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             log(`🧹 已重置 ${SITE_LABEL} 本站偏移为 0`);
         });
         styleBox.append(
-            createSettingSlider('字幕偏移', 'subtitleOffset', OFFSET_MIN, OFFSET_MAX, 0.5, applySubtitleOffset, value => `${value}s`),
-            createSettingSlider('字幕字号', 'subtitleFontSize', FONT_SIZE_MIN, FONT_SIZE_MAX, 1, applySubtitleStyle, value => `${value}px`),
-            createSettingSlider('字幕高度', 'subtitleBottom', SUBTITLE_BOTTOM_MIN, SUBTITLE_BOTTOM_MAX, 1, applySubtitleStyle, value => `${value}%`),
+            createSettingSlider(t('字幕偏移'), 'subtitleOffset', OFFSET_MIN, OFFSET_MAX, 0.5, applySubtitleOffset, value => `${value}s`),
+            createSettingSlider(t('字幕字号'), 'subtitleFontSize', FONT_SIZE_MIN, FONT_SIZE_MAX, 1, applySubtitleStyle, value => `${value}px`),
+            createSettingSlider(t('字幕高度'), 'subtitleBottom', SUBTITLE_BOTTOM_MIN, SUBTITLE_BOTTOM_MAX, 1, applySubtitleStyle, value => `${value}%`),
             btnResetOffset
         );
         wrap.append(head, grid, localRow, styleBox);
@@ -5847,8 +8967,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     }
     const FOLLOW_KINDS = ['actress', 'actor', 'director', 'genre', 'maker', 'label', 'series', 'tag'];
     const FOLLOW_KIND_LABEL = {
-        actress: '女演员', actor: '男演员', director: '导演', genre: '题材',
-        maker: '发行商', label: '厂牌', series: '系列', tag: '标签'
+        actress: t('女演员'), actor: t('男演员'), director: t('导演'), genre: t('题材'),
+        maker: t('发行商'), label: t('厂牌'), series: t('系列'), tag: t('标签')
     };
     const FOLLOW_SEGMENT_KIND = {
         actresses: 'actress', actress: 'actress', models: 'actress',
@@ -6063,7 +9183,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         return [...out];
     }
     function followEntryUrl(entry) {
-        return /^https?:/i.test(entry.path) ? entry.path : location.origin + (entry.path.startsWith('/') ? entry.path : '/' + entry.path);
+        let path = String(entry && entry.path ? entry.path : '');
+        if (/\/(?:models|actresses)\/[0-9a-f]{16,}/i.test(path)) {
+            path = actressSiteUrl({ site: typeof SITE_TAG === 'string' ? SITE_TAG : '', slug: '', name: entry.name });
+        }
+        return /^https?:/i.test(path) ? path : location.origin + (path.startsWith('/') ? path : '/' + path);
     }
     async function followCheckOne(entry, force) {
         const html = await fetchHtml(followEntryUrl(entry), { timeout: 6000, skipProxy: true });
@@ -6149,6 +9273,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         renderFollowList();
         return true;
     }
+
     function followBadgeHost() {
         const root = state.panel && state.panel.isConnected ? state.panel : document;
         return root.querySelector('.avx-tab[data-tab="follow"]') || null;
@@ -6188,13 +9313,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function ensureFollowStyle() {
         if (document.getElementById(FOLLOW_CSS_ID)) return;
         const css = `
-.avx-follow-dot { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: #ef4444; color: #fff; font-size: 9.5px; font-style: normal; font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.avx-follow-dot { position: absolute; top: 1px; right: 1px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #ef4444; color: #fff; font-size: 11px; font-style: normal; font-weight: 600; line-height: 1; text-align: center; box-shadow: 0 0 0 1.5px rgba(9,10,15,.9); z-index: 2; pointer-events: none; }
 .avx-tab { position: relative; }
-.avx-follow-dot--capsule { top: -4px; right: -4px; min-width: 16px; height: 16px; line-height: 16px; }
+.avx-follow-dot--capsule { position: static; top: auto; right: auto; order: 99; margin-left: 2px; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 999px; box-shadow: none; font-size: 11px; }
+.avx-tab, .avx-capsule, .avx-tabs { overflow: visible; }
 .avx-follow-tools { display: flex; gap: 6px; align-items: center; }
-.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 11.5px; }
+.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; }
 .avx-follow-input::placeholder { color: var(--muted); }
-.avx-follow-hint { font-size: 10.5px; color: var(--muted); margin: 6px 0 0; min-height: 14px; }
+.avx-follow-hint { font-size: 11px; color: var(--muted); margin: 6px 0 0; min-height: 14px; }
 .avx-follow-hint.is-error { color: #f87171; }
 .avx-follow-hint.is-ok { color: #4ade80; }
 .avx-follow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
@@ -6202,18 +9328,18 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .avx-follow-card.is-person { border-color: rgba(96,165,250,.24); }
 .avx-follow-card.is-studio { border-color: rgba(251,191,36,.24); }
 .avx-follow-card.has-fresh { box-shadow: inset 0 0 0 1px rgba(239,68,68,.35); }
-.avx-follow-avatar { flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(148,163,184,.28); background: rgba(255,255,255,.05); color: rgba(226,232,240,.9); font-size: 11.5px; font-weight: 600; }
+.avx-follow-avatar { flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(148,163,184,.28); background: rgba(255,255,255,.05); color: rgba(226,232,240,.9); font-size: 12px; font-weight: 600; }
 .avx-follow-avatar.is-person { border-radius: 50%; }
 .avx-follow-avatar.is-studio, .avx-follow-avatar.is-tag { border-radius: 8px; }
 .avx-follow-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .avx-follow-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
-.avx-follow-name { font-size: 11.5px; font-weight: 600; color: var(--text); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avx-follow-name { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avx-follow-meta { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-.avx-follow-kind { font-size: 9.5px; padding: 1px 5px; border-radius: 5px; border: 1px solid rgba(148,163,184,.28); color: var(--muted); }
+.avx-follow-kind { font-size: 11px; padding: 1px 5px; border-radius: 5px; border: 1px solid rgba(148,163,184,.28); color: var(--muted); }
 .avx-follow-kind.is-person { color: #93c5fd; border-color: rgba(96,165,250,.4); }
 .avx-follow-kind.is-studio { color: #fbbf24; border-color: rgba(251,191,36,.4); }
 .avx-follow-kind.is-tag { color: #4ade80; border-color: rgba(74,222,128,.4); }
-.avx-follow-new { font-size: 9.5px; padding: 1px 5px; border-radius: 5px; background: rgba(239,68,68,.18); color: #fca5a5; }
+.avx-follow-new { font-size: 11px; padding: 1px 5px; border-radius: 5px; background: rgba(239,68,68,.18); color: #fca5a5; }
 .avx-follow-x { position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; line-height: 1; padding: 0; opacity: 0; transition: opacity .15s; }
 .avx-follow-card:hover .avx-follow-x { opacity: 1; }
 .avx-follow-x:hover { background: rgba(239,68,68,.2); color: #fca5a5; }
@@ -6221,10 +9347,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .avx-follow-fav { width: 17px; height: 17px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 11px; line-height: 17px; cursor: pointer; }
 .avx-follow-fav:hover { background: rgba(244,114,182,.18); color: #f472b6; }
 .avx-follow-fav.is-on { color: #f472b6; }
-.avx-follow-empty { padding: 18px 8px; text-align: center; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
-.av-follow-page-btn { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 12.5px; font-weight: 600; line-height: 1.25; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
+.avx-follow-empty { padding: 18px 8px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.av-follow-page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin-left: 10px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
 .av-follow-page-btn:hover { background: rgba(244,114,182,.26); }
-.av-follow-page-btn.is-on { background: #f472b6; border-color: #f472b6; color: #fff; }
+.av-follow-page-btn.is-on { background: #f472b6; border-color: #f472b6; color: #45142c; }
 .av-follow-page-btn svg { width: 13px; height: 13px; }
 `;
         try {
@@ -6296,7 +9422,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (!list.length) {
             const empty = document.createElement('div');
             empty.className = 'avx-follow-empty';
-            empty.textContent = '还没有关注任何对象。在影片页点击「关注本页」，或在上方粘贴演员/导演/题材/厂商/系列页面链接。';
+            empty.textContent = t('还没有关注任何对象。在影片页点击「关注本页」，或在上方粘贴演员/导演/题材/厂商/系列页面链接。');
             host.appendChild(empty);
             if (hint) hint.textContent = '';
             return;
@@ -6337,7 +9463,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             if (entry.fresh.length) {
                 const fresh = document.createElement('span');
                 fresh.className = 'avx-follow-new';
-                fresh.textContent = entry.fresh.length + ' 部新片';
+                fresh.textContent = tv('{0} 部新片', [entry.fresh.length]);
                 fresh.title = entry.fresh.slice(0, 12).join(' / ');
                 meta.appendChild(fresh);
             }
@@ -6349,7 +9475,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             close.type = 'button';
             close.className = 'avx-follow-x';
             close.textContent = '×';
-            close.title = '取消关注';
+            close.title = t('取消关注');
             close.setAttribute('aria-label', '取消关注 ' + entry.name);
             close.addEventListener('click', () => {
                 followRemove([entry.id]);
@@ -6377,12 +9503,33 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const src = img ? String(img.getAttribute('src') || '') : '';
         return /^https?:/i.test(src) ? src : '';
     }
+    const FOLLOW_LIST_PAGE_RE = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:my(?:[-_]?(?:list|page|favorites?|collection|bookmarks?))?|saved|favorites?|collections?|tracking|follow(?:ing|ers)?|import|history|playlist|lists?|subscriptions?|bookmarks?|videos?|movies?|new|hot|trending|popular|ranking|search)(?:\/|$)/i;
+    // 这些词既是列表页名，也是详情页前一段（/actresses/<slug>），只有单独结尾时才算列表页
+    const FOLLOW_LIST_BARE_RE = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:actress(?:es)?|models?|genres?|makers?|labels?|tags?|series|avstars?)\/?$/i;
+
+    function followIsListPage() {
+        try {
+            const path = String(location.pathname || '').toLowerCase();
+            if (FOLLOW_LIST_PAGE_RE.test(path) || FOLLOW_LIST_BARE_RE.test(path)) return true;
+            // 标题型列表页：h1 是「我的… / 匯入… / 影片流」这类汇总标题
+            const h = document.querySelector('h1');
+            const text = h ? String(h.textContent || '').replace(/\s+/g, '') : '';
+            return /^(?:我的|匯入|导入|影片流|所有|全部)/.test(text);
+        } catch (error) {
+            return false;
+        }
+    }
+
     function followPageEntry() {
+        if (followIsListPage()) return null;
         const snapshot = actressSiteSnapshot();
         const nameEl = followPageNameEl();
         let hit = classifyFollowTarget(location.pathname);
         if (!hit || !FOLLOW_PERSON.has(hit.kind)) {
-            const looksActress = Boolean(nameEl) && /(關注者|关注者|追蹤者|追踪者|影片|作品|出道|生日|身高)/.test(String(document.body ? document.body.textContent : '').slice(0, 4000));
+            // 只有「单人档案」的强信号才算女优页：有头像，且不是一页多卡片
+            const cardCount = document.querySelectorAll('.ahero, .actress-card, [class*="actress-card"], [class*="actress-list"] > *').length;
+            const looksActress = Boolean(nameEl) && cardCount <= 1 &&
+                /(關注者|关注者|追蹤者|追踪者)/.test(String(document.body ? document.body.textContent : '').slice(0, 4000));
             if (!looksActress) return null;
             const slug = String(location.pathname || '').split('/').filter(Boolean).pop() || '';
             if (!slug) return null;
@@ -6591,17 +9738,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'avx-follow-input';
-        input.placeholder = '粘贴演员/导演/题材/厂商/系列页面链接';
-        const addBtn = avxBtn('添加', { small: true });
+        input.placeholder = t('粘贴演员/导演/题材/厂商/系列页面链接');
+        const addBtn = avxBtn(t('添加'), { small: true });
         tools.append(input, addBtn);
         const hint = document.createElement('p');
         hint.className = 'avx-follow-hint';
         const actions = document.createElement('div');
         actions.className = 'avx-follow-tools';
-        const fromPageBtn = avxBtn('关注本页', { small: true, variant: 'primary' });
-        const checkBtn = avxBtn('检查更新', { small: true });
-        const pickBtn = avxBtn('批量', { small: true, variant: 'ghost' });
-        const delBtn = avxBtn('删除选中', { small: true, variant: 'danger' });
+        const fromPageBtn = avxBtn(t('关注本页'), { small: true, variant: 'primary' });
+        const checkBtn = avxBtn(t('检查更新'), { small: true });
+        const pickBtn = avxBtn(t('批量'), { small: true, variant: 'ghost' });
+        const delBtn = avxBtn(t('删除选中'), { small: true, variant: 'danger' });
         actions.append(fromPageBtn, checkBtn, pickBtn, delBtn);
         const grid = document.createElement('div');
         grid.className = 'avx-follow-grid';
@@ -6615,7 +9762,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         };
         addBtn.addEventListener('click', () => {
             const text = input.value.trim();
-            if (!text) return say('先粘贴一个页面链接', 'error');
+            if (!text) return say(t('先粘贴一个页面链接'), 'error');
             const res = followAddManual(text);
             say(res.message, res.ok ? 'ok' : 'error');
             if (res.ok) {
@@ -6632,7 +9779,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         });
         fromPageBtn.addEventListener('click', () => {
             const candidates = collectFollowCandidates(document);
-            if (!candidates.length) return say('本页没有识别到可关注的演员/导演/题材/厂商/系列', 'error');
+            if (!candidates.length) return say(t('本页没有识别到可关注的演员/导演/题材/厂商/系列'), 'error');
             const list = followList();
             let added = 0;
             for (const candidate of candidates) {
@@ -6645,11 +9792,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             say(added ? `已关注本页 ${added} 个对象` : '本页对象都已在关注列表里', added ? 'ok' : 'error');
         });
         checkBtn.addEventListener('click', async () => {
-            if (followChecking) return say('正在检查中…');
-            say('正在检查更新…');
+            if (followChecking) return say(t('正在检查中…'));
+            say(t('正在检查更新…'));
             const res = await runFollowCheck(true);
-            if (res.discovered > 0) say(`检查 ${res.checked} 个关注，发现 ${res.discovered} 部新片`, 'ok');
-            else if (!res.checked) say('没有可检查的关注', 'error');
+            if (res.discovered > 0) say(tv('检查 {0} 个关注，发现 {1} 部新片', [res.checked, res.discovered]), 'ok');
+            else if (!res.checked) say(t('没有可检查的关注'), 'error');
             else say(`检查 ${res.checked} 个关注，暂无新片`, 'ok');
         });
         pickBtn.addEventListener('click', () => {
@@ -6659,7 +9806,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             renderFollowList();
         });
         delBtn.addEventListener('click', async () => {
-            if (!followPicked.size) return say('先勾选要删除的关注', 'error');
+            if (!followPicked.size) return say(t('先勾选要删除的关注'), 'error');
             const removed = followRemove([...followPicked]);
             followPicked.clear();
             renderFollowList();
@@ -6839,7 +9986,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         panel.style.left = `${clamp(settings.panelX, startEdge, Math.max(startEdge, window.innerWidth - PANEL_WIDTH - startEdge))}px`;
         panel.style.top = `${clamp(settings.panelY, Math.max(startEdge, 72), Math.max(startEdge, window.innerHeight - 60))}px`;
         state.panel = panel;
-        const { header, gearBtn, pillText } = buildPanelHeader('综合增强助手');
+        const { header, gearBtn, pillText } = buildPanelHeader(t('综合增强助手'));
         state.panelPill = pillText;
 
         const capsule = document.createElement('div');
@@ -6847,7 +9994,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const capLogo = avxEl('div', 'avx-logo', avxSvg(AVX_LOGO_PATH, { w: 2.1 }));
         const capRate = avxEl('button', 'avx-rate');
         capRate.type = 'button';
-        capRate.title = '打开播放设置';
+        capRate.title = t('打开播放设置');
         const paintCapRate = () => { capRate.textContent = `${Number(settings.accelerationRate).toFixed(1)}×`; };
         paintCapRate();
         capRate.addEventListener('click', () => {
@@ -6857,13 +10004,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const capSep = avxEl('span', 'avx-sep');
         const capPlay = avxEl('button', 'avx-ico');
         capPlay.type = 'button';
-        capPlay.title = '播放 / 暂停';
+        capPlay.title = t('播放 / 暂停');
         capPlay.innerHTML = avxSvg(isPaused() ? '<path d="M8 5v14l11-7z"/>' : '<path d="M9 5v14M15 5v14"/>', { w: 1.9 });
         state.capPlay = capPlay;
         capPlay.addEventListener('click', togglePlayPause);
         const capSub = avxEl('button', 'avx-ico');
         capSub.type = 'button';
-        capSub.title = '字幕';
+        capSub.title = t('字幕');
         capSub.innerHTML = avxSvg('<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M7 14h4M13 14h4M7 10h2"/>', { w: 1.9 });
         capSub.addEventListener('click', () => {
             togglePanel(false);
@@ -6871,7 +10018,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         });
         const capOpen = avxEl('button', 'avx-ico');
         capOpen.type = 'button';
-        capOpen.title = '展开面板';
+        capOpen.title = t('展开面板');
         capOpen.innerHTML = avxSvg('<path d="m6 9 6 6 6-6"/>', { w: 1.9 });
         capOpen.addEventListener('click', () => togglePanel(false));
         capsule.append(capLogo, capRate, capSep, capPlay, capSub, capOpen);
@@ -6892,10 +10039,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const footDot = avxEl('span', '', '●');
         footDot.style.color = '#4ade80';
         const footTime = avxEl('span', 'avx-t', '--:--:--');
-        const footMsg = avxEl('span', 'avx-msg', '系统已就绪');
+        const footMsg = avxEl('span', 'avx-msg', t('系统已就绪'));
         const footChev = avxEl('button', 'avx-ico', avxSvg('<path d="m6 9 6 6 6-6"/>', { w: 2 }));
         footChev.type = 'button';
-        footChev.title = '展开 / 收起日志';
+        footChev.title = t('展开 / 收起日志');
         footChev.addEventListener('click', event => {
             event.stopPropagation();
             const open = logEl.classList.toggle('avx-log-open');
@@ -6995,7 +10142,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             button.type = 'button';
             button.className = 'avx-tab';
             button.dataset.tab = tab.key;
-            button.innerHTML = `<svg viewBox="0 0 24 24">${tab.icon}</svg><span>${tab.label}</span>`;
+            button.innerHTML = `<svg viewBox="0 0 24 24">${tab.icon}</svg><span>${t(tab.label)}</span>`;
             button.addEventListener('click', () => {
                 tabPickedByUser = true;
                 selectTab(tab.key);
@@ -7025,9 +10172,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             });
         };
         bindPanelGlobal(window, 'resize', queueLockBodyHeight, { passive: true });
-        const PANEL_MOTION_MS = 300;
-        const PANEL_MOTION_CLOSE_MS = 280;
-        const PANEL_MOTION_EASE = 'cubic-bezier(.4,0,.2,1)';
+        const PANEL_MOTION_MS = 380;
+        const PANEL_MOTION_CLOSE_MS = 240;
+        const PANEL_MOTION_EASE = 'cubic-bezier(.32,.72,0,1)';
+        const PANEL_MOTION_EASE_IN = 'cubic-bezier(.4,0,.86,.4)';
         const panelMotionCalm = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         const panelMotionBox = () => {
             const rect = panel.getBoundingClientRect();
@@ -7087,11 +10235,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const heightMs = expanding ? PANEL_MOTION_MS : PANEL_MOTION_CLOSE_MS;
             panelMotions.push(panel.animate(
                 [{ width: `${from.w}px` }, { width: `${to.w}px` }],
-                { duration: expanding ? 170 : heightMs - 40, easing: 'cubic-bezier(.33,1,.68,1)', fill: 'forwards' }
+                { duration: expanding ? PANEL_MOTION_MS - 80 : PANEL_MOTION_CLOSE_MS - 40, easing: expanding ? PANEL_MOTION_EASE : PANEL_MOTION_EASE_IN, fill: 'forwards' }
             ));
             panelMotion = panel.animate(
                 [{ height: `${from.h}px` }, { height: `${to.h}px` }],
-                { duration: heightMs, easing: PANEL_MOTION_EASE, fill: 'none' }
+                { duration: heightMs, easing: expanding ? PANEL_MOTION_EASE : PANEL_MOTION_EASE_IN, fill: 'none' }
             );
             panelMotions.push(panelMotion);
             let settled = false;
@@ -7178,16 +10326,16 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         applyPanelSkin();
 
     const playPane = paneOf('play');
-    const rateBox = avxSlider('加速倍率', '×', settings.accelerationRate, SPEED_MIN, SPEED_MAX, 0.1,
+    const rateBox = avxSlider(t('加速倍率'), '×', settings.accelerationRate, SPEED_MIN, SPEED_MAX, 0.1,
         value => `${Number(value).toFixed(1)}×`,
         value => {
             settings.accelerationRate = clamp(Number(value) || 1, SPEED_MIN, SPEED_MAX);
             paintCapRate();
         });
     state.panelPaintRate = paintCapRate;
-    const speedCard = avxCard('临时加速', `按住 ${String(settings.keys.accelerate || 'z').toUpperCase()}`);
+    const speedCard = avxCard(t('临时加速'), tv('按住 {0}', [String(settings.keys.accelerate || 'z').toUpperCase()]));
     speedCard.append(
-        avxSwitchRow('按住加速键提速', '松开立即恢复原速度', settings.holdAccelerate, on => {
+        avxSwitchRow(t('按住加速键提速'), t('松开立即恢复原速度'), settings.holdAccelerate, on => {
             settings.holdAccelerate = on;
             store.set('holdAccelerate', on);
         }),
@@ -7196,25 +10344,25 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     );
     playPane.appendChild(speedCard);
 
-    const behaveCard = avxCard('播放行为', '');
-    const skipBox = avxSlider('快进步长', 's', settings.skipTime, SKIP_MIN, SKIP_MAX, 1,
+    const behaveCard = avxCard(t('播放行为'), '');
+    const skipBox = avxSlider(t('快进步长'), 's', settings.skipTime, SKIP_MIN, SKIP_MAX, 1,
         value => `${Math.round(Number(value))}s`,
         value => {
             settings.skipTime = clamp(Number(value) || 5, SKIP_MIN, SKIP_MAX);
         });
     behaveCard.append(
-        avxSwitchRow('自动最高清晰度', '仅 Wi-Fi / 宽带下生效', autoMaxQualityEnabled(), on => {
+        avxSwitchRow(t('自动最高清晰度'), t('仅 Wi-Fi / 宽带下生效'), autoMaxQualityEnabled(), on => {
             store.set(AUTO_QUALITY_KEY, on ? '1' : '0');
             applyAutoMaxQuality(on);
         }),
-        avxSwitchRow('进度条关键帧预览', '数据来自 whos.tv', settings.framesPreview, on => {
+        avxSwitchRow(t('进度条关键帧预览'), t('数据来自 whos.tv'), settings.framesPreview, on => {
             settings.framesPreview = on;
             store.set('whosFrames', on ? '1' : '0');
             applyFramesPreview(on);
         }),
         skipBox.wrap
     );
-    const theaterRow = avxSwitchRow('剧场模式', '放大播放器、收起右侧栏目（T 键切换）', !!theaterState, on => {
+    const theaterRow = avxSwitchRow(t('剧场模式'), t('放大播放器、收起右侧栏目（T 键切换）'), !!theaterState, on => {
         setTheater(on);
     });
     state.theaterSwitch = theaterRow.querySelector('.avx-sw');
@@ -7223,7 +10371,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     const sharpRow = avxEl('div', 'avx-chips');
     const sharpChips = [];
     const sharpField = avxEl('div', 'avx-field');
-    sharpField.appendChild(avxEl('label', '', '画面锐化'));
+    sharpField.appendChild(avxEl('label', '', t('画面锐化')));
     for (const mode of SHARPNESS_MODES) {
         const chip = avxEl('button', 'avx-chip' + (sharpnessMode() === mode ? ' is-on' : ''), SHARPNESS_LABELS[mode]);
         chip.type = 'button';
@@ -7239,33 +10387,33 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     playPane.appendChild(behaveCard);
 
         const subPane = paneOf('sub');
-        const srcCard = avxCard('在线字幕源', `${SUBTITLE_SOURCES.length} 个源`);
+        const srcCard = avxCard(t('在线字幕源'), tv('{0} 个源', [SUBTITLE_SOURCES.length]));
         const srcChips = avxEl('div', 'avx-chips av-sub-srcs');
         for (const source of SUBTITLE_SOURCES) {
             const chip = avxEl('button', 'avx-chip', source.label);
             chip.type = 'button';
             chip.dataset.source = source.key;
-            chip.title = `在 ${source.label} 搜索当前番号`;
+            chip.title = tv('在 {0} 搜索当前番号', [t(source.label)]);
             chip.addEventListener('click', () => searchSubtitleSource(source.key, chip));
             srcChips.appendChild(chip);
         }
         srcCard.appendChild(srcChips);
-        srcCard.appendChild(avxEl('div', 'avx-note av-sub-hint', '点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。'));
+        srcCard.appendChild(avxEl('div', 'avx-note av-sub-hint', t('点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。')));
         subPane.appendChild(srcCard);
 
-        const styleCard = avxCard('样式与时间轴', '按站点独立记忆');
+        const styleCard = avxCard(t('样式与时间轴'), t('按站点独立记忆'));
         styleCard.append(
-            createSettingSlider('字幕偏移', 'subtitleOffset', OFFSET_MIN, OFFSET_MAX, 0.5, applySubtitleOffset, value => `${value}s`),
-            createSettingSlider('字幕字号', 'subtitleFontSize', FONT_SIZE_MIN, FONT_SIZE_MAX, 1, applySubtitleStyle, value => `${value}px`),
-            createSettingSlider('字幕高度', 'subtitleBottom', SUBTITLE_BOTTOM_MIN, SUBTITLE_BOTTOM_MAX, 1, applySubtitleStyle, value => `${value}%`)
+            createSettingSlider(t('字幕偏移'), 'subtitleOffset', OFFSET_MIN, OFFSET_MAX, 0.5, applySubtitleOffset, value => `${value}s`),
+            createSettingSlider(t('字幕字号'), 'subtitleFontSize', FONT_SIZE_MIN, FONT_SIZE_MAX, 1, applySubtitleStyle, value => `${value}px`),
+            createSettingSlider(t('字幕高度'), 'subtitleBottom', SUBTITLE_BOTTOM_MIN, SUBTITLE_BOTTOM_MAX, 1, applySubtitleStyle, value => `${value}%`)
         );
         subPane.appendChild(styleCard);
 
         const subBtns = avxEl('div', 'avx-btns');
         const localInput = panel.querySelector('input[type="file"]');
-        const btnLocal = avxBtn('加载本地', { variant: 'ghost', block: true, onClick: () => { if (localInput) localInput.click(); } });
-        const btnClear = avxBtn('清除字幕', { variant: 'ghost', block: true, onClick: () => clearSubtitles() });
-        const btnResetOffset = avxBtn('重置偏移', {
+        const btnLocal = avxBtn(t('加载本地'), { variant: 'ghost', block: true, onClick: () => { if (localInput) localInput.click(); } });
+        const btnClear = avxBtn(t('清除字幕'), { variant: 'ghost', block: true, onClick: () => clearSubtitles() });
+        const btnResetOffset = avxBtn(t('重置偏移'), {
             variant: 'ghost',
             block: true,
             onClick: () => {
@@ -7279,9 +10427,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         subPane.appendChild(subBtns);
 
         const audioPane = paneOf('audio');
-        const gainCard = avxCard('音量增益', audioGainText(settings.audioGain));
+        const gainCard = avxCard(t('音量增益'), audioGainText(settings.audioGain));
         const gainMeta = gainCard.querySelector('.avx-card-h span');
-        const gainSlider = avxSlider('增益倍数', '%', settings.audioGain, AUDIO_GAIN_MIN, AUDIO_GAIN_MAX, AUDIO_GAIN_STEP,
+        const gainSlider = avxSlider(t('增益倍数'), '%', settings.audioGain, AUDIO_GAIN_MIN, AUDIO_GAIN_MAX, AUDIO_GAIN_STEP,
             value => audioGainText(value),
             value => {
                 settings.audioGain = clamp(Number(value) || 0, AUDIO_GAIN_MIN, AUDIO_GAIN_MAX);
@@ -7319,17 +10467,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         state.audioSliderValue = gainSlider.num;
         state.audioSliderWrap = presetRow;
 
-        const routeCard = avxCard('声音设备路由', 'Chrome 110+');
-        routeCard.appendChild(avxSwitchRow('启用路由', '切换站点互不影响', Boolean(settings.audioRoute), on => {
+        const routeCard = avxCard(t('声音设备路由'), 'Chrome 110+');
+        routeCard.appendChild(avxSwitchRow(t('启用路由'), t('切换站点互不影响'), Boolean(settings.audioRoute), on => {
             settings.audioRoute = on;
             audioApplySink(audioActiveVideo(), { silent: true });
             audioSetStatus(audioDefaultStatus(), on ? '点「保存」写入本站配置' : '已停用声音设备路由');
         }));
         const devRow = avxEl('div', 'avx-row');
-        devRow.appendChild(avxLbl('当前设备', settings.audioRoute ? '跟随本站配置' : '系统默认输出'));
-        devRow.appendChild(avxBtn('选择', { variant: 'ghost', small: true, block: false, onClick: () => openAudioWindow() }));
+        devRow.appendChild(avxLbl(t('当前设备'), settings.audioRoute ? '跟随本站配置' : '系统默认输出'));
+        devRow.appendChild(avxBtn(t('选择'), { variant: 'ghost', small: true, block: false, onClick: () => openAudioWindow() }));
         routeCard.appendChild(devRow);
-        routeCard.appendChild(avxEl('div', 'avx-note', '音频增益按站点独立保存；设备路由需浏览器支持 setSinkId。'));
+        routeCard.appendChild(avxEl('div', 'avx-note', t('音频增益按站点独立保存；设备路由需浏览器支持 setSinkId。')));
         const audioState = avxEl('div', 'av-audio-state');
         audioState.style.display = 'none';
         routeCard.appendChild(audioState);
@@ -7337,9 +10485,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         const audioBtns = avxEl('div', 'avx-btns');
         audioBtns.append(
-            avxBtn('授权设备', { variant: 'ghost', block: true, onClick: () => audioRequestPermission() }),
-            avxBtn('测试音', { variant: 'ghost', block: true, onClick: () => audioTestTone() }),
-            avxBtn('保存', { variant: 'primary', block: true, onClick: () => audioSaveSettings() })
+            avxBtn(t('授权设备'), { variant: 'ghost', block: true, onClick: () => audioRequestPermission() }),
+            avxBtn(t('测试音'), { variant: 'ghost', block: true, onClick: () => audioTestTone() }),
+            avxBtn(t('保存'), { variant: 'primary', block: true, onClick: () => audioSaveSettings() })
         );
         routeCard.appendChild(audioBtns);
         audioPane.appendChild(routeCard);
@@ -7347,11 +10495,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const filterPane = paneOf('filter');
         const filterKpis = avxKpis([['0', '本页条目'], ['0', '已过滤'], ['0', '剩余可见']]);
         filterPane.appendChild(filterKpis);
-        const switchCard = avxCard('过滤开关', '');
+        const switchCard = avxCard(t('过滤开关'), '');
         const strip = filterPanel.querySelector('.av-filter-strip');
         if (strip) switchCard.appendChild(strip);
         filterPane.appendChild(switchCard);
-        const blackCard = avxCard('黑名单规则', '逗号或换行分隔');
+        const blackCard = avxCard(t('黑名单规则'), t('逗号或换行分隔'));
         const textSlide = filterPanel.querySelector('.av-filter-text-slide');
         const durationRow = filterPanel.querySelector('.av-filter-scroll > .av-text-row');
         if (textSlide) blackCard.appendChild(textSlide);
@@ -7366,7 +10514,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (rescanBtn) {
             const rescanWrap = avxEl('div', 'avx-btns');
             rescanBtn.classList.remove('avx-btn-ghost');
-            rescanBtn.textContent = '立即重新过滤';
+            rescanBtn.textContent = t('立即重新过滤');
             rescanWrap.appendChild(rescanBtn);
             filterPane.appendChild(rescanWrap);
         }
@@ -7376,7 +10524,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const cockpit = typeof createCockpitLink === 'function' ? createCockpitLink() : null;
         if (cockpit) {
             cockpit.classList.add('avx-btn', 'avx-btn--primary', 'avx-btn--block');
-            cockpit.textContent = '打开观影数据大屏';
+            cockpit.textContent = t('打开观影数据大屏');
             const cockpitWrap = avxEl('div', 'avx-btns');
             cockpitWrap.appendChild(cockpit);
             dataPane.appendChild(cockpitWrap);
@@ -7384,15 +10532,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const favBtn = btnFavFromKeys();
         favBtn.classList.remove('avx-btn--sm');
         favBtn.classList.add('avx-btn', 'avx-btn--primary', 'avx-btn--block');
-        favBtn.textContent = '打开女优收藏大屏';
-        favBtn.title = '在新标签页打开女优收藏大屏';
+        favBtn.textContent = t('打开女优收藏大屏');
+        favBtn.title = t('在新标签页打开女优收藏大屏');
         const favWrap = avxEl('div', 'avx-btns');
         favWrap.appendChild(favBtn);
         dataPane.appendChild(favWrap);
         const wallBtn = avxEl('button', 'avx-btn avx-btn--primary avx-btn--block');
         wallBtn.type = 'button';
-        wallBtn.textContent = '打开影片收藏大屏';
-        wallBtn.title = '在新标签页打开收藏海报墙大屏';
+        wallBtn.textContent = t('打开影片收藏大屏');
+        wallBtn.title = t('在新标签页打开收藏海报墙大屏');
         wallBtn.addEventListener('click', () => {
             const screen = window.__avFavScreen;
             if (!screen || typeof screen.open !== 'function') {
@@ -7411,12 +10559,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             })
             .filter(Boolean);
         if (recordRows.length) {
-            const recordCard = avxCard('数据记录', '影响已看库与统计');
+            const recordCard = avxCard(t('数据记录'), t('影响已看库与统计'));
             for (const row of recordRows) recordCard.appendChild(row);
             dataPane.appendChild(recordCard);
         }
 
-        const favCard = avxCard('备份与清理', '打包下载与本地清空');
+        const favCard = avxCard(t('备份与清理'), t('打包下载与本地清空'));
         const mkActionRow = (label, desc, btnLabel, node) => {
             const row = avxEl('div', 'avx-row avx-row--tight');
             const lbl = avxEl('div', 'avx-lbl');
@@ -7427,8 +10575,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             return row;
         };
         favCard.append(
-            mkActionRow('收藏批量备份', '名称 / 番号 / 封面打包下载', '备份', btnBackup),
-            mkActionRow('清空本站已看库', '只影响当前站点', '清空', btnClearLib)
+            mkActionRow(t('收藏批量备份'), t('名称 / 番号 / 封面打包下载'), t('备份'), btnBackup),
+            mkActionRow(t('清空本站已看库'), t('只影响当前站点'), t('清空'), btnClearLib)
         );
         dataPane.appendChild(favCard);
 
@@ -7436,7 +10584,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         buildFollowPane(followPane);
         initFollowWatch();
         const setupPane = paneOf('setup');
-        const lookCard = avxCard('面板外观', '实时预览');
+        const lookCard = avxCard(t('面板外观'), t('实时预览'));
         lookCard.appendChild(sliderRow);
         const widthRow = avxEl('div', 'avx-chips');
         const widthChips = [];
@@ -7456,14 +10604,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             widthRow.appendChild(chip);
         }
         const widthField = avxEl('div', 'avx-field');
-        widthField.appendChild(avxEl('label', '', '面板宽度'));
+        widthField.appendChild(avxEl('label', '', t('面板宽度')));
         widthField.appendChild(widthRow);
-        const compactRow = avxSwitchRow('紧凑界面', '压缩行高与间距，一屏放下更多设置', settings.compactUi, on => {
+        const compactRow = avxSwitchRow(t('紧凑界面'), t('压缩行高与间距，一屏放下更多设置'), settings.compactUi, on => {
             settings.compactUi = on;
             store.set('compactUi', on);
             if (state.applyPanelSkin) state.applyPanelSkin();
         }, true);
-        const fullTitleRow = avxSwitchRow('完整标题', '取消标题截断，列表与海报墙显示完整片名', settings.fullTitle !== false, on => {
+        const fullTitleRow = avxSwitchRow(t('完整标题'), t('取消标题截断，列表与海报墙显示完整片名'), settings.fullTitle !== false, on => {
             settings.fullTitle = on;
             store.set('fullTitle', on);
             applyFullTitleMode();
@@ -7471,8 +10619,26 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         lookCard.insertBefore(widthField, sliderRow);
         lookCard.insertBefore(compactRow, widthField);
         lookCard.insertBefore(fullTitleRow, widthField);
+        const langCard = avxCard(t('语言'), t('设置随改随存'));
+        const langChips = avxEl('div', 'avx-chips avx-chips--lang');
+        const langButtons = [];
+        for (const code of LANGS) {
+            const chip = avxEl('button', 'avx-chip' + (currentLang === code ? ' is-on' : ''), langLabel(code));
+            chip.type = 'button';
+            chip.dataset.lang = code;
+            chip.addEventListener('click', () => {
+                if (code === currentLang) return;
+                for (const node of langButtons) node.classList.toggle('is-on', node.dataset.lang === code);
+                setLanguage(code);
+            });
+            langButtons.push(chip);
+            langChips.appendChild(chip);
+        }
+        langCard.appendChild(langChips);
+        langCard.appendChild(avxEl('div', 'avx-note avx-lang-hint', t('切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文同样即时还原，不会刷新页面')));
+
         setupPane.appendChild(lookCard);
-        const platCard = avxCard('运行平台', '');
+        const platCard = avxCard(t('运行平台'), '');
         const platRow = avxEl('div', 'avx-chips');
         const mkPlat = (label, mode) => {
             const chip = avxEl('button', 'avx-chip' + (AV_PLATFORM.forced === mode ? ' is-on' : ''), label);
@@ -7490,19 +10656,19 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             });
             return chip;
         };
-        platRow.append(mkPlat('自动识别', 'auto'), mkPlat('强制移动端', 'mobile'), mkPlat('强制桌面端', 'desktop'));
+        platRow.append(mkPlat(t('自动识别'), 'auto'), mkPlat(t('强制移动端'), 'mobile'), mkPlat(t('强制桌面端'), 'desktop'));
         platCard.appendChild(platRow);
         setupPane.appendChild(platCard);
-        const loginCard = avxCard('站点账号', settings.autoLogin ? '自动登录 开' : '自动登录 关');
+        const loginCard = avxCard(t('站点账号'), settings.autoLogin ? '自动登录 开' : '自动登录 关');
         loginCard.appendChild(loginPanel);
         setupPane.appendChild(loginCard);
         if (AV_PLATFORM.isMobile) {
-            const mobileCard = avxCard('移动端增强', '桌面端隐藏');
+            const mobileCard = avxCard(t('移动端增强'), t('桌面端隐藏'));
             mobileCard.appendChild(mobilePanel);
             setupPane.appendChild(mobileCard);
         }
-        const moduleCard = avxCard('模块开关', '一键启停');
-        const infoHubRow = avxSwitchRow('官方剧照与社区短评', '关闭后不再抓取与显示情报面板', settings.infoHub !== false, on => {
+        const moduleCard = avxCard(t('模块开关'), t('一键启停'));
+        const infoHubRow = avxSwitchRow(t('官方剧照与社区短评'), t('关闭后不再抓取与显示情报面板'), settings.infoHub !== false, on => {
             settings.infoHub = on;
             store.set('infoHub', on);
             if (!on) {
@@ -7516,7 +10682,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             log('🎬 已开启官方剧照与社区短评');
             if (!onPlayPage()) loadVideoInfo();
         }, true);
-        const quickBarRow = avxSwitchRow('快捷条', '播放器上的快捷操作条', settings.quickBar !== false, on => {
+        const quickBarRow = avxSwitchRow(t('快捷条'), t('播放器上的快捷操作条'), settings.quickBar !== false, on => {
             settings.quickBar = on;
             store.set('quickBar', on);
             if (!on) {
@@ -7531,15 +10697,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }, true);
         moduleCard.append(infoHubRow, quickBarRow);
         setupPane.appendChild(moduleCard);
-        const cacheCard = avxCard('缓存清理', '只清脚本缓存');
-        const cacheBtn = avxBtn('清除', { variant: 'danger', small: true });
-        cacheBtn.title = '清除本站的剧照、短评、影单、关键帧、女优资料等脚本缓存，三个大屏的数据与全部设置都会保留';
+        const cacheCard = avxCard(t('缓存清理'), t('只清脚本缓存'));
+        const cacheBtn = avxBtn(t('清除'), { variant: 'danger', small: true });
+        cacheBtn.title = t('清除本站的剧照、短评、影单、关键帧、女优资料等脚本缓存，三个大屏的数据与全部设置都会保留');
         const cacheNote = avxEl('div', 'avx-note', '');
         const refreshCacheNote = () => {
             const stats = scriptCacheStats();
             cacheNote.textContent = stats.count
-                ? `当前站点有 ${stats.count} 项脚本缓存，约 ${formatBytes(stats.bytes)}；清除后下次进入详情页会重新抓取。`
-                : '当前站点暂无脚本缓存。';
+                ? tv('当前站点有 {0} 项脚本缓存，约 {1}；清除后下次进入详情页会重新抓取。', [stats.count, formatBytes(stats.bytes)])
+                : t('当前站点暂无脚本缓存。');
         };
         cacheBtn.addEventListener('click', () => {
             const result = clearScriptCache();
@@ -7550,11 +10716,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             }
             log(`🧹 已清除本站脚本缓存 ${result.count} 项，释放约 ${formatBytes(result.bytes)}`);
         });
-        cacheCard.append(mkActionRow('清除本站缓存', '剧照 / 短评 / 关键帧等，不动大屏数据', '清除', cacheBtn), cacheNote);
+        cacheCard.append(mkActionRow(t('清除本站缓存'), t('剧照 / 短评 / 关键帧等，不动大屏数据'), t('清除'), cacheBtn), cacheNote);
         setupPane.appendChild(cacheCard);
         state.refreshCacheNote = refreshCacheNote;
         refreshCacheNote();
-        const quickCard = avxCard('快捷操作', '设置随改随存');
+        const quickCard = avxCard(t('快捷操作'), t('设置随改随存'));
         const actionRow = avxEl('div', 'avx-actions');
         resetPosBtn.classList.remove('btn', 'avx-btn-primary', 'avx-btn-ghost');
         btnSave.classList.remove('btn', 'avx-btn-primary');
@@ -7564,8 +10730,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         btnSave.innerHTML = avxSvg('<path d="m5 12 5 5 9-10"/>', { w: 1.9 }) + '<span>保存设置</span>';
         actionRow.append(resetPosBtn, btnSave);
         quickCard.appendChild(actionRow);
-        quickCard.appendChild(avxEl('div', 'avx-note', '保存设置：把当前所有开关与数值写入浏览器存储，下次打开自动恢复。重置位置：面板回到左上角默认位置。'));
+        quickCard.appendChild(avxEl('div', 'avx-note', t('保存设置：把当前所有开关与数值写入浏览器存储，下次打开自动恢复。重置位置：面板回到左上角默认位置。')));
+        quickCard.dataset.card = 'quick';
+        langCard.dataset.card = 'lang';
         setupPane.insertBefore(quickCard, setupPane.firstChild);
+        setupPane.insertBefore(langCard, quickCard.nextSibling);
 
         foot.addEventListener('click', () => logEl.classList.toggle('avx-log-open'));
         if (typeof MutationObserver === 'function') {
@@ -7644,14 +10813,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }, 2600);
         pageLifecycle.push(() => clearTimeout(tabTimer));
         syncRangeFills(panel);
-        log(`▶️ 系统初始化完成（${AV_PLATFORM.mode === 'mobile' ? '移动端' : '桌面端'}档位 · ${AV_PLATFORM.forced === 'auto' ? `自动识别 评分${AV_PLATFORM.score}` : '手动强制'}）`);
+        log('▶️ ' + tv('系统初始化完成（{0}档位 · {1} 评分{2}）', [AV_PLATFORM.mode === 'mobile' ? t('移动端') : t('桌面端'), AV_PLATFORM.forced === 'auto' ? t('自动识别') : t('手动强制'), AV_PLATFORM.score]));
         autoLogin();
 
         function btnFavFromKeys() {
             const node = avxEl('button', 'avx-btn avx-btn--sm');
             node.type = 'button';
-            node.textContent = '打开';
-            node.title = '在新标签页打开本网站的女优收藏页';
+            node.textContent = t('打开');
+            node.title = t('在新标签页打开本网站的女优收藏页');
             node.addEventListener('click', openActressPage);
             return node;
         }
@@ -8500,7 +11669,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (state.loopBtn) {
             state.loopBtn.classList.add('active');
             state.loopBtn.textContent = '↻';
-            state.loopBtn.title = `区间循环 ${formatSpan(seconds)}（点击关闭）`;
+            state.loopBtn.title = tv('区间循环 {0}（点击关闭）', [formatSpan(seconds)]);
         }
         log(`🔂 已开启区间循环：从当前起 ${formatSeconds(seconds)}`);
     }
@@ -8510,7 +11679,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (state.loopBtn) {
             state.loopBtn.classList.remove('active');
             state.loopBtn.textContent = '↻';
-            state.loopBtn.title = '区间循环';
+            state.loopBtn.title = t('区间循环');
         }
         log('⏹️ 已关闭区间循环');
     }
@@ -8548,7 +11717,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     }
     function createQuickControls() {
         if (!settings.quickBar) return;
-        if (av123Bridge.remoteDriven) return;
+        if (av123Bridge.remoteDriven && !av123EmbedFullscreen()) return;
         const container = state.container;
         if (!container) return;
         if (container.closest(PREVIEW_HOST_SELECTOR)) return;
@@ -8585,14 +11754,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         midGroup.appendChild(createDivider());
         midGroup.appendChild(outerForward);
         state.pipBtn = createButton('⧉', 'quick-btn quick-pip-btn');
-        state.pipBtn.title = '画中画 (P)';
+        state.pipBtn.title = t('画中画 (P)');
         state.pipBtn.addEventListener('click', togglePictureInPicture);
         rightGroup.appendChild(createDivider());
         const loopWrapper = document.createElement('div');
         loopWrapper.className = 'quick-loop-wrapper';
         state.loopBtn = createButton('', 'quick-btn quick-loop-btn');
         state.loopBtn.textContent = '↻';
-        state.loopBtn.title = '区间循环';
+        state.loopBtn.title = t('区间循环');
         state.loopBtn.addEventListener('click', () => {
             if (state.loopActive) stopLoop();
             else toggleLoopMenu();
@@ -8608,14 +11777,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             state.loopMenu.appendChild(option);
         };
         LOOP_PRESETS.forEach(seconds => addMenuOption(`${formatSeconds(seconds)}循环`, () => startLoop(seconds)));
-        addMenuOption('自定义时间…', () => {
-            const input = window.prompt('请输入自定义循环时间（秒）:', '15');
+        addMenuOption(t('自定义时间…'), () => {
+            const input = window.prompt(t('请输入自定义循环时间（秒）:'), '15');
             if (input === null) return;
             const seconds = Number.parseFloat(input);
             if (Number.isFinite(seconds) && seconds > 0) startLoop(seconds);
             else log('⚠️ 输入无效');
         });
-        addMenuOption('关闭循环', stopLoop);
+        addMenuOption(t('关闭循环'), stopLoop);
         loopWrapper.append(state.loopBtn);
         rightGroup.appendChild(loopWrapper);
         rightGroup.appendChild(state.pipBtn);
@@ -8624,7 +11793,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const grip = document.createElement('span');
         grip.className = 'quick-grip';
         grip.textContent = '⠿';
-        grip.title = '拖动调整位置（双击复位）';
+        grip.title = t('拖动调整位置（双击复位）');
         grip.setAttribute('aria-hidden', 'true');
         quick.append(grip, leftGroup, midGroup, rightGroup);
         setupQuickDrag(quick, grip);
@@ -8670,6 +11839,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         theater: null,
         settingsPushed: false
     };
+    function av123EmbedFullscreen() {
+        if (typeof document === 'undefined') return false;
+        if (quickFullscreenRoot()) return true;
+        const h = window.innerHeight || 0;
+        const sh = (typeof screen !== 'undefined' && screen && screen.height) || 0;
+        return Boolean(sh && h >= sh - 8);
+    }
+
     function av123OuterRemote() {
         return Boolean(av123Bridge.outer && !state.video);
     }
@@ -8888,7 +12065,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             av123Bridge.parentOrigin = origin;
             if (!av123Bridge.remoteDriven) {
                 av123Bridge.remoteDriven = true;
-                if (state.quick) teardownQuickControls();
+                if (state.quick && !av123EmbedFullscreen()) teardownQuickControls();
                 log('🔗 已接管 123AV 外层快捷条，帧内快捷条已隐藏');
             }
             av123BridgePostState();
@@ -8905,7 +12082,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (av123Bridge.embedWatched.has(video)) return;
         av123Bridge.embedWatched.add(video);
         const sync = () => {
-            if (av123Bridge.remoteDriven && state.quick) teardownQuickControls();
+            if (av123Bridge.remoteDriven && state.quick && !av123EmbedFullscreen()) teardownQuickControls();
             av123BridgePostState();
         };
         for (const type of ['play', 'playing', 'pause', 'ended', 'ratechange', 'seeked', 'loadedmetadata', 'volumechange']) {
@@ -8920,6 +12097,25 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         av123Bridge.embedBound = true;
         window.addEventListener('message', av123BridgeOnEmbedMessage, false);
         av123BridgeBindVideo(state.video);
+        // 123AV 全屏时全屏元素在跨域帧内，外层快捷条被遮住，改由帧内临时渲染一条
+        const syncEmbedQuick = () => {
+            if (!av123Bridge.remoteDriven) return;
+            if (av123EmbedFullscreen()) {
+                createQuickControls();
+                if (state.quick) {
+                    state.quick.classList.add('quick-visible');
+                    fitQuickControls();
+                }
+            } else if (state.quick) {
+                teardownQuickControls();
+            }
+        };
+        document.addEventListener('fullscreenchange', syncEmbedQuick);
+        document.addEventListener('webkitfullscreenchange', syncEmbedQuick);
+        window.addEventListener('resize', () => {
+            if (av123Bridge.remoteDriven && state.quick) fitQuickControls();
+        }, { passive: true });
+        runtime.after(300, syncEmbedQuick, 'av123-embed-quick-sync');
         for (const delay of [0, 400, 1200, 2400]) {
             runtime.after(delay, () => av123BridgePostState(), 'av123-embed-announce');
         }
@@ -8968,7 +12164,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             });
             button.append(glyph, text);
         }
-        button.title = `${direction === 'back' ? '后退' : '前进'} ${seconds} 秒`;
+        button.title = tv('{0} {1} 秒', [direction === 'back' ? '后退' : '前进', seconds]);
         button.addEventListener('click', () => {
             av123BridgeSend({ action: 'seek', delta });
             log(`${delta > 0 ? '⏩' : '⏪'} 跨帧跳转 ${Math.abs(delta)} 秒`);
@@ -8989,14 +12185,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             menu.appendChild(option);
         };
         LOOP_PRESETS.forEach(seconds => add(`${formatSeconds(seconds)}循环`, () => av123BridgeSend({ action: 'loop-start', seconds })));
-        add('自定义时间…', () => {
-            const input = window.prompt('请输入自定义循环时间（秒）:', '15');
+        add(t('自定义时间…'), () => {
+            const input = window.prompt(t('请输入自定义循环时间（秒）:'), '15');
             if (input === null) return;
             const seconds = Number.parseFloat(input);
             if (Number.isFinite(seconds) && seconds > 0) av123BridgeSend({ action: 'loop-start', seconds });
             else log('⚠️ 输入无效');
         });
-        add('关闭循环', () => av123BridgeSend({ action: 'loop-stop' }));
+        add(t('关闭循环'), () => av123BridgeSend({ action: 'loop-stop' }));
         return menu;
     }
     function av123BridgePlaceLoopMenu(menu) {
@@ -9066,7 +12262,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         mid.appendChild(av123BarSeek(coreStep, 'back'));
         const play = createButton('', 'quick-btn quick-play-btn');
         play.innerHTML = QUICK_PLAY_SVG;
-        play.title = '播放';
+        play.title = t('播放');
         play.addEventListener('click', () => av123BridgeSend({ action: 'toggle' }));
         av123Bridge.playBtn = play;
         mid.appendChild(play);
@@ -9075,7 +12271,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         mid.appendChild(outerForward);
         right.appendChild(createDivider());
         const loop = createButton('↻', 'quick-btn quick-loop-btn');
-        loop.title = '区间循环';
+        loop.title = t('区间循环');
         loop.addEventListener('click', () => {
             const last = av123Bridge.lastState || {};
             if (last.loopActive) av123BridgeSend({ action: 'loop-stop' });
@@ -9084,7 +12280,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         av123Bridge.loopBtn = loop;
         right.appendChild(loop);
         const pip = createButton('⧉', 'quick-btn quick-pip-btn');
-        pip.title = '画中画 (P)';
+        pip.title = t('画中画 (P)');
         pip.addEventListener('click', () => av123BridgeSend({ action: 'pip' }));
         right.appendChild(pip);
         bar.append(left, mid, right);
@@ -9680,9 +12876,22 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const text = cue ? cue.text : '';
         if (!force && text === state.activeCueText && el.textContent === text) return;
         state.activeCueText = text;
+        // 全屏 / 切集后可能残留旧节点，先并回唯一实例并清掉多余字幕层
+        pruneSubtitleLayers(el);
         avxWriteText(el, text);
         avxWriteStyle(el, 'display', text ? 'block' : 'none');
-        if (text) syncSubtitleGeometry(true);
+        syncSubtitleGeometry(true);
+    }
+
+    function pruneSubtitleLayers(keep) {
+        const nodes = document.querySelectorAll('.custom-subtitle');
+        if (nodes.length <= 1) return;
+        for (const node of nodes) {
+            if (node === keep) continue;
+            node.textContent = '';
+            node.remove();
+        }
+        if (state.subtitleEl !== keep) state.subtitleEl = keep;
     }
     function applySubtitleOffset(offset) {
         settings.subtitleOffset = offset;
@@ -9713,6 +12922,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         subtitleGeomAt = now;
         const host = subtitleHost();
         if (host && el.parentElement !== host) {
+            pruneSubtitleLayers(el);
             ensurePositioned(host);
             host.appendChild(el);
         }
@@ -9744,8 +12954,22 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         };
         window.addEventListener('scroll', schedule, { passive: true, capture: true });
         window.addEventListener('resize', schedule, { passive: true });
-        document.addEventListener('fullscreenchange', () => syncSubtitleGeometry(true));
-        document.addEventListener('webkitfullscreenchange', () => syncSubtitleGeometry(true));
+        // 全屏切换后 videoRect 需要等一帧才稳定，连打两拍确保几何落在正确位置
+        const onFullscreen = () => {
+            // 全屏会把字幕层提到新的顶层容器，旧层留在原处停在上句，必须先收掉
+            if (state.subtitleEl) pruneSubtitleLayers(state.subtitleEl);
+            syncSubtitleGeometry(true);
+            requestAnimationFrame(() => {
+                if (state.subtitleEl) pruneSubtitleLayers(state.subtitleEl);
+                syncSubtitleGeometry(true);
+            });
+            setTimeout(() => {
+                if (state.subtitleEl) pruneSubtitleLayers(state.subtitleEl);
+                syncSubtitleGeometry(true);
+            }, 120);
+        };
+        document.addEventListener('fullscreenchange', onFullscreen);
+        document.addEventListener('webkitfullscreenchange', onFullscreen);
     }
     function subtitleFontPx(videoRect) {
         const base = clamp(settings.subtitleFontSize, FONT_SIZE_MIN, FONT_SIZE_MAX);
@@ -9821,7 +13045,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         if (!snapshot || typeof snapshot.text !== 'string' || !snapshot.text) return false;
         if (snapshot.text.length > SUBTITLE_SNAPSHOT_MAX) return false;
-        const ok = applySubtitleText(snapshot.text, '恢复的字幕', snapshot.name || '已缓存的字幕');
+        const ok = applySubtitleText(snapshot.text, t('恢复的字幕'), snapshot.name || '已缓存的字幕');
         if (ok) log('📍 已自动恢复上次加载的字幕（可在面板中清除）');
         return ok;
     }
@@ -9840,6 +13064,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         state.subtitleSource = '';
         state.activeCueText = '';
         state.cueCursor = -1;
+        // 所有字幕层都要清，否则全屏切换留下的旧层会停在上一次的字幕上
+        for (const node of document.querySelectorAll('.custom-subtitle')) {
+            node.textContent = '';
+            node.style.display = 'none';
+        }
         if (state.subtitleEl) {
             state.subtitleEl.textContent = '';
             state.subtitleEl.style.display = 'none';
@@ -10683,7 +13912,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 return;
             }
             const text = await decodeSubtitleBuffer(payload);
-            if (applySubtitleText(text, '字幕', name || url.split('/').pop())) {
+            if (applySubtitleText(text, t('字幕'), name || url.split('/').pop())) {
                 closeSubtitlePicker();
                 log('📍 已写入本地快照，刷新本页或重进该视频会自动恢复；点「清除字幕」可移除');
             } else {
@@ -10717,7 +13946,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             if (!button) return;
             button.dataset.busy = '';
             button.disabled = false;
-            button.textContent = '下载';
+            button.textContent = t('下载');
         };
         if (button) {
             button.dataset.busy = '1';
@@ -10795,9 +14024,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function buildPickerGrip() {
         const grip = document.createElement('span');
         grip.className = 'avx-subtitle-picker-grip';
-        grip.title = '拖动调整窗口大小 · 双击复位';
+        grip.title = t('拖动调整窗口大小 · 双击复位');
         grip.setAttribute('role', 'separator');
-        grip.setAttribute('aria-label', '拖动调整字幕列表大小');
+        grip.setAttribute('aria-label', t('拖动调整字幕列表大小'));
         grip.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M15 5.5 5.5 15M15 9.5 9.5 15M15 13.5l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
         return grip;
     }
@@ -10870,10 +14099,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         header.className = 'avx-subtitle-picker-header';
         const title = document.createElement('span');
         title.className = 'avx-subtitle-picker-title';
-        title.textContent = `选择字幕 (${items.length})`;
+        title.textContent = tv('选择字幕 ({0})', [items.length]);
         const closeBtn = document.createElement('span');
         closeBtn.className = 'avx-subtitle-picker-close';
-        closeBtn.textContent = '[关闭]';
+        closeBtn.textContent = t('[关闭]');
         closeBtn.addEventListener('click', closeSubtitlePicker);
         header.append(title, closeBtn);
         list.appendChild(header);
@@ -10904,13 +14133,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 return button;
             };
             if (item.external) {
-                acts.appendChild(makeAct('打开', true, '在新标签页打开字幕详情页', () => {
+                acts.appendChild(makeAct(t('打开'), true, t('在新标签页打开字幕详情页'), () => {
                     closeSubtitlePicker();
                     GM_openInTab(item.url, { active: true });
                 }));
             } else {
-                acts.appendChild(makeAct('应用', true, '加载这条字幕并立即显示', () => loadRemoteSubtitle(item.url, item.name)));
-                const dlBtn = makeAct('下载', false, '把这条字幕保存到本地', () => downloadSubtitleFile(item, dlBtn));
+                acts.appendChild(makeAct(t('应用'), true, t('加载这条字幕并立即显示'), () => loadRemoteSubtitle(item.url, item.name)));
+                const dlBtn = makeAct(t('下载'), false, t('把这条字幕保存到本地'), () => downloadSubtitleFile(item, dlBtn));
                 acts.appendChild(dlBtn);
             }
             row.append(name, acts);
@@ -11354,7 +14583,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     }
     function audioPaintPanel() {
         const gain = clamp(Number(settings.audioGain) || 0, AUDIO_GAIN_MIN, AUDIO_GAIN_MAX);
-        if (state.audioGainLabel) state.audioGainLabel.textContent = `音量 ${audioGainText(gain)}`;
+        if (state.audioGainLabel) state.audioGainLabel.textContent = tv('音量 {0}', [audioGainText(gain)]);
         if (state.audioSliderValue) {
             if (state.audioSliderValue.avxSet) state.audioSliderValue.avxSet(audioGainText(gain));
             else state.audioSliderValue.textContent = audioGainText(gain);
@@ -11420,7 +14649,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 'av-audio-empty';
-            empty.textContent = '没有检测到输出设备';
+            empty.textContent = t('没有检测到输出设备');
             list.appendChild(empty);
             return;
         }
@@ -11437,7 +14666,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 settings.audioDeviceId = item.deviceId;
                 settings.audioDeviceLabel = item.label;
                 audioApplySink(audioActiveVideo(), { silent: true });
-                audioSetStatus(`已选择：${item.label}`, '点「保存」写入本站配置');
+                audioSetStatus(tv('已选择：{0}', [item.label]), t('点「保存」写入本站配置'));
             });
             const name = document.createElement('span');
             name.className = 'av-audio-device-name';
@@ -11468,7 +14697,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const outputs = await audioListOutputs();
         if (outputs === null) {
             audioRenderDevices([]);
-            audioSetStatus('当前浏览器不支持声音设备路由', '需要 Chrome 或 Edge 110 及以上版本');
+            audioSetStatus(t('当前浏览器不支持声音设备路由'), t('需要 Chrome 或 Edge 110 及以上版本'));
             return;
         }
         const items = [{ deviceId: '', label: '系统默认输出', tag: settings.audioDeviceId ? '' : '已选' }];
@@ -11492,22 +14721,22 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     async function audioRequestPermission() {
         const media = navigator.mediaDevices;
         if (!media || typeof media.getUserMedia !== 'function') {
-            audioSetStatus('当前浏览器不支持设备授权', '');
+            audioSetStatus(t('当前浏览器不支持设备授权'), '');
             return;
         }
         try {
             const stream = await media.getUserMedia({ audio: true });
             for (const track of stream.getTracks()) track.stop();
             await audioRefreshDevices();
-            audioSetStatus('已授权，设备名称现已可见', '');
+            audioSetStatus(t('已授权，设备名称现已可见'), '');
         } catch (_) {
-            audioSetStatus('授权失败，设备名称可能仍为空', '可检查浏览器的麦克风权限');
+            audioSetStatus(t('授权失败，设备名称可能仍为空'), t('可检查浏览器的麦克风权限'));
         }
     }
     async function audioTestTone() {
         const ctx = audioContext();
         if (!ctx) {
-            audioSetStatus('当前浏览器不支持音频处理', '');
+            audioSetStatus(t('当前浏览器不支持音频处理'), '');
             return;
         }
         const sinkId = settings.audioRoute ? String(settings.audioDeviceId || '') : '';
@@ -11515,7 +14744,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             if (ctx.state === 'suspended') await ctx.resume();
             if (typeof ctx.setSinkId === 'function') await ctx.setSinkId(sinkId);
             else if (sinkId) {
-                audioSetStatus('当前浏览器不支持声音设备路由', '测试音将从系统默认输出播放');
+                audioSetStatus(t('当前浏览器不支持声音设备路由'), t('测试音将从系统默认输出播放'));
             }
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -11535,10 +14764,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 }
             }, 700);
             if (sinkId && typeof ctx.setSinkId === 'function') {
-                audioSetStatus(`测试音已播放：${settings.audioDeviceLabel || '所选设备'}`, '');
+                audioSetStatus(tv('测试音已播放：{0}', [settings.audioDeviceLabel || '所选设备']), '');
             }
         } catch (_) {
-            audioSetStatus('测试音播放失败', '请先点「授权设备」');
+            audioSetStatus(t('测试音播放失败'), t('请先点「授权设备」'));
         }
     }
     function audioSaveSettings() {
@@ -11546,7 +14775,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         store.set(siteAudioKey('Route'), settings.audioRoute);
         store.set(siteAudioKey('Device'), settings.audioDeviceId);
         store.set(siteAudioKey('DeviceLabel'), settings.audioDeviceLabel);
-        audioSetStatus(audioDefaultStatus(), '已保存到本站，切到另一个站点互不影响');
+        audioSetStatus(audioDefaultStatus(), t('已保存到本站，切到另一个站点互不影响'));
         log(`💾 ${audioSiteName()} 音频设置已保存`);
     }
     function clampAudioWinPosition(win) {
@@ -11589,20 +14818,20 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         header.className = 'avx-subtitle-picker-header';
         const title = document.createElement('span');
         title.className = 'avx-subtitle-picker-title';
-        title.textContent = '🎧 声音设备路由';
+        title.textContent = t('🎧 声音设备路由');
         const closeBtn = document.createElement('span');
         closeBtn.className = 'avx-subtitle-picker-close';
-        closeBtn.textContent = '[关闭]';
+        closeBtn.textContent = t('[关闭]');
         closeBtn.addEventListener('click', closeAudioWindow);
         header.append(title, closeBtn);
         const siteRow = document.createElement('div');
         siteRow.className = 'av-audio-site';
         const siteName = document.createElement('span');
         siteName.className = 'av-audio-site-name';
-        siteName.textContent = `当前站点：${audioSiteName()}`;
+        siteName.textContent = tv('当前站点：{0}', [audioSiteName()]);
         const badge = document.createElement('span');
         badge.className = 'av-audio-badge';
-        badge.textContent = '独立配置';
+        badge.textContent = t('独立配置');
         siteRow.append(siteName, badge);
         const toggle = document.createElement('label');
         toggle.className = 'av-audio-toggle';
@@ -11613,32 +14842,32 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         toggleText.className = 'av-audio-toggle-text';
         const toggleTitle = document.createElement('span');
         toggleTitle.className = 'av-audio-toggle-title';
-        toggleTitle.textContent = '启用声音设备路由';
+        toggleTitle.textContent = t('启用声音设备路由');
         const toggleHint = document.createElement('span');
         toggleHint.className = 'av-audio-toggle-hint';
-        toggleHint.textContent = '关掉则回到系统默认输出（不影响增益）';
+        toggleHint.textContent = t('关掉则回到系统默认输出（不影响增益）');
         toggleText.append(toggleTitle, toggleHint);
         toggle.append(checkbox, toggleText);
         const deviceHead = document.createElement('div');
         deviceHead.className = 'av-audio-site';
         const deviceTitle = document.createElement('span');
-        deviceTitle.textContent = '输出设备';
+        deviceTitle.textContent = t('输出设备');
         const refreshBtn = document.createElement('span');
         refreshBtn.className = 'avx-subtitle-picker-close';
-        refreshBtn.textContent = '刷新列表';
+        refreshBtn.textContent = t('刷新列表');
         deviceHead.append(deviceTitle, refreshBtn);
         const list = document.createElement('div');
         const actions = document.createElement('div');
         actions.className = 'av-audio-actions';
-        const authBtn = createButton('授权设备');
-        const testBtn = createButton('测试音');
-        const saveBtn = createButton('保存', 'avx-btn-primary');
+        const authBtn = createButton(t('授权设备'));
+        const testBtn = createButton(t('测试音'));
+        const saveBtn = createButton(t('保存'), 'avx-btn-primary');
         actions.append(authBtn, testBtn, saveBtn);
         const status = document.createElement('div');
         status.className = 'av-audio-status';
         const statusHint = document.createElement('div');
         statusHint.className = 'av-audio-status-hint';
-        statusHint.textContent = '切到另一个站点会读取它自己的设备与音量，两边互不影响';
+        statusHint.textContent = t('切到另一个站点会读取它自己的设备与音量，两边互不影响');
         win.append(header, siteRow, toggle, deviceHead, list, actions, status, statusHint);
         state.audioWin = win;
         state.audioDeviceList = list;
@@ -11862,9 +15091,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             }
             return out;
         };
-        const actress = listOf('演員', '/actors/').concat(listOf('演员', '/actors/'));
-        const genre = listOf('類別', '/tags').concat(listOf('类别', '/tags'));
-        const makerBox = valueOf('片商') || valueOf('發行商') || valueOf('发行商') || valueOf('製作商');
+        const actress = listOf(t('演員'), '/actors/').concat(listOf(t('演员'), '/actors/'));
+        const genre = listOf(t('類別'), '/tags').concat(listOf(t('类别'), '/tags'));
+        const makerBox = valueOf(t('片商')) || valueOf(t('發行商')) || valueOf(t('发行商')) || valueOf(t('製作商'));
         let maker = '';
         if (makerBox) {
             const anchor = makerBox.querySelector('a');
@@ -12341,17 +15570,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         collect(read());
         const baseCount = known.size - out.length;
         const startScope = favoriteLiveScope();
-        backupLog(`🪟 页内翻页起点：容器链接 ${scopeCards(startScope).length} 条，已知 ${known.size} 条，本次新增 ${out.length} 条`);
+        backupLog(tv('🪟 页内翻页起点：容器链接 {0} 条，已知 {1} 条，本次新增 {2} 条', [scopeCards(startScope).length, known.size, out.length]));
         let page = 1;
         while (!ui.cancelled && out.length < limit) {
             const target = favoritePagerLink(document, page + 1);
             if (!target) {
-                backupLog('🪟 页内已没有可点的下一页，停止抓取');
+                backupLog(t('🪟 页内已没有可点的下一页，停止抓取'));
                 break;
             }
             const href = target.getAttribute('href') || '';
             if (href && !/^#/.test(href) && !/^javascript:/i.test(href)) {
-                backupLog('🪟 页内翻页需要真实跳转，改走隐藏框架');
+                backupLog(t('🪟 页内翻页需要真实跳转，改走隐藏框架'));
                 break;
             }
             const before = signature();
@@ -12362,15 +15591,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             }
             if (!(await waitChange(before, 48))) {
                 const scope = favoriteLiveScope();
-                backupLog(`🪟 页内翻页第 ${page + 1} 页没有读到新条目（当前容器链接 ${scopeCards(scope).length} 条）`);
+                backupLog(tv('🪟 页内翻页第 {0} 页没有读到新条目（当前容器链接 {1} 条）', [page + 1, scopeCards(scope).length]));
                 break;
             }
             page++;
             const added = collect(read());
-            backupLog(`🪟 页内翻页第 ${page} 页：新增 ${added} 条，累计新增 ${out.length} 条`);
+            backupLog(tv('🪟 页内翻页第 {0} 页：新增 {1} 条，累计新增 {2} 条', [page, added, out.length]));
             setBackupProgress(ui, Math.min(0.4, ((baseCount + out.length) / limit) * 0.4));
             if (!added) {
-                backupLog('🪟 页内翻页没有再新增条目，停止抓取');
+                backupLog(t('🪟 页内翻页没有再新增条目，停止抓取'));
                 break;
             }
             await backupSleep(240);
@@ -12383,9 +15612,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     home.click();
                     await waitChange(before, 24);
                 } catch (_) {
-                    backupLog('🪟 页内抓取完成，但切回第 1 页失败');
+                    backupLog(t('🪟 页内抓取完成，但切回第 1 页失败'));
                 }
-                backupLog('🪟 已切回收藏第 1 页');
+                backupLog(t('🪟 已切回收藏第 1 页'));
             }
         }
         return out;
@@ -12403,14 +15632,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (IS_123AV_SITE) {
             if (/collection|favorite|favourite/i.test(location.href)) return location.href.split('#')[0].split('?')[0];
             const home = favoritesHomeUrl();
-            backupLog(`🔍 探测收藏页：${home}`);
+            backupLog(tv('🔍 探测收藏页：{0}', [home]));
             try {
                 const html = await gmRequest(home, { timeout: 15000 });
                 if (parseFavoriteCards(html).length) return home;
             } catch (error) {
                 debugLog(error);
             }
-            backupLog('⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址');
+            backupLog(t('⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址'));
             return home;
         }
         if (/favorite|favourite|collection|playlist|bookmark|mark|收藏|片单|片單/i.test(location.href)) return location.href.split('#')[0];
@@ -12418,7 +15647,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const candidates = [`${location.origin}${JABLE_FAVORITES_PATH}`, `${location.origin}/my/favourites/`, `${location.origin}/favorites`];
             for (const url of candidates) {
                 if (ui?.cancelled) return '';
-                backupLog(`🔍 探测收藏页：${url}`);
+                backupLog(tv('🔍 探测收藏页：{0}', [url]));
                 try {
                     const html = await gmRequest(url, { timeout: 15000 });
                     if (parseJableFavoriteCards(html).length) return url;
@@ -12427,7 +15656,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 }
                 await backupSleep(160);
             }
-            backupLog('⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址');
+            backupLog(t('⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址'));
             return `${location.origin}${JABLE_FAVORITES_PATH}`;
         }
         const seg = location.pathname.split('/').filter(Boolean)[0] || '';
@@ -12441,7 +15670,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         ];
         for (const url of candidates) {
             if (ui?.cancelled) return '';
-            backupLog(`🔍 探测收藏页：${url}`);
+            backupLog(tv('🔍 探测收藏页：{0}', [url]));
             try {
                 const html = await gmRequest(url, { timeout: 15000 });
                 if (parseFavoriteCards(html).length) return url;
@@ -12450,7 +15679,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             }
             await backupSleep(160);
         }
-        backupLog('⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址');
+        backupLog(t('⚠️ 未自动识别收藏页，请在“收藏页”输入框粘贴地址'));
         return favoritesHomeUrl();
     }
     async function collectFavoriteItems({ base, limit, ui }) {
@@ -12471,14 +15700,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             return added;
         };
         const finish = () => {
-            if (out.length >= limit) backupLog(`⚠️ 已到数量上限 ${limit}，要备份全部请把上限调大`);
+            if (out.length >= limit) backupLog(tv('⚠️ 已到数量上限 {0}，要备份全部请把上限调大', [limit]));
             return out;
         };
         if (jableList) {
-            backupLog('🪟 Jable 使用页面内翻页：请保持在收藏第 1 页');
+            backupLog(t('🪟 Jable 使用页面内翻页：请保持在收藏第 1 页'));
             const added = adopt(await favoriteLivePagerCards(limit, ui, seen));
-            if (added) backupLog(`🪟 Jable 页内翻页完成，共 ${out.length} 条`);
-            else backupLog('⚠️ 当前页面没有找到收藏列表，请先回到收藏第 1 页再开始备份');
+            if (added) backupLog(tv('🪟 Jable 页内翻页完成，共 {0} 条', [out.length]));
+            else backupLog(t('⚠️ 当前页面没有找到收藏列表，请先回到收藏第 1 页再开始备份'));
             return finish();
         }
         let declaredPages = 0;
@@ -12486,35 +15715,35 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         for (let page = 1; page <= maxPages; page++) {
             if (ui.cancelled) break;
             const url = favoritePageUrl(base, page);
-            backupLog(`📥 第 ${page} 页：${url}`);
+            backupLog(tv('📥 第 {0} 页：{1}', [page, url]));
             let payload = '';
             try {
                 payload = await gmRequest(url, { timeout: 20000 });
             } catch (error) {
-                backupLog(`⚠️ 第 ${page} 页读取失败：${error?.message || error}`);
+                backupLog(tv('⚠️ 第 {0} 页读取失败：{1}', [page, error?.message || error]));
                 break;
             }
             const text = typeof payload === 'string' ? payload : '';
             lastSnippet = text.replace(/\s+/g, ' ').slice(0, 120);
             if (!declaredPages) {
                 declaredPages = favoriteMaxPage(text);
-                if (declaredPages > 1) backupLog(`🧭 收藏页共 ${declaredPages} 页（每页约 ${perPage} 条）`);
+                if (declaredPages > 1) backupLog(tv('🧭 收藏页共 {0} 页（每页约 {1} 条）', [declaredPages, perPage]));
             }
             const added = adopt(favoriteCardsFromPayload(text, jableList));
             if (!added) {
-                if (page === 1) backupLog('⚠️ 该地址没有解析到收藏卡片，请确认已登录并在收藏页地址栏粘贴正确地址');
+                if (page === 1) backupLog(t('⚠️ 该地址没有解析到收藏卡片，请确认已登录并在收藏页地址栏粘贴正确地址'));
                 else {
-                    backupLog(`🏁 第 ${page} 页没有新条目，分页结束，共 ${out.length} 条`);
-                    if (lastSnippet) backupLog(`🧪 末次响应片段：${lastSnippet}`);
+                    backupLog(tv('🏁 第 {0} 页没有新条目，分页结束，共 {1} 条', [page, out.length]));
+                    if (lastSnippet) backupLog(tv('🧪 末次响应片段：{0}', [lastSnippet]));
                 }
                 break;
             }
-            backupLog(`📄 第 ${page} 页新增 ${added} 条，累计 ${out.length} 条`);
+            backupLog(tv('📄 第 {0} 页新增 {1} 条，累计 {2} 条', [page, added, out.length]));
             setBackupProgress(ui, Math.min(0.4, (out.length / limit) * 0.4));
             if (out.length >= limit) break;
             await backupSleep(240);
         }
-        if (declaredPages && out.length < limit && out.length < declaredPages * perPage) backupLog(`⚠️ 站点声明 ${declaredPages} 页，本次只收到 ${out.length} 条，后续页可能被登录态或反爬拦截`);
+        if (declaredPages && out.length < limit && out.length < declaredPages * perPage) backupLog(tv('⚠️ 站点声明 {0} 页，本次只收到 {1} 条，后续页可能被登录态或反爬拦截', [declaredPages, out.length]));
         return finish();
     }
     async function fillFavoriteDetails(items, fields, ui) {
@@ -12551,7 +15780,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                         if (wantThumb && !item.thumb && detail.cover) item.thumb = detail.cover;
                     }
                 } catch (_) {
-                    backupLog(`⚠️ 站点详情读取失败：${item.code || item.name}`);
+                    backupLog(tv('⚠️ 站点详情读取失败：{0}', [item.code || item.name]));
                 }
             };
             const readJavDb = async () => {
@@ -12559,7 +15788,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 const info = await fetchJavDbBackupInfo(item.code);
                 if (!info) {
                     clearMeta();
-                    backupLog(`⚠️ JavDB 未找到：${item.code}`);
+                    backupLog(tv('⚠️ JavDB 未找到：{0}', [item.code]));
                     return false;
                 }
                 if (wantName && nameMissing()) {
@@ -12580,13 +15809,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 if (item.code) await readJavDb();
                 else {
                     clearMeta();
-                    backupLog(`⚠️ 缺少番号，无法到 JavDB 查询：${item.name || item.href}`);
+                    backupLog(tv('⚠️ 缺少番号，无法到 JavDB 查询：{0}', [item.name || item.href]));
                 }
             }
             if (!siteDone && ((wantName && nameMissing()) || (wantThumb && !item.thumb))) await readSite();
             done++;
             setBackupProgress(ui, 0.4 + 0.3 * (done / items.length));
-            if (done % 5 === 0 || done === items.length) backupLog(`🧾 详情 ${done}/${items.length}`);
+            if (done % 5 === 0 || done === items.length) backupLog(tv('🧾 详情 {0}/{1}', [done, items.length]));
             return item;
         });
     }
@@ -12628,9 +15857,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 }
                 done++;
                 setBackupProgress(ui, 0.7 + 0.3 * (done / items.length));
-                if (done % 5 === 0 || done === items.length) backupLog(`🖼 缩略图 ${done}/${items.length}`);
+                if (done % 5 === 0 || done === items.length) backupLog(tv('🖼 缩略图 {0}/{1}', [done, items.length]));
                 if (!image) {
-                    backupLog(`⚠️ 缩略图下载失败：${item.code || item.name}`);
+                    backupLog(tv('⚠️ 缩略图下载失败：{0}', [item.code || item.name]));
                     return null;
                 }
 
@@ -12781,14 +16010,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const ui = state.favoriteBackup;
         if (!ui?.running) return;
         ui.cancelled = true;
-        backupLog('⏹ 已请求停止，将在当前步骤后中断');
+        backupLog(t('⏹ 已请求停止，将在当前步骤后中断'));
     }
     async function startFavoriteBackup() {
         const ui = state.favoriteBackup;
         if (!ui || ui.running) return;
         const fields = backupSelectedFields();
         if (!fields.size) {
-            backupLog('⚠️ 请至少勾选一项要备份的内容');
+            backupLog(t('⚠️ 请至少勾选一项要备份的内容'));
             return;
         }
         const limit = Math.round(clamp(Number.parseInt(ui.limitInput.value, 10) || 50, 1, 2000));
@@ -12801,42 +16030,42 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         ui.cancelled = false;
         setBackupBusy(ui, true);
         setBackupProgress(ui, 0);
-        backupLog(`🚀 开始备份（${[...fields].join('、')}，上限 ${limit} 条）`);
+        backupLog(tv('🚀 开始备份（{0}，上限 {1} 条）', [[...fields].join('、'), limit]));
         try {
             const source = await resolveFavoriteSource(settings.backupSource, ui);
             if (!source) {
-                backupLog('⏹ 已停止');
+                backupLog(t('⏹ 已停止'));
                 return;
             }
             ui.sourceInput.value = source;
             const items = await collectFavoriteItems({ base: source, limit, ui });
             if (ui.cancelled) {
-                backupLog('⏹ 已停止');
+                backupLog(t('⏹ 已停止'));
                 return;
             }
             if (!items.length) {
-                backupLog('⚠️ 没有可备份的收藏，请确认已登录并在收藏页地址栏粘贴正确地址');
+                backupLog(t('⚠️ 没有可备份的收藏，请确认已登录并在收藏页地址栏粘贴正确地址'));
                 return;
             }
-            backupLog(`✅ 收藏列表完成：${items.length} 条`);
+            backupLog(tv('✅ 收藏列表完成：{0} 条', [items.length]));
             await fillFavoriteDetails(items, fields, ui);
             if (ui.cancelled) {
-                backupLog('⏹ 已停止');
+                backupLog(t('⏹ 已停止'));
                 return;
             }
             const entries = await buildBackupEntries(items, fields, ui);
             if (ui.cancelled) {
-                backupLog('⏹ 已停止');
+                backupLog(t('⏹ 已停止'));
                 return;
             }
             const zip = buildBackupZip(entries);
             const filename = `收藏备份_${backupStamp()}.zip`;
             triggerBlobDownload(new Blob([zip], { type: 'application/zip' }), filename);
             setBackupProgress(ui, 1);
-            backupLog(`💾 已导出 ${filename}（${entries.length} 个文件，${formatBytes(zip.length)}）`);
+            backupLog(tv('💾 已导出 {0}（{1} 个文件，{2}）', [filename, entries.length, formatBytes(zip.length)]));
             log(`💾 收藏备份完成：${items.length} 条`);
         } catch (error) {
-            backupLog(`❌ 备份失败：${error?.message || error}`);
+            backupLog(tv('❌ 备份失败：{0}', [error?.message || error]));
         } finally {
             ui.running = false;
             setBackupBusy(ui, false);
@@ -12863,10 +16092,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         header.className = 'av-backup-header';
         const title = document.createElement('span');
         title.className = 'av-backup-title';
-        title.textContent = '收藏批量备份';
+        title.textContent = t('收藏批量备份');
         const closeBtn = document.createElement('span');
         closeBtn.className = 'av-backup-close';
-        closeBtn.textContent = '[关闭]';
+        closeBtn.textContent = t('[关闭]');
         closeBtn.addEventListener('click', closeFavoriteBackup);
         header.append(title, closeBtn);
         const fieldsWrap = document.createElement('div');
@@ -12894,16 +16123,16 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const sourceLine = document.createElement('div');
         sourceLine.className = 'av-backup-line';
         const sourceLabel = document.createElement('span');
-        sourceLabel.textContent = '收藏页';
+        sourceLabel.textContent = t('收藏页');
         const sourceInput = document.createElement('input');
         sourceInput.type = 'text';
-        sourceInput.placeholder = '留空自动识别，或粘贴收藏/片单地址';
+        sourceInput.placeholder = t('留空自动识别，或粘贴收藏/片单地址');
         sourceInput.value = settings.backupSource || favoritesHomeUrl();
         sourceLine.append(sourceLabel, sourceInput);
         const limitLine = document.createElement('div');
         limitLine.className = 'av-backup-line';
         const limitLabel = document.createElement('span');
-        limitLabel.textContent = '数量上限';
+        limitLabel.textContent = t('数量上限');
         const limitInput = document.createElement('input');
         limitInput.type = 'number';
         limitInput.min = '1';
@@ -12916,12 +16145,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const startBtn = document.createElement('button');
         startBtn.type = 'button';
         startBtn.className = 'av-backup-btn primary';
-        startBtn.textContent = '开始备份';
+        startBtn.textContent = t('开始备份');
         startBtn.addEventListener('click', startFavoriteBackup);
         const stopBtn = document.createElement('button');
         stopBtn.type = 'button';
         stopBtn.className = 'av-backup-btn';
-        stopBtn.textContent = '停止';
+        stopBtn.textContent = t('停止');
         stopBtn.disabled = true;
         stopBtn.addEventListener('click', stopFavoriteBackup);
         actions.append(startBtn, stopBtn);
@@ -12933,7 +16162,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         logEl.className = 'av-backup-log';
         const hint = document.createElement('div');
         hint.className = 'av-backup-hint';
-        hint.textContent = '番号、名称、缩略图取自收藏列表，女优、类型、发行商一律到 JavDB 搜索下载；列表缺名称或缩略图时才到 JavDB 找。Jable 请停留在收藏第 1 页再开始抓取，输出 info.csv、info.json 与缩略图。';
+        hint.textContent = t('番号、名称、缩略图取自收藏列表，女优、类型、发行商一律到 JavDB 搜索下载；列表缺名称或缩略图时才到 JavDB 找。Jable 请停留在收藏第 1 页再开始抓取，输出 info.csv、info.json 与缩略图。');
         win.append(header, fieldsWrap, sourceLine, limitLine, actions, progress, logEl, hint);
         for (const type of ['mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) {
             win.addEventListener(type, event => event.stopPropagation());
@@ -12951,7 +16180,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         applyUiStyles();
         makeDraggable(win, header, { x: 'backupX', y: 'backupY' }, () => clampBackupPosition(win));
         clampBackupPosition(win);
-        backupLog(`📌 当前收藏页猜测：${favoriteSourceGuess()}`);
+        backupLog(tv('📌 当前收藏页猜测：{0}', [favoriteSourceGuess()]));
     }
     function actressEntryUrl(item) {
         const url = String(item && item.url ? item.url : '');
@@ -13004,7 +16233,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const star = document.createElement('span');
             star.className = 'av-star';
             star.textContent = '★';
-            star.title = `${index} 星`;
+            star.title = tv('{0} 星', [index]);
             star.addEventListener('click', event => {
                 event.preventDefault();
                 event.stopPropagation();
@@ -13068,8 +16297,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         check.type = 'checkbox';
         check.className = 'av-actress-check';
         check.dataset.fold = folded;
-        check.title = '选择这位女优，以便批量操作';
-        check.setAttribute('aria-label', `选择 ${item.name}`);
+        check.title = t('选择这位女优，以便批量操作');
+        check.setAttribute('aria-label', tv('选择 {0}', [item.name]));
         const avatar = document.createElement('span');
         avatar.className = 'av-actress-avatar';
         avatar.dataset.fold = folded;
@@ -13083,7 +16312,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         name.href = actressEntryUrl(item);
         name.target = '_blank';
         name.rel = 'noopener noreferrer';
-        name.title = `打开 ${item.name} 的女优作品列表`;
+        name.title = tv('打开 {0} 的女优作品列表', [item.name]);
         const meta = document.createElement('div');
         meta.className = 'av-actress-meta';
         meta.textContent = actressMetaLine(item);
@@ -13105,14 +16334,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const detail = document.createElement('button');
         detail.type = 'button';
         detail.className = 'av-actress-detail';
-        detail.textContent = '详情';
-        detail.title = `查看 ${item.name} 的档案与观看记录`;
+        detail.textContent = t('详情');
+        detail.title = tv('查看 {0} 的档案与观看记录', [item.name]);
         detail.addEventListener('click', () => openActressSheet(owner, item));
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'av-actress-del';
-        del.textContent = '移除';
-        del.title = '从女优收藏中移除';
+        del.textContent = t('移除');
+        del.title = t('从女优收藏中移除');
         del.addEventListener('click', () => {
             actressFavRemove(owner, item.name);
             log(`🗑 已移除女优收藏：${item.name}`);
@@ -13149,7 +16378,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         local.href = actressEntryUrl(item);
         local.target = '_blank';
         local.rel = 'noopener noreferrer';
-        local.textContent = `${itemLabel(item.site || SITE_TAG)} 作品列表`;
+        local.textContent = tv('{0} 作品列表', [itemLabel(item.site || SITE_TAG)]);
         wrap.appendChild(local);
         for (const link of actressExternalLinks(item.name, profile)) {
             const anchor = document.createElement('a');
@@ -13170,7 +16399,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const input = document.createElement('input');
         input.className = 'av-sheet-input';
         input.type = 'text';
-        input.placeholder = '输入标签后回车（如：短发 / 演技派）';
+        input.placeholder = t('输入标签后回车（如：短发 / 演技派）');
         input.maxLength = 16;
         host.append(chips, input);
         const paint = () => {
@@ -13184,7 +16413,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 const kill = document.createElement('button');
                 kill.type = 'button';
                 kill.textContent = '×';
-                kill.title = `移除标签 ${tag}`;
+                kill.title = tv('移除标签 {0}', [tag]);
                 kill.addEventListener('click', () => {
                     const next = actressMetaOf(name).tags.filter(item => item !== tag);
                     actressMetaPatch(name, { tags: next });
@@ -13225,7 +16454,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (!stats.items.length) {
             const empty = document.createElement('div');
             empty.className = 'av-actress-meta';
-            empty.textContent = '本机还没有这位女优的观看记录。看完一部后会自动出现在这里。';
+            empty.textContent = t('本机还没有这位女优的观看记录。看完一部后会自动出现在这里。');
             wrap.appendChild(empty);
             return wrap;
         }
@@ -13312,11 +16541,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         close.type = 'button';
         close.className = 'av-sheet-close';
         close.textContent = '✕';
-        close.title = '关闭';
+        close.title = t('关闭');
         close.addEventListener('click', () => closeActressSheet());
         head.append(avatar, names, close);
         card.appendChild(head);
-        const profileSection = actressSheetSection('女优信息');
+        const profileSection = actressSheetSection(t('女优信息'));
         const profileGrid = document.createElement('div');
         profileGrid.className = 'av-sheet-stats';
         profileSection.appendChild(profileGrid);
@@ -13326,8 +16555,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const profileRefresh = document.createElement('button');
         profileRefresh.type = 'button';
         profileRefresh.className = 'av-sheet-retry';
-        profileRefresh.textContent = '刷新档案';
-        profileRefresh.title = '按 本站 → JavDB → JavBus → 维基百科 重新抓取头像与档案';
+        profileRefresh.textContent = t('刷新档案');
+        profileRefresh.title = t('按 本站 → JavDB → JavBus → 维基百科 重新抓取头像与档案');
         profileSection.appendChild(profileRefresh);
         card.appendChild(profileSection);
         const paintProfile = () => {
@@ -13335,26 +16564,26 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             profileGrid.replaceChildren();
             const born = [info.birthday, info.age ? `${info.age} 岁` : ''].filter(Boolean).join(' · ');
             if (born) {
-                const cell = actressSheetStat('出生', born);
+                const cell = actressSheetStat(t('出生'), born);
                 cell.classList.add('is-wide');
                 profileGrid.appendChild(cell);
             }
             const shape = [info.height, info.cup ? `${info.cup} 杯` : '', info.bust, info.waist, info.hip].filter(Boolean).join(' · ');
             if (shape) {
-                const cell = actressSheetStat('身型', shape);
+                const cell = actressSheetStat(t('身型'), shape);
                 cell.classList.add('is-wide');
                 profileGrid.appendChild(cell);
             }
-            if (info.siteWorks) profileGrid.appendChild(actressSheetStat('本站影片', `${info.siteWorks} 部`));
-            if (info.busWorks) profileGrid.appendChild(actressSheetStat('JavBus 影片', `${info.busWorks} 部`));
-            if (info.works) profileGrid.appendChild(actressSheetStat('JavDB 收录', `${info.works} 部`));
+            if (info.siteWorks) profileGrid.appendChild(actressSheetStat(t('本站影片'), tv('{0} 部', [info.siteWorks])));
+            if (info.busWorks) profileGrid.appendChild(actressSheetStat(t('JavBus 影片'), tv('{0} 部', [info.busWorks])));
+            if (info.works) profileGrid.appendChild(actressSheetStat(t('JavDB 收录'), tv('{0} 部', [info.works])));
             if (info.hobby) {
-                const cell = actressSheetStat('爱好', info.hobby);
+                const cell = actressSheetStat(t('爱好'), info.hobby);
                 cell.classList.add('is-wide');
                 profileGrid.appendChild(cell);
             }
             if (!profileGrid.children.length) {
-                const cell = actressSheetStat('档案', '暂未获取');
+                const cell = actressSheetStat(t('档案'), t('暂未获取'));
                 cell.classList.add('is-wide');
                 const strong = cell.querySelector('b');
                 if (strong) strong.classList.add('is-quiet');
@@ -13369,9 +16598,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 stamp = Math.max(stamp, at);
             }
             if (sources.length) {
-                profileHint.textContent = `来源 ${sources.join(' + ')} · ${formatRecordDate(stamp)}更新`;
+                profileHint.textContent = tv('来源 {0} · {1}更新', [sources.join(' + '), formatRecordDate(stamp)]);
             } else {
-                profileHint.textContent = '按 本站 → JavDB → JavBus → 维基百科 顺序抓取，前一个没有的字段由后一个补齐；Jable 没有女优资料，直接走站外。';
+                profileHint.textContent = t('按 本站 → JavDB → JavBus → 维基百科 顺序抓取，前一个没有的字段由后一个补齐；Jable 没有女优资料，直接走站外。');
             }
         };
         paintProfile();
@@ -13380,7 +16609,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             if (profileRefresh.dataset.busy === '1') return;
             profileRefresh.dataset.busy = '1';
             profileRefresh.disabled = true;
-            profileRefresh.textContent = '正在获取…';
+            profileRefresh.textContent = t('正在获取…');
             if (force) {
                 const profileKey = String(item.name ?? '').trim();
                 cacheForget(`busActor:${profileKey}`);
@@ -13392,7 +16621,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     if (state.actressSheet !== sheet || !sheet.isConnected) return;
                     profileRefresh.dataset.busy = '';
                     profileRefresh.disabled = false;
-                    profileRefresh.textContent = '刷新档案';
+                    profileRefresh.textContent = t('刷新档案');
                     const info = actressProfileOf(item.name) || {};
                     const source = actressAvatarSource(info);
                     if (source) actressPaintAvatarTo(avatar, item.name, source);
@@ -13412,27 +16641,27 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     debugLog(error, 'actress-profile');
                     profileRefresh.dataset.busy = '';
                     profileRefresh.disabled = false;
-                    profileRefresh.textContent = '刷新档案';
+                    profileRefresh.textContent = t('刷新档案');
                 });
         };
         profileRefresh.addEventListener('click', () => runProfileFetch(true));
         const knownProfile = actressProfileOf(item.name) || {};
         if (!actressProfileComplete(knownProfile)) setTimeout(runProfileFetch, 140);
-        const statSection = actressSheetSection('观看统计');
+        const statSection = actressSheetSection(t('观看统计'));
         const statGrid = document.createElement('div');
         statGrid.className = 'av-sheet-stats';
         statGrid.append(
-            actressSheetStat('已看部数', stats.works ? `${stats.works} 部` : '0 部'),
-            actressSheetStat('累计时长', stats.seconds >= 60 ? formatDuration(stats.seconds) : '—'),
-            actressSheetStat('最近观看', stats.lastAt ? formatRecordDate(stats.lastAt) : '—'),
-            actressSheetStat('本站收藏', added ? actressFavAgo(added) : '—')
+            actressSheetStat(t('已看部数'), stats.works ? `${stats.works} 部` : '0 部'),
+            actressSheetStat(t('累计时长'), stats.seconds >= 60 ? formatDuration(stats.seconds) : '—'),
+            actressSheetStat(t('最近观看'), stats.lastAt ? formatRecordDate(stats.lastAt) : '—'),
+            actressSheetStat(t('本站收藏'), added ? actressFavAgo(added) : '—')
         );
         statSection.appendChild(statGrid);
         card.appendChild(statSection);
-        const linkSection = actressSheetSection('直达');
+        const linkSection = actressSheetSection(t('直达'));
         linkSection.appendChild(actressSheetLinks(item));
         card.appendChild(linkSection);
-        const tagSection = actressSheetSection('标签');
+        const tagSection = actressSheetSection(t('标签'));
         const tagHost = document.createElement('div');
         tagHost.className = 'av-sheet-tags';
         tagSection.appendChild(tagHost);
@@ -13440,7 +16669,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         note.className = 'av-sheet-input';
         note.rows = 2;
         note.maxLength = 240;
-        note.placeholder = '备注（只保存在本机）';
+        note.placeholder = t('备注（只保存在本机）');
         note.value = actressMetaOf(item.name).note;
         note.addEventListener('change', () => {
             actressMetaPatch(item.name, { note: note.value });
@@ -13448,7 +16677,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         tagSection.appendChild(note);
         card.appendChild(tagSection);
         actressSheetTags(item.name, tagHost);
-        const workSection = actressSheetSection('最近观看');
+        const workSection = actressSheetSection(t('最近观看'));
         workSection.appendChild(actressSheetTimeline(item));
         card.appendChild(workSection);
         state.actressSheet = sheet;
@@ -13518,8 +16747,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 if (!hasX && !hasIg) {
                     const idle = document.createElement('span');
                     idle.className = 'av-actress-social-idle';
-                    idle.textContent = '无社交';
-                    idle.title = '未在 JavDB 找到这位女优的社交账号';
+                    idle.textContent = t('无社交');
+                    idle.title = t('未在 JavDB 找到这位女优的社交账号');
                     host.appendChild(idle);
                     return false;
                 }
@@ -13536,7 +16765,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 host.replaceChildren();
                 const idle = document.createElement('span');
                 idle.className = 'av-actress-social-idle';
-                idle.textContent = '无社交';
+                idle.textContent = t('无社交');
                 host.appendChild(idle);
                 return false;
             });
@@ -13589,7 +16818,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         titleRow.className = 'av-card-title';
         titleRow.append(iconSvg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'));
         const titleText = document.createElement('span');
-        titleText.textContent = `${label} 已收藏 ${list.length} 位女优`;
+        titleText.textContent = tv('{0} 已收藏 {1} 位女优', [label, list.length]);
         titleRow.appendChild(titleText);
         const sub = document.createElement('div');
         sub.className = 'av-card-subtitle';
@@ -13605,7 +16834,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const sync = document.createElement('button');
             sync.type = 'button';
             sync.className = 'av-btn';
-            sync.textContent = '重新同步收藏页';
+            sync.textContent = t('重新同步收藏页');
             sync.addEventListener('click', () => {
                 try {
                     sessionStorage.setItem('avSub:actressSyncReturn', actressUrl());
@@ -13631,7 +16860,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 : `正在等待首次同步。打开 ${itemLabel(site)} 女优收藏页后，脚本会自动把该页女优同步过来。`;
             if (!syncAt) status.classList.add('is-warn');
         } else {
-            status.textContent = 'Jable 没有官方女优收藏。请在任意 Jable 女优页点「收藏女优」加入，数据保存在本地。';
+            status.textContent = t('Jable 没有官方女优收藏。请在任意 Jable 女优页点「收藏女优」加入，数据保存在本地。');
         }
         const kpis = document.createElement('div');
         kpis.className = 'av-actress-kpis';
@@ -13654,9 +16883,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             node.append(lb, vv);
         };
         const newest = list.reduce((acc, item) => Math.max(acc, Number(item.addAt) || 0), 0);
-        mkKpi(kpiTotal, '收藏总数', String(list.length));
-        mkKpi(kpiSocial, '有社交账号', list.length ? '…' : '0');
-        mkKpi(kpiLatest, '最近添加', newest ? actressFavAgo(newest) : '—');
+        mkKpi(kpiTotal, t('收藏总数'), String(list.length));
+        mkKpi(kpiSocial, t('有社交账号'), list.length ? '…' : '0');
+        mkKpi(kpiLatest, t('最近添加'), newest ? actressFavAgo(newest) : '—');
         let watchedCount = 0;
         let watchedSeconds = 0;
         for (const item of list) {
@@ -13664,14 +16893,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             if (stats.works > 0) watchedCount += 1;
             watchedSeconds += stats.seconds;
         }
-        mkKpi(kpiWatched, '已看女优', watchedCount ? `${watchedCount} / ${list.length}` : '0');
+        mkKpi(kpiWatched, t('已看女优'), watchedCount ? `${watchedCount} / ${list.length}` : '0');
         kpis.append(kpiTotal, kpiWatched, kpiSocial, kpiLatest);
         if (watchedSeconds >= 60) {
             const watchedNote = document.createElement('div');
             watchedNote.className = 'av-actress-meta';
             watchedNote.style.marginTop = '6px';
             watchedNote.style.gridColumn = '1 / -1';
-            watchedNote.textContent = `这些女优的影片在本机累计观看 ${formatDuration(watchedSeconds)}`;
+            watchedNote.textContent = tv('这些女优的影片在本机累计观看 {0}', [formatDuration(watchedSeconds)]);
             kpis.appendChild(watchedNote);
         }
         card.append(head, ops, status, kpis);
@@ -13698,8 +16927,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const search = document.createElement('input');
         search.className = 'av-actress-search';
         search.type = 'search';
-        search.placeholder = '搜索女优或标签（简体 / 繁体 / 日文均可）';
-        search.setAttribute('aria-label', '搜索女优');
+        search.placeholder = t('搜索女优或标签（简体 / 繁体 / 日文均可）');
+        search.setAttribute('aria-label', t('搜索女优'));
         if (state.actressQuery) search.value = state.actressQuery;
         const SORT_LABELS = { recent: '最近添加', name: '名字', watch: '观看部数', rating: '我的评分' };
         const SORT_ORDER = ['recent', 'name', 'watch', 'rating'];
@@ -13707,11 +16936,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const sortBtn = document.createElement('button');
         sortBtn.type = 'button';
         sortBtn.className = 'av-actress-sort';
-        sortBtn.textContent = `排序：${SORT_LABELS[sortMode]}`;
+        sortBtn.textContent = tv('排序：{0}', [SORT_LABELS[sortMode]]);
         const viewWrap = document.createElement('div');
         viewWrap.className = 'av-actress-view';
         viewWrap.setAttribute('role', 'group');
-        viewWrap.setAttribute('aria-label', '视图切换');
+        viewWrap.setAttribute('aria-label', t('视图切换'));
         const VIEW_LABELS = { list: '列表', grid: '网格', wall: '大图' };
         const VIEW_ICONS = {
             list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2"/><circle cx="3.5" cy="12" r="1.2"/><circle cx="3.5" cy="18" r="1.2"/>',
@@ -13726,8 +16955,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const label = document.createElement('span');
             label.textContent = VIEW_LABELS[key];
             btn.appendChild(label);
-            btn.setAttribute('aria-label', `${VIEW_LABELS[key]}视图`);
-            btn.title = `切换到${VIEW_LABELS[key]}视图`;
+            btn.setAttribute('aria-label', tv('{0}视图', [VIEW_LABELS[key]]));
+            btn.title = tv('切换到{0}视图', [VIEW_LABELS[key]]);
             btn.classList.toggle('is-on', viewMode === key);
             btn.addEventListener('click', () => {
                 viewMode = key;
@@ -13741,13 +16970,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const exportBtn = document.createElement('button');
         exportBtn.type = 'button';
         exportBtn.className = 'av-actress-sort';
-        exportBtn.textContent = '导出';
-        exportBtn.title = '导出女优收藏为 JSON（含评分、标签、备注、档案）';
+        exportBtn.textContent = t('导出');
+        exportBtn.title = t('导出女优收藏为 JSON（含评分、标签、备注、档案）');
         const importBtn = document.createElement('button');
         importBtn.type = 'button';
         importBtn.className = 'av-actress-sort';
-        importBtn.textContent = '导入';
-        importBtn.title = '从 JSON 恢复女优收藏（同名合并，不会删除现有条目）';
+        importBtn.textContent = t('导入');
+        importBtn.title = t('从 JSON 恢复女优收藏（同名合并，不会删除现有条目）');
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = 'application/json,.json';
@@ -13755,8 +16984,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const bulk = document.createElement('button');
         bulk.type = 'button';
         bulk.className = 'av-actress-bulk is-danger';
-        bulk.textContent = '清空全部';
-        bulk.title = `清空${label}的全部女优收藏`;
+        bulk.textContent = t('清空全部');
+        bulk.title = tv('清空{0}的全部女优收藏', [label]);
         toolbar.append(search, sortBtn, viewWrap, exportBtn, importBtn, fileInput, bulk);
         const tagBar = document.createElement('div');
         tagBar.className = 'av-actress-tagbar';
@@ -13766,15 +16995,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const batchTag = document.createElement('button');
         batchTag.type = 'button';
         batchTag.className = 'av-actress-sort';
-        batchTag.textContent = '批量打标签';
+        batchTag.textContent = t('批量打标签');
         const batchRemove = document.createElement('button');
         batchRemove.type = 'button';
         batchRemove.className = 'av-actress-bulk is-danger';
-        batchRemove.textContent = '批量移除';
+        batchRemove.textContent = t('批量移除');
         const batchClear = document.createElement('button');
         batchClear.type = 'button';
         batchClear.className = 'av-actress-sort';
-        batchClear.textContent = '取消选择';
+        batchClear.textContent = t('取消选择');
         batchBar.append(batchCount, batchTag, batchRemove, batchClear);
         const grid = document.createElement('div');
         grid.className = 'av-actress-grid';
@@ -13802,7 +17031,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         };
         const paintBatch = () => {
             batchBar.classList.toggle('is-on', selected.size > 0);
-            batchCount.textContent = `已选 ${selected.size} 位`;
+            batchCount.textContent = tv('已选 {0} 位', [selected.size]);
         };
         const paintTagBar = () => {
             tagBar.replaceChildren();
@@ -13816,7 +17045,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             all.type = 'button';
             all.className = 'av-tag-chip';
             all.classList.toggle('is-on', !tagFilter);
-            all.textContent = `全部 ${list.length}`;
+            all.textContent = tv('全部 {0}', [list.length]);
             all.addEventListener('click', () => {
                 tagFilter = '';
                 state.actressTagFilter = '';
@@ -13859,10 +17088,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 batch.appendChild(row);
             }
             grid.appendChild(batch);
-            mkKpi(kpiTotal, '收藏总数', String(list.length));
+            mkKpi(kpiTotal, t('收藏总数'), String(list.length));
             applyFilter();
             loadActressSocials(grid, (found, settled) => {
-                mkKpi(kpiSocial, '有社交账号', settled >= list.length ? String(found) : `${found}`);
+                mkKpi(kpiSocial, t('有社交账号'), settled >= list.length ? String(found) : `${found}`);
             });
             paintBatch();
             paintTagBar();
@@ -13969,7 +17198,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const next = SORT_ORDER[(SORT_ORDER.indexOf(sortMode) + 1) % SORT_ORDER.length];
             sortMode = next;
             store.set('actressSort', sortMode);
-            sortBtn.textContent = `排序：${SORT_LABELS[sortMode]}`;
+            sortBtn.textContent = tv('排序：{0}', [SORT_LABELS[sortMode]]);
             renderGrid();
         });
         batchClear.addEventListener('click', () => {
@@ -13994,7 +17223,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         });
         batchRemove.addEventListener('click', () => {
             if (!selected.size) return;
-            if (!window.confirm(`确定从${label}收藏中移除选中的 ${selected.size} 位女优？`)) return;
+            if (!window.confirm(tv('确定从{0}收藏中移除选中的 {1} 位女优？', [label, selected.size]))) return;
             const names = sorted.filter(item => selected.has(foldActressName(item.name))).map(item => item.name);
             let removed = 0;
             for (const name of names) {
@@ -14005,7 +17234,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             refreshActressPage();
         });
         bulk.addEventListener('click', () => {
-            if (!window.confirm(`确定清空${label}的全部 ${list.length} 位女优收藏？此操作不可撤销。`)) return;
+            if (!window.confirm(tv('确定清空{0}的全部 {1} 位女优收藏？此操作不可撤销。', [label, list.length]))) return;
             const removed = actressFavClear(site);
             log(`🗑 已清空 ${label} 女优收藏（${removed} 位）`);
             refreshActressPage();
@@ -14015,11 +17244,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         renderGrid();
         runActressAutoSync(card, site, (result, total) => {
             if (!result || !result.ok) return;
-            status.textContent = `收藏列表已于 ${actressFavAgo(actressFavSyncAt(site))}从 ${itemLabel(site)} 收藏页同步。每次打开本页都会自动同步一次。`;
+            status.textContent = tv('收藏列表已于 {0}从 {1} 收藏页同步。每次打开本页都会自动同步一次。', [actressFavAgo(actressFavSyncAt(site)), itemLabel(site)]);
             status.classList.remove('is-warn');
-            mkKpi(kpiTotal, '收藏总数', String(total));
+            mkKpi(kpiTotal, t('收藏总数'), String(total));
             const latest = actressFavList(site).reduce((acc, item) => Math.max(acc, Number(item.addAt) || 0), 0);
-            mkKpi(kpiLatest, '最近添加', latest ? actressFavAgo(latest) : '—');
+            mkKpi(kpiLatest, t('最近添加'), latest ? actressFavAgo(latest) : '—');
             if (result.added > 0) refreshActressPage();
         });
     }
@@ -14066,7 +17295,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const brandText = document.createElement('div');
         brandText.className = 'av-brand-text';
         const heading = document.createElement('h1');
-        heading.textContent = '女优收藏';
+        heading.textContent = t('女优收藏');
         const badge = document.createElement('span');
         badge.className = 'av-brand-badge';
         badge.textContent = itemLabel(SITE_TAG);
@@ -14074,8 +17303,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         brand.append(logo, brandText);
         const actions = document.createElement('div');
         actions.className = 'av-cockpit-actions';
-        const refresh = buildCockpitAction('<path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/>', AV_PLATFORM.isMobile ? '刷新' : '', 'av-btn', '刷新', () => refreshActressPage());
-        const close = buildCockpitAction('<path d="M18 6 6 18M6 6l12 12"/>', AV_PLATFORM.isMobile ? '关闭' : '', 'av-btn av-btn-close', '关闭女优收藏', closeActressPage);
+        const refresh = buildCockpitAction('<path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/>', AV_PLATFORM.isMobile ? '刷新' : '', 'av-btn', t('刷新'), () => refreshActressPage());
+        const close = buildCockpitAction('<path d="M18 6 6 18M6 6l12 12"/>', AV_PLATFORM.isMobile ? '关闭' : '', 'av-btn av-btn-close', t('关闭女优收藏'), closeActressPage);
         actions.append(refresh, close);
         header.append(brand, actions);
         const main = document.createElement('main');
@@ -14276,13 +17505,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         actressAutoSyncDone = true;
         const note = document.createElement('div');
         note.className = 'av-actress-status';
-        note.textContent = '正在同步最新收藏…';
+        note.textContent = t('正在同步最新收藏…');
         card.appendChild(note);
         autoSyncActressFav(site, result => {
             if (!note.isConnected) return;
             const total = actressFavList(site).length;
             if (result && result.ok) {
-                note.textContent = `已同步最新收藏：当前共 ${total} 位女优${result.added ? `（新增 ${result.added} 位）` : '，没有新增'}`;
+                note.textContent = tv('已同步最新收藏：当前共 {0} 位女优{1}', [total, result.added ? `（新增 ${result.added} 位）` : '，没有新增']);
             } else {
                 note.classList.add('is-warn');
                 note.textContent = site === 'missav'
@@ -15317,6 +18546,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         reviews: '暂无社区短评（该片较新或暂无影迷留言）',
         lists: '暂无收录该影片的精选影单'
     };
+    const hubEmptyText = (key) => t(HUB_EMPTY[key] || '');
     const INFO_BLOCK_SELECTORS = ACTIVE_SELECTORS.infoBlock.slice();
     const stillState = { code: '', current: [], fallbacks: [], failed: new Set() };
     function beginStillSearch(code) {
@@ -15345,9 +18575,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const refs = state.infoSection;
         if (!refs) return;
         const tab = refs.tabs.querySelector('[data-tab="stills"]');
-        if (tab) tab.textContent = `官方剧照 (${left})`;
+        if (tab) tab.textContent = tv('官方剧照 ({0})', [left]);
         const stat = [...refs.stats.querySelectorAll('.av-info-stat')].find(node => node.textContent.endsWith('剧照'));
-        if (stat) stat.textContent = `${left} 剧照`;
+        if (stat) stat.textContent = tv('{0} 剧照', [left]);
     }
     function reportStillError(url, figure) {
         if (url) stillState.failed.add(url);
@@ -15375,7 +18605,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (!left) {
             const p = document.createElement('p');
             p.className = 'av-hub-empty';
-            p.textContent = HUB_EMPTY.stills;
+            p.textContent = hubEmptyText('stills');
             refs.grid.replaceChildren(p);
         }
     }
@@ -15458,7 +18688,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const icon = document.createElement('span');
             setMarkup(icon, '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>');
             const titleText = document.createElement('span');
-            titleText.textContent = '官方剧照与社区短评';
+            titleText.textContent = t('官方剧照与社区短评');
             title.append(icon, titleText);
             const meta = document.createElement('span');
             meta.className = 'av-info-meta';
@@ -15473,14 +18703,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const tabs = document.createElement('nav');
             tabs.className = 'av-hub-tabs';
             tabs.setAttribute('role', 'tablist');
-            tabs.setAttribute('aria-label', '情报分类');
+            tabs.setAttribute('aria-label', t('情报分类'));
             const panes = {};
             const loading = document.createElement('div');
             loading.className = 'av-hub-loading';
             const spinner = document.createElement('span');
             spinner.className = 'av-spinner';
             const loadingText = document.createElement('span');
-            loadingText.textContent = '正在获取情报…';
+            loadingText.textContent = t('正在获取情报…');
             loading.append(spinner, loadingText);
             for (const [key, label] of HUB_TABS) {
                 const tab = document.createElement('button');
@@ -15492,7 +18722,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 tab.setAttribute('aria-selected', key === 'stills' ? 'true' : 'false');
                 tab.setAttribute('aria-controls', `av-hub-panel-${key}`);
                 tab.tabIndex = key === 'stills' ? 0 : -1;
-                tab.textContent = label;
+                tab.textContent = t(label);
                 tab.addEventListener('click', () => setInfoTab(key));
                 tabs.appendChild(tab);
                 const pane = document.createElement('div');
@@ -15601,13 +18831,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             for (const tab of refs.tabs.children) {
                 const key = tab.dataset?.tab;
                 const label = HUB_TABS.find(([name]) => name === key)?.[1] ?? '';
-                tab.textContent = `${label} (${counts[key] ?? 0})`;
+                tab.textContent = `${t(label)} (${counts[key] ?? 0})`;
             }
             const statNodes = [];
-            if (counts.stills) statNodes.push(`${counts.stills} 剧照`);
-            if (counts.reviews) statNodes.push(`${counts.reviews} 讨论`);
-            if (counts.lists) statNodes.push(`${counts.lists} 影单`);
-            if (!statNodes.length && IS_123AV && !IN_IFRAME) statNodes.push('暂无情报');
+            if (counts.stills) statNodes.push(tv('{0} 剧照', [counts.stills]));
+            if (counts.reviews) statNodes.push(tv('{0} 讨论', [counts.reviews]));
+            if (counts.lists) statNodes.push(tv('{0} 影单', [counts.lists]));
+            if (!statNodes.length && IS_123AV && !IN_IFRAME) statNodes.push(t('暂无情报'));
             refs.stats.replaceChildren(...statNodes.map(text => {
                 const span = document.createElement('span');
                 span.className = 'av-info-stat';
@@ -15632,7 +18862,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 const open = document.createElement('button');
                 open.type = 'button';
                 open.className = 'av-still-open';
-                open.setAttribute('aria-label', `打开剧照 ${index + 1}`);
+                open.setAttribute('aria-label', tv('打开剧照 {0}', [index + 1]));
                 open.addEventListener('click', () => openLightbox(refs.grid.__stills || stills, index));
                 const img = document.createElement('img');
                 img.src = url;
@@ -15648,7 +18878,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 figure.appendChild(open);
                 return figure;
             });
-            refs.grid.replaceChildren(...(stillNodes.length ? stillNodes : [empty(HUB_EMPTY.stills)]));
+            refs.grid.replaceChildren(...(stillNodes.length ? stillNodes : [empty(hubEmptyText('stills'))]));
         }
         const reviewLimit = Number(data.reviewsLimit) || 20;
         if (state.reviewsCode !== data.code) {
@@ -15684,7 +18914,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 if (review.score) {
                     const score = document.createElement('span');
                     score.className = 'av-review-score';
-                    score.textContent = `${review.score} 分`;
+                    score.textContent = tv('{0} 分', [review.score]);
                     head.appendChild(score);
                 }
                 if (review.date) {
@@ -15699,7 +18929,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 card.append(head, text);
                 return card;
             });
-            refs.reviews.replaceChildren(...(reviewNodes.length ? reviewNodes : [empty(HUB_EMPTY.reviews)]));
+            refs.reviews.replaceChildren(...(reviewNodes.length ? reviewNodes : [empty(hubEmptyText('reviews'))]));
             const footer = document.createElement('div');
             footer.className = 'av-review-footer';
             if (reviewNodes.length && (state.reviewsHasMore || state.reviewsLoadingMore)) {
@@ -15709,26 +18939,26 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 footer.appendChild(more);
                 const count = document.createElement('span');
                 count.className = 'av-hub-done';
-                count.textContent = `已加载 ${reviewNodes.length} 条`;
+                count.textContent = tv('已加载 {0} 条', [reviewNodes.length]);
                 footer.appendChild(count);
             } else if (reviewNodes.length >= reviewLimit) {
                 const done = document.createElement('span');
                 done.className = 'av-hub-done';
                 done.textContent = reviewTotal > reviewNodes.length
-                    ? `已显示 ${reviewNodes.length} / 共 ${reviewTotal} 条短评`
+                    ? tv('已显示 {0} / 共 {1} 条短评', [reviewNodes.length, reviewTotal])
                     : `已加载全部短评 (共 ${reviewNodes.length} 条)`;
                 footer.appendChild(done);
             }
             if (reviewNodes.length && !hasReviewSource) {
                 const hint = document.createElement('span');
                 hint.className = 'av-hub-done';
-                hint.textContent = '未关联到 JavDB 条目，短评无法继续翻页';
+                hint.textContent = t('未关联到 JavDB 条目，短评无法继续翻页');
                 footer.appendChild(hint);
             }
             if (footer.childElementCount) refs.reviews.appendChild(footer);
         }
         const listNodes = lists.slice(0, 20).map(item => buildListCard(item));
-        refs.lists.replaceChildren(...(listNodes.length ? listNodes : [empty(HUB_EMPTY.lists)]));
+        refs.lists.replaceChildren(...(listNodes.length ? listNodes : [empty(hubEmptyText('lists'))]));
     }
     async function loadMoreReviews() {
         const info = state.infoData;
@@ -15830,7 +19060,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         expand.type = 'button';
         expand.className = 'av-list-action av-list-expand';
         const expandLabel = document.createElement('span');
-        expandLabel.textContent = '展开影片';
+        expandLabel.textContent = t('展开影片');
         const chevron = document.createElement('span');
         chevron.className = 'av-chevron';
         expand.append(expandLabel, chevron);
@@ -15839,8 +19069,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         out.href = item.shareUrl;
         out.target = '_blank';
         out.rel = 'noopener noreferrer';
-        out.title = '在 JavDB 官方页查看完整影单';
-        out.textContent = '原站 ↗';
+        out.title = t('在 JavDB 官方页查看完整影单');
+        out.textContent = t('原站 ↗');
         const body = document.createElement('div');
         body.className = 'av-list-body';
         body.hidden = true;
@@ -15855,13 +19085,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             body.hidden = true;
             card.classList.remove('is-expanded');
             button.classList.remove('is-open');
-            label.textContent = '展开影片';
+            label.textContent = t('展开影片');
             return;
         }
         body.hidden = false;
         card.classList.add('is-expanded');
         button.classList.add('is-open');
-        label.textContent = '收起';
+        label.textContent = t('收起');
         loadListMovies(item, body);
     }
     async function loadListMovies(item, body) {
@@ -15889,7 +19119,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const dot = document.createElement('span');
             dot.className = 'av-spinner';
             const text = document.createElement('span');
-            text.textContent = '正在获取影单影片…';
+            text.textContent = t('正在获取影单影片…');
             wrap.append(dot, text);
             return wrap;
         };
@@ -15909,24 +19139,24 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             return;
         }
         if (cache.error === 'cloudflare') {
-            body.replaceChildren(fallback('受 JavDB 网页安全防护拦截',
-                'JavDB 网页端启用了 Cloudflare 人机验证，暂时无法在站内解析影单影片，请直接前往原站浏览。'));
+            body.replaceChildren(fallback(t('受 JavDB 网页安全防护拦截'),
+                t('JavDB 网页端启用了 Cloudflare 人机验证，暂时无法在站内解析影单影片，请直接前往原站浏览。')));
             return;
         }
         if (cache.error) {
             const wrap = document.createElement('div');
             wrap.className = 'av-list-fallback';
             const p = document.createElement('p');
-            p.textContent = '获取影单影片列表超时或失败。';
+            p.textContent = t('获取影单影片列表超时或失败。');
             const retry = document.createElement('button');
             retry.type = 'button';
             retry.className = 'av-list-action';
-            retry.textContent = '重试加载';
+            retry.textContent = t('重试加载');
             retry.addEventListener('click', () => {
                 delete state.listMovies[item.id];
                 loadListMovies(item, body);
             });
-            const link = buildListAction(item.shareUrl, '在 JavDB 查看 ↗');
+            const link = buildListAction(item.shareUrl, t('在 JavDB 查看 ↗'));
             wrap.append(p, retry, link);
             body.replaceChildren(wrap);
             return;
@@ -15934,7 +19164,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (!cache.movies.length) {
             const p = document.createElement('p');
             p.className = 'av-hub-empty';
-            p.textContent = '该影单暂无收录影片或未解析到结果';
+            p.textContent = t('该影单暂无收录影片或未解析到结果');
             body.replaceChildren(p);
             return;
         }
@@ -15946,7 +19176,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             link.href = `/search/${encodeURIComponent(movie.number)}`;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
-            link.title = `在 MissAV 搜索 ${movie.number}${movie.title ? ' - ' + movie.title : ''}`;
+            link.title = tv('在 MissAV 搜索 {0}{1}', [movie.number, movie.title ? ' - ' + movie.title : '']);
             const cover = document.createElement('div');
             cover.className = 'av-list-movie-cover';
             if (movie.cover) {
@@ -16072,7 +19302,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             if (value) credits[key] = value;
         }
         if (!credits.maker) {
-            const producer = jbMovieField(html, '製作商');
+            const producer = jbMovieField(html, t('製作商'));
             if (producer) credits.maker = producer;
         }
         const starRe = /class="star-name"[^>]*>\s*<a[^>]*>([^<]+)<\/a>|<a class="star-name"[^>]*>([^<]+)<\/a>/g;
@@ -16169,14 +19399,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function jablePendingNode() {
         const node = document.createElement('span');
         node.className = 'av-jable-meta-pending';
-        node.textContent = '读取中…';
+        node.textContent = t('读取中…');
         return node;
     }
     function jableMissingNode() {
         const node = document.createElement('span');
         node.className = 'av-jable-meta-missing';
         node.textContent = '—';
-        node.title = '暂时没能获取到这项资料';
+        node.title = t('暂时没能获取到这项资料');
         return node;
     }
     function jableCreditsNodes(credits, key, phase) {
@@ -16205,7 +19435,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 node.href = item.href;
                 node.target = '_blank';
                 node.rel = 'noopener noreferrer';
-                node.title = `${item.name} 的作品`;
+                node.title = tv('{0} 的作品', [item.name]);
             }
             nodes.push(node);
         }
@@ -16253,7 +19483,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         head.className = 'av-jable-meta-head';
         const caption = document.createElement('span');
         caption.className = 'av-jable-meta-title';
-        caption.textContent = '作品资料';
+        caption.textContent = t('作品资料');
         const sourceLabel = credits ? String(credits.source || 'JavDB') : '';
         const source = document.createElement(credits?.url ? 'a' : 'span');
         source.className = 'av-jable-meta-src';
@@ -16262,19 +19492,19 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             source.href = credits.url;
             source.target = '_blank';
             source.rel = 'noopener noreferrer';
-            source.title = `在 ${sourceLabel || '资料站'} 查看该作品`;
+            source.title = tv('在 {0} 查看该作品', [sourceLabel || '资料站']);
         } else if (phase === 'failed') {
-            source.title = 'JavDB 接口需要登录、CORS 代理不可用时会查不到，可稍后重试';
+            source.title = t('JavDB 接口需要登录、CORS 代理不可用时会查不到，可稍后重试');
         }
         head.append(caption, source);
         const grid = document.createElement('div');
         grid.className = 'av-jable-meta-grid';
         grid.append(
-            jableMetaItem('女优', jableActressNodes(credits, phase)),
-            jableMetaItem('发行时间', jableCreditsNodes(credits, 'releaseDate', phase)),
-            jableMetaItem('片商', jableCreditsNodes(credits, 'maker', phase)),
-            jableMetaItem('导演', jableCreditsNodes(credits, 'director', phase)),
-            jableMetaItem('系列', jableCreditsNodes(credits, 'series', phase))
+            jableMetaItem(t('女优'), jableActressNodes(credits, phase)),
+            jableMetaItem(t('发行时间'), jableCreditsNodes(credits, 'releaseDate', phase)),
+            jableMetaItem(t('片商'), jableCreditsNodes(credits, 'maker', phase)),
+            jableMetaItem(t('导演'), jableCreditsNodes(credits, 'director', phase)),
+            jableMetaItem(t('系列'), jableCreditsNodes(credits, 'series', phase))
         );
         card.replaceChildren(head, grid);
         return card;
@@ -16320,7 +19550,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         topbar.className = 'lightbox-topbar';
         const meta = document.createElement('span');
         meta.className = 'lightbox-meta';
-        meta.textContent = '剧照画廊';
+        meta.textContent = t('剧照画廊');
         const counter = document.createElement('span');
         counter.className = 'lightbox-counter';
         const hint = document.createElement('span');
@@ -16514,7 +19744,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const sweepNow = Date.now();
         if (sweepNow - sweepOrphanAt < 800) return;
         sweepOrphanAt = sweepNow;
-        for (const selector of ['.avx-speed-hud-host', '.avx-tap-hud-host', '.custom-quick-controls']) {
+        for (const selector of ['.avx-speed-hud-host', '.avx-tap-hud-host', '.custom-quick-controls', '.custom-subtitle']) {
             for (const node of document.querySelectorAll(selector)) {
                 if (container.contains(node)) continue;
                 if (node.parentElement?.contains(container)) continue;
@@ -16522,7 +19752,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             }
         }
         if (state.quick && !state.quick.isConnected) state.quick = null;
-        if (state.subtitleEl && !state.subtitleEl.isConnected) state.subtitleEl = null;
+        if (state.subtitleEl && !state.subtitleEl.isConnected) {
+            state.subtitleEl = null;
+            state.activeCueText = '';
+            state.cueCursor = -1;
+        }
         if (state.hudHost && !state.hudHost.isConnected) {
             state.hudHost = null;
             state.hudEl = null;
@@ -16705,13 +19939,26 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         av123BridgeBindVideo(video);
         state.player = (typeof unsafeWindow !== 'undefined' && unsafeWindow.player) || video.plyr || video;
         sweepUiOrphans(container);
-        if (state.subtitleEl && state.subtitleEl.parentElement === container) {
+        const alive = state.subtitleEl && state.subtitleEl.isConnected;
+        if (alive && state.subtitleEl.parentElement === container) {
             container.appendChild(state.subtitleEl);
         } else {
-            state.subtitleEl = document.createElement('div');
-            state.subtitleEl.className = 'custom-subtitle';
-            state.subtitleEl.style.display = 'none';
-            container.appendChild(state.subtitleEl);
+            // 容器变了（典型是进出全屏）：旧层必须一起收掉，否则旧字幕会停在最后一句
+            for (const stale of document.querySelectorAll('.custom-subtitle')) {
+                if (stale === state.subtitleEl && alive) continue;
+                stale.textContent = '';
+                stale.remove();
+            }
+            if (alive) {
+                ensurePositioned(container);
+                container.appendChild(state.subtitleEl);
+                state.subtitleEl.textContent = '';
+            } else {
+                state.subtitleEl = document.createElement('div');
+                state.subtitleEl.className = 'custom-subtitle';
+                state.subtitleEl.style.display = 'none';
+                container.appendChild(state.subtitleEl);
+            }
         }
         applySubtitleStyle();
         ensureSubtitleGeometryWatch();
@@ -17067,12 +20314,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .custom-quick-controls.quick-mobile .quick-btn { flex: 1 1 0; min-width: 0; height: 34px; padding: 0 2px; border: 0; border-radius: 7px; background: transparent; color: #d0d0d0; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.2px; transition: background-color .15s ease-out, color .15s ease-out; }
         .custom-quick-controls.quick-mobile .quick-outer .quick-btn { flex: 1 1 0; }
         .custom-quick-controls.quick-mobile .quick-btn-glyph { display: inline; font-size: 11px; opacity: .85; margin-right: 1px; }
-        .custom-quick-controls.quick-mobile .quick-play-btn { flex: 0 0 40px; width: 40px; min-width: 40px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 9px; background: #ededed; color: #0a0a0a; font-size: 14px; line-height: 0; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+        .custom-quick-controls.quick-mobile .quick-play-btn { flex: 0 0 40px; width: 40px; min-width: 40px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 9px; background: #ededed; color: #0a0a0a; font-size: 16px; line-height: 0; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
         .custom-quick-controls.quick-mobile .quick-play-btn:hover { background: #ffffff; }
         .custom-quick-controls.quick-mobile .quick-btn:active { background: #2b2b2b; color: #fff; }
         .custom-quick-controls.quick-mobile [data-seek="300"] { display: none !important; }
         .custom-quick-controls.quick-mobile.quick-fullscreen { height: 40px !important; padding: 4px 10px; gap: 4px; border: 1px solid #2a2a2a; border-radius: 10px; background: rgba(10, 10, 10, .88); }
-        .custom-quick-controls.quick-mobile.quick-fullscreen .quick-btn { height: 32px; padding: 0 6px; border: 0; background: transparent; color: #c4c4c4; font-size: 11.5px; }
+        .custom-quick-controls.quick-mobile.quick-fullscreen .quick-btn { height: 32px; padding: 0 6px; border: 0; background: transparent; color: #c4c4c4; font-size: 12px; }
         .custom-quick-controls.quick-mobile.quick-fullscreen .quick-outer { gap: 2px; }
         .custom-quick-controls.quick-mobile.quick-fullscreen .quick-grip { display: inline-flex !important; width: 14px; height: 30px; margin-right: 2px; opacity: .32; font-size: 11px; }
         .custom-quick-controls.quick-mobile.quick-fullscreen .quick-play-btn { flex: 0 0 40px; width: 40px; min-width: 40px; height: 32px; margin: 0 2px; border: 0; border-radius: 8px; background: #ededed; color: #0a0a0a; }
@@ -17093,11 +20340,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .custom-quick-controls:not(.quick-mobile) .quick-outer .quick-btn { min-width: 38px; }
         .custom-quick-controls:not(.quick-mobile) .quick-outer .quick-btn-glyph { display: none; }
         .custom-quick-controls:not(.quick-mobile) .quick-group-mid > .quick-btn:not(.quick-play-btn) { min-width: 64px; height: 36px; font-size: 13px; border-radius: 11px; background: rgba(255, 255, 255, .07); }
-        .custom-quick-controls:not(.quick-mobile) .quick-play-btn { width: 46px; min-width: 46px; height: 46px; margin: 0 8px; padding: 0; border-radius: 50%; background: #3567a8; color: #fff; font-size: 15px; line-height: 0; }
+        .custom-quick-controls:not(.quick-mobile) .quick-play-btn { width: 46px; min-width: 46px; height: 46px; margin: 0 8px; padding: 0; border-radius: 50%; background: #3567a8; color: #fff; font-size: 16px; line-height: 0; }
         .custom-quick-controls:not(.quick-mobile) .quick-play-btn:hover { background: #4179c0; }
         .custom-quick-controls:not(.quick-mobile) .quick-loop-btn,
         .custom-quick-controls:not(.quick-mobile) .quick-pip-btn,
-        .custom-quick-controls:not(.quick-mobile) .quick-more-btn { width: 32px; min-width: 32px; height: 32px; padding: 0; border-radius: 9px; font-size: 15px; }
+        .custom-quick-controls:not(.quick-mobile) .quick-more-btn { width: 32px; min-width: 32px; height: 32px; padding: 0; border-radius: 9px; font-size: 16px; }
         .custom-quick-controls:not(.quick-mobile) .quick-loop-wrapper { display: inline-flex; align-items: center; }
         .custom-quick-controls:not(.quick-mobile).quick-fullscreen { height: 44px !important; padding: 0 10px; gap: 4px; border-color: #262626; background: rgba(10, 10, 10, .78); }
         .custom-quick-controls:not(.quick-mobile) .quick-divider { height: 18px; margin: 0 7px; }
@@ -17117,7 +20364,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             .av-fb-chip.av-fb-select-wrap { order: 4; grid-column: span 3; padding-right: 18px; }
             .av-fb-chip.av-fb-cockpit { order: 5; grid-column: span 3; }
             .av-fb-chip.av-fb-hide { display: none !important; }
-            .av-fb-chip.av-fb-stat { order: 7; grid-column: 1 / -1; height: 28px; min-height: 28px; margin-top: 2px; font-size: 11.5px; }
+            .av-fb-chip.av-fb-stat { order: 7; grid-column: 1 / -1; height: 28px; min-height: 28px; margin-top: 2px; font-size: 12px; }
             .title-with-more, .title-with-avatar, .section-title, .section-header, .list-header, .video-list-header { row-gap: 8px; }
             .title-with-more > :not(.av-filter-host), .title-with-avatar > :not(.av-filter-host), .section-title > :not(.av-filter-host), .section-header > :not(.av-filter-host), .list-header > :not(.av-filter-host), .video-list-header > :not(.av-filter-host) { flex: 0 0 auto; white-space: nowrap; }
         }
@@ -17142,8 +20389,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-brand { display: flex; align-items: center; gap: 10px; }
         .av-brand-logo svg { width: 26px; height: 26px; color: var(--avui-acc); }
         .av-brand-text { display: flex; align-items: center; gap: 8px; }
-        .av-brand-text h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .4px; }
-        .av-brand-badge { font-size: 10px; letter-spacing: 1px; padding: 2px 7px; border-radius: 999px; background: rgba(143, 178, 255, .16); color: var(--avui-acc-soft); border: 1px solid rgba(143, 178, 255, .35); }
+        .av-brand-text h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .4px; }
+        .av-brand-badge { font-size: 11px; letter-spacing: 1px; padding: 2px 7px; border-radius: 999px; background: rgba(143, 178, 255, .16); color: var(--avui-acc-soft); border: 1px solid rgba(143, 178, 255, .35); }
         .av-range-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(148, 163, 184, .1); }
         .av-range-tab { border: 0; background: transparent; color: var(--avui-sub); font-size: 12px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
         .av-range-tab.active { background: rgba(143, 178, 255, .2); color: #e0f2fe; }
@@ -17167,12 +20414,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-kpi-header .av-svg.is-emerald { background: rgba(16, 185, 129, .14); color: #34d399; }
         .av-kpi-header .av-svg.is-violet { background: rgba(167, 139, 250, .14); color: #a78bfa; }
         .av-kpi-header .av-svg.is-pink { background: rgba(244, 114, 182, .14); color: #f472b6; }
-        .av-kpi-value { font-size: 30px; font-weight: 700; margin: 10px 0 6px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+        .av-kpi-value { font-size: 24px; font-weight: 700; margin: 10px 0 6px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
         .av-kpi-value small { font-size: 13px; font-weight: 500; color: var(--avui-sub); margin-left: 5px; }
         .av-kpi-footer { font-size: 11px; color: var(--avui-muted); }
         .av-cockpit-card { padding: 18px; border-radius: 14px; background: rgba(148, 163, 184, .06); border: 1px solid rgba(148, 163, 184, .13); margin-bottom: 18px; }
         .av-card-head { margin-bottom: 14px; }
-        .av-card-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+        .av-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
         .av-card-title .av-svg { color: var(--avui-acc); }
         .av-card-subtitle { font-size: 11px; color: var(--avui-muted); margin-top: 3px; }
         .av-stat-toggle { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(148, 163, 184, .1); }
@@ -17182,15 +20429,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-stat-toggle button.is-on { color: #e2e8f0; }
         .av-stat-toggle button:focus-visible { outline: 1px solid rgba(143, 178, 255, .6); outline-offset: 1px; }
         .av-stat-toggle-row { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
-        .av-rank-crown { font-size: 14px; }
+        .av-rank-crown { font-size: 16px; }
         .av-heatmap-wrap { display: flex; gap: 6px; }
-        .av-heatmap-weekdays { display: grid; grid-template-rows: repeat(7, 12px); gap: 3px; font-size: 9px; color: var(--avui-muted); }
+        .av-heatmap-weekdays { display: grid; grid-template-rows: repeat(7, 12px); gap: 3px; font-size: 11px; color: var(--avui-muted); }
         .av-heatmap-weekdays span { line-height: 12px; }
         .av-heatmap-boxes { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; overflow-x: auto; padding-bottom: 4px; }
         @media (min-width: 1280px) {
             .av-heatmap-boxes { flex: 1 1 auto; min-width: 0; grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(12px, 1fr); gap: 4px; }
             .av-heatmap-box { width: 100%; height: auto; aspect-ratio: 1; max-height: 26px; }
-            .av-heatmap-weekdays { grid-template-rows: repeat(7, 1fr); gap: 0; align-self: stretch; font-size: 10px; }
+            .av-heatmap-weekdays { grid-template-rows: repeat(7, 1fr); gap: 0; align-self: stretch; font-size: 11px; }
             .av-heatmap-weekdays span { line-height: 1; align-self: center; }
             .av-persona-narrative { max-width: 78ch; }
         }
@@ -17201,7 +20448,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-heatmap-box.level-3 { background: rgba(16, 185, 129, .72); }
         .av-heatmap-box.level-4 { background: rgba(16, 185, 129, .95); }
         .av-heatmap-box.is-future { opacity: .25; }
-        .av-heatmap-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 10px; color: var(--avui-muted); }
+        .av-heatmap-legend { display: flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 11px; color: var(--avui-muted); }
         .av-duo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
         .av-bar-chart { display: flex; align-items: flex-end; gap: 3px; height: 150px; }
         .av-bar-col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; height: 100%; cursor: help; }
@@ -17209,11 +20456,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-bar-fill { width: 100%; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, var(--avui-acc), rgba(143, 178, 255, .35)); transition: filter .15s ease; }
         .av-bar-col:hover .av-bar-fill { filter: brightness(1.3); }
         .av-bar-fill.is-peak { background: linear-gradient(180deg, #34d399, rgba(16, 185, 129, .35)); }
-        .av-bar-label { font-size: 9px; color: var(--avui-muted); margin-top: 4px; height: 11px; }
+        .av-bar-label { font-size: 11px; color: var(--avui-muted); margin-top: 4px; height: 11px; }
         .av-hourmap { overflow-x: auto; padding-bottom: 4px; }
         .av-hourmap-grid { display: grid; grid-template-columns: 20px repeat(24, minmax(14px, 1fr)); gap: 3px; min-width: 560px; align-items: center; }
-        .av-hourmap-head { font-size: 9px; color: var(--avui-muted); text-align: center; height: 12px; }
-        .av-hourmap-day { font-size: 10px; color: var(--avui-muted); text-align: right; padding-right: 4px; }
+        .av-hourmap-head { font-size: 11px; color: var(--avui-muted); text-align: center; height: 12px; }
+        .av-hourmap-day { font-size: 11px; color: var(--avui-muted); text-align: right; padding-right: 4px; }
         .av-hourmap-cell { height: 15px; border-radius: 3px; background: rgba(143, 178, 255, .08); cursor: help; }
         .av-hourmap-cell.level-1 { background: rgba(143, 178, 255, .28); }
         .av-hourmap-cell.level-2 { background: rgba(143, 178, 255, .46); }
@@ -17245,14 +20492,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-empty { text-align: center; padding: 80px 20px; }
         .av-empty-icon { display: inline-flex; padding: 14px; border-radius: 50%; background: rgba(148, 163, 184, .12); color: var(--avui-sub); }
         .av-empty-icon svg { width: 30px; height: 30px; }
-        .av-empty h2 { font-size: 18px; margin: 16px 0 8px; }
+        .av-empty h2 { font-size: 20px; margin: 16px 0 8px; }
         .av-empty p { font-size: 12px; color: var(--avui-muted); max-width: 460px; margin: 0 auto; line-height: 1.7; }
         .av-mini-empty { font-size: 12px; color: var(--avui-muted); padding: 10px 0; }
         .av-persona-card { padding: 20px 22px; border-radius: 14px; margin-bottom: 18px; background-image: linear-gradient(135deg, rgba(143, 178, 255, .1), rgba(167, 139, 250, .07)); background-color: rgba(148, 163, 184, .06); border: 1px solid rgba(143, 178, 255, .24); }
         .av-persona-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid rgba(148, 163, 184, .16); }
         .av-persona-title-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
         .av-persona-kicker { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--avui-acc-soft); }
-        .av-persona-archetype { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: #f1f5f9; }
+        .av-persona-archetype { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; color: #f1f5f9; }
         .av-persona-scope { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; white-space: nowrap; color: var(--avui-sub); background: rgba(148, 163, 184, .12); border: 1px solid rgba(148, 163, 184, .2); }
         .av-persona-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 20px; }
         .av-persona-narrative-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -17268,7 +20515,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-trait-sub { font-size: 11px; line-height: 1.4; color: var(--avui-sub); }
         .av-records-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
         .av-records-title-group { display: flex; flex-direction: column; gap: 3px; }
-        .av-records-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; color: #e2e8f0; }
+        .av-records-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; color: #e2e8f0; }
         .av-records-title .av-svg { color: var(--avui-acc); }
         .av-records-subtitle { margin: 0; font-size: 11px; color: var(--avui-muted); }
         .av-records-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -17292,7 +20539,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         .av-record-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
         .av-record-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; }
         .av-record-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-        .av-record-tag { padding: 1px 7px; border-radius: 999px; font-size: 10px; color: var(--avui-sub); background: rgba(148, 163, 184, .12); border: 1px solid rgba(148, 163, 184, .16); }
+        .av-record-tag { padding: 1px 7px; border-radius: 999px; font-size: 11px; color: var(--avui-sub); background: rgba(148, 163, 184, .12); border: 1px solid rgba(148, 163, 184, .16); }
         .av-record-tag.is-state { display: inline-flex; align-items: center; white-space: nowrap; font-weight: 600; }
         .av-record-tag.is-warn { color: #fbbf6b; border-color: rgba(251, 191, 107, .35); background: rgba(251, 191, 107, .12); }
 .av-record-tag.is-complete { color: var(--avui-acc-soft); background: rgba(143, 178, 255, .14); border-color: rgba(143, 178, 255, .32); }
@@ -17352,7 +20599,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             .av-hourmap { overflow-x: hidden; }
             .av-hourmap-grid { grid-template-columns: 18px repeat(24, minmax(0, 1fr)); gap: 1px; }
             .av-hourmap-cell { height: 22px; }
-            .av-hourmap-head { font-size: 9px; height: 10px; overflow: hidden; }
+            .av-hourmap-head { font-size: 11px; height: 10px; overflow: hidden; }
             .av-bar-chart { height: 132px; }
             .av-bar-label { font-size: 11px; }
             .av-genre-name { flex: 0 0 92px; }
@@ -17376,7 +20623,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             .av-bar-col { cursor: pointer; }
             .av-persona-card { padding: 16px; }
             .av-persona-head { flex-direction: column; align-items: flex-start; gap: 8px; }
-            .av-persona-archetype { font-size: 18px; }
+            .av-persona-archetype { font-size: 20px; }
             .av-persona-body { grid-template-columns: 1fr; gap: 16px; }
             .av-records-controls { width: 100%; }
             .av-search-box { width: 100%; }
@@ -17413,7 +20660,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         @media (max-height: 520px) and (min-width: 600px) and (pointer: coarse) {
             .av-cockpit { padding: 10px 10px calc(16px + env(safe-area-inset-bottom, 0px)); overflow-x: clip; }
             .av-cockpit-header { position: sticky; top: 0; z-index: 6; flex-wrap: wrap; gap: 6px 10px; margin: -10px -10px 12px; padding: 8px 10px; background: rgba(9, 10, 15, .96); }
-            .av-brand-text h1 { font-size: 15px; }
+            .av-brand-text h1 { font-size: 16px; }
             .av-brand-text { display: none; }
             .av-brand-logo { width: 18px; height: 18px; }
             .av-brand-badge { display: none; }
@@ -18069,14 +21316,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         toast.className = 'av-resume-toast';
         const text = document.createElement('span');
         text.className = 'av-resume-toast-text';
-        text.textContent = '已从上次位置继续：';
+        text.textContent = t('已从上次位置继续：');
         const pos = document.createElement('span');
         pos.className = 'av-resume-toast-pos';
         pos.textContent = formatDuration(seconds);
         const undo = document.createElement('button');
         undo.type = 'button';
         undo.className = 'av-resume-toast-btn';
-        undo.textContent = '从头播放';
+        undo.textContent = t('从头播放');
         undo.addEventListener('click', () => {
             try {
                 if (state.video?.isConnected) state.video.currentTime = 0;
@@ -18089,8 +21336,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const close = document.createElement('button');
         close.type = 'button';
         close.className = 'av-resume-toast-close';
-        close.title = '关闭提示';
-        close.setAttribute('aria-label', '关闭提示');
+        close.title = t('关闭提示');
+        close.setAttribute('aria-label', t('关闭提示'));
         close.textContent = '×';
         close.addEventListener('click', hideResumeToast);
         toast.append(text, pos, undo, close);
@@ -18887,7 +22134,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (fallback && host.parentElement !== fallback) fallback.appendChild(host);
         return host;
     }
+    function isMissingPage() {
+        const title = String(document.title || '');
+        if (/\b404\b|not\s*found/i.test(title)) return true;
+        const heading = document.querySelector('h1, .error-title, .error-code');
+        const text = heading ? String(heading.textContent || '').trim() : '';
+        if (text && /不好意思|找不到|頁面不存在|页面不存在|外太空/.test(text)) return true;
+        return false;
+    }
+
     function prepareFilterHost() {
+        if (isMissingPage()) return null;
         if (state.video && state.video.isConnected) return null;
         if (findMainVideo()) return null;
         if (IS_123AV && !IN_IFRAME && isPlaybackPage()) return null;
@@ -19001,10 +22258,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const bar = document.createElement('div');
         bar.className = 'av-filter-bar';
         bar.setAttribute('role', 'toolbar');
-        bar.setAttribute('aria-label', '视频内容筛选');
+        bar.setAttribute('aria-label', t('视频内容筛选'));
         const toggle = createButton('', 'av-fb-chip av-fb-toggle');
-        toggle.append(iconSvg('<path d="M13 2 4 14h7l-2 8 11-12h-7l2-8z"/>'), document.createTextNode('过滤: 开'));
-        toggle.title = '过滤已开启，点击可快速暂停过滤';
+        toggle.append(iconSvg('<path d="M13 2 4 14h7l-2 8 11-12h-7l2-8z"/>'), document.createTextNode(t('过滤: 开')));
+        toggle.title = t('过滤已开启，点击可快速暂停过滤');
         toggle.addEventListener('click', () => {
             settings.filterEnabled = !settings.filterEnabled;
             store.set('filterEnabled', settings.filterEnabled);
@@ -19019,7 +22276,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         selectLabel.className = 'av-fb-select-label';
         const select = document.createElement('select');
         select.className = 'av-fb-select';
-        select.setAttribute('aria-label', '按时长过滤');
+        select.setAttribute('aria-label', t('按时长过滤'));
         for (const [value, label] of DURATION_OPTIONS) {
             const option = document.createElement('option');
             option.value = String(value);
@@ -19036,7 +22293,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         selectWrap.append(selectIcon, selectLabel, select, iconSvg('<path d="m1 1 3 3 3-3"/>', '0 0 8 5'));
         selectWrap.lastChild.classList.add('av-fb-arrow');
         const watched = createButton('', 'av-fb-chip av-fb-watched');
-        watched.append(iconSvg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'), document.createTextNode('隐藏已看'));
+        watched.append(iconSvg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'), document.createTextNode(t('隐藏已看')));
         watched.addEventListener('click', () => {
             settings.filterHideWatched = !settings.filterHideWatched;
             store.set('filterHideWatched', settings.filterHideWatched);
@@ -19045,9 +22302,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             refreshFilters();
         });
         const blacklist = createButton('', 'av-fb-chip av-fb-blacklist');
-        blacklist.append(iconSvg('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'), document.createTextNode('黑名单'));
+        blacklist.append(iconSvg('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'), document.createTextNode(t('黑名单')));
         blacklist.appendChild(fbFab());
-        blacklist.title = '已配置黑名单规则';
+        blacklist.title = t('已配置黑名单规则');
         blacklist.addEventListener('click', () => {
             settings.filterEnableBlacklist = !settings.filterEnableBlacklist;
             store.set('filterEnableBlacklist', settings.filterEnableBlacklist);
@@ -19061,19 +22318,19 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         statsNum.className = 'av-fb-count';
         const statsLabel = document.createElement('span');
         statsLabel.className = 'av-fb-stat-label';
-        statsLabel.textContent = '已过滤';
-        stats.title = '当前已过滤视频数';
+        statsLabel.textContent = t('已过滤');
+        stats.title = t('当前已过滤视频数');
         stats.append(statsNum, statsLabel);
         const cockpit = document.createElement('a');
         cockpit.className = 'av-fb-chip av-fb-cockpit';
         cockpit.href = analyticsUrl();
         cockpit.target = '_blank';
         cockpit.rel = 'noopener noreferrer';
-        cockpit.title = '在新标签页打开观影行为数据大屏';
-        cockpit.setAttribute('aria-label', '数据大屏');
-        cockpit.append(iconSvg('<path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/>'), document.createTextNode('数据大屏'));
+        cockpit.title = t('在新标签页打开观影行为数据大屏');
+        cockpit.setAttribute('aria-label', t('数据大屏'));
+        cockpit.append(iconSvg('<path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/>'), document.createTextNode(t('数据大屏')));
         const hide = createButton('✕', 'av-fb-chip av-fb-hide');
-        hide.title = '隐藏过滤条';
+        hide.title = t('隐藏过滤条');
         hide.addEventListener('click', () => {
             settings.filterBarVisible = false;
             store.set('filterBarVisible', false);
@@ -19330,18 +22587,18 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const user = String(settings.loginUser || '').trim();
         const pass = String(settings.loginPass || '');
         if (!user || !pass) {
-            setLoginStatus('账号或密码为空', 'warn');
+            setLoginStatus(t('账号或密码为空'), 'warn');
             log('⚠️ 自动登录：账号或密码为空');
             return;
         }
         state.loginBusy = true;
-        setLoginStatus('正在登录…', 'busy');
+        setLoginStatus(t('正在登录…'), 'busy');
         try {
             let body = '';
             if (IS_JABLE) {
                 body = new URLSearchParams({ username: user, pass, remember_me: 1, action: 'login', email_link: `https://${location.hostname}/email/`, format: 'json', mode: 'async' }).toString();
             } else if (IS_123AV_SITE) {
-                setLoginStatus('正在完成人机验证…', 'busy');
+                setLoginStatus(t('正在完成人机验证…'), 'busy');
                 const captcha = await av123TurnstileToken(20000);
                 if (!captcha) throw new Error('需要完成人机验证：请在页面右上角手动登录一次');
                 body = JSON.stringify({ username: user, password: pass, captcha });
@@ -19371,13 +22628,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const reason = loginFailReason(data);
             if (reason) throw new Error(reason);
             store.set(loginStorageKey('loginTryAt'), Date.now());
-            setLoginStatus('登录成功，正在刷新页面', 'ok');
+            setLoginStatus(t('登录成功，正在刷新页面'), 'ok');
             log(`✅ ${loginSiteName()} 登录成功，正在刷新页面`);
             setTimeout(() => location.reload(), manual ? 500 : 800);
         } catch (error) {
             store.set(loginStorageKey('loginTryAt'), Date.now());
             if (await detectLogin()) {
-                setLoginStatus('已登录', 'ok');
+                setLoginStatus(t('已登录'), 'ok');
                 log(`🔐 ${loginSiteName()} 已处于登录状态`);
                 return;
             }
@@ -19392,22 +22649,22 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (IN_IFRAME || isAnalyticsRoute()) return;
         if (IS_EMBED_HOST) return;
         if (!settings.autoLogin) {
-            setLoginStatus('自动登录已关闭');
+            setLoginStatus(t('自动登录已关闭'));
             return;
         }
         if (!loginReady()) {
-            setLoginStatus('未配置账号，展开后可填写');
+            setLoginStatus(t('未配置账号，展开后可填写'));
             return;
         }
         const last = Number(store.get(loginStorageKey('loginTryAt'))) || 0;
         if (Date.now() - last < LOGIN_RETRY_GUARD_MS) {
-            setLoginStatus('刚刚尝试过登录，暂不重试', 'warn');
+            setLoginStatus(t('刚刚尝试过登录，暂不重试'), 'warn');
             return;
         }
-        setLoginStatus('正在检测登录状态…', 'busy');
+        setLoginStatus(t('正在检测登录状态…'), 'busy');
         const logged = await detectLogin();
         if (logged) {
-            setLoginStatus('已登录', 'ok');
+            setLoginStatus(t('已登录'), 'ok');
             log(`🔐 ${loginSiteName()} 已处于登录状态`);
             return;
         }
@@ -19432,7 +22689,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const passField = document.createElement('label');
         passField.className = 'av-login-field';
         const passCaption = document.createElement('span');
-        passCaption.textContent = '密码';
+        passCaption.textContent = t('密码');
         const passInput = document.createElement('input');
         passInput.type = 'password';
         passInput.autocomplete = 'current-password';
@@ -19450,23 +22707,23 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         };
         userInput.addEventListener('change', remember);
         passInput.addEventListener('change', remember);
-        const autoRow = avxSwitchRow('自动登录', '未登录时自动用上面的账号登录', settings.autoLogin, next => {
+        const autoRow = avxSwitchRow(t('自动登录'), t('未登录时自动用上面的账号登录'), settings.autoLogin, next => {
             settings.autoLogin = next;
             store.set('autoLogin', next);
             const card = autoRow.closest ? autoRow.closest('.avx-card') : null;
             const pill = card ? card.querySelector('.avx-card-h span') : null;
             if (pill) pill.textContent = next ? '自动登录 开' : '自动登录 关';
             if (next) autoLogin();
-            else setLoginStatus('自动登录已关闭');
+            else setLoginStatus(t('自动登录已关闭'));
         }, true);
         const status = document.createElement('div');
         status.className = 'av-login-status';
-        status.textContent = '登录状态：未检测';
+        status.textContent = t('登录状态：未检测');
         state.loginStatusEl = status;
         const actions = document.createElement('div');
         actions.className = 'av-filter-actions';
-        const loginBtn = createButton('立即登录', 'avx-btn-primary');
-        const clearBtn = createButton('清除账号', 'avx-btn-danger');
+        const loginBtn = createButton(t('立即登录'), 'avx-btn-primary');
+        const clearBtn = createButton(t('清除账号'), 'avx-btn-danger');
         loginBtn.addEventListener('click', () => {
             remember();
             submitLogin(true);
@@ -19479,7 +22736,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             loginVault.remove('loginUser');
             loginVault.remove('loginPass');
             store.remove(loginStorageKey('loginTryAt'));
-            setLoginStatus('账号已清除');
+            setLoginStatus(t('账号已清除'));
             log(`🧹 已清除 ${loginSiteName()} 保存的登录账号`);
         });
         actions.append(loginBtn, clearBtn);
@@ -19493,37 +22750,37 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         state.filterPanel = wrap;
         const strip = document.createElement('div');
         strip.className = 'av-filter-strip';
-        const rowEnabled = createCheckRow('总开关', 'filterEnabled', () => {
+        const rowEnabled = createCheckRow(t('总开关'), 'filterEnabled', () => {
             syncFilterBar();
             refreshFilters();
             syncFilterPanel();
-        }, '关闭后所有过滤与屏蔽立即失效');
-        const rowDim = createCheckRow('弱化显示模式', 'filterDimMode', undefined, '半透明+灰度，替代彻底隐藏');
-        const rowHideWatched = createCheckRow('隐藏已看过的视频', 'filterHideWatched', undefined);
-        const rowTrack = createCheckRow('自动记录已看视频', 'filterTrackWatched', undefined, '点击打开或播放时自动加入已看库');
-        const rowBlacklist = createCheckRow('启用黑名单屏蔽', 'filterEnableBlacklist', undefined);
+        }, t('关闭后所有过滤与屏蔽立即失效'));
+        const rowDim = createCheckRow(t('弱化显示模式'), 'filterDimMode', undefined, t('半透明+灰度，替代彻底隐藏'));
+        const rowHideWatched = createCheckRow(t('隐藏已看过的视频'), 'filterHideWatched', undefined);
+        const rowTrack = createCheckRow(t('自动记录已看视频'), 'filterTrackWatched', undefined, t('点击打开或播放时自动加入已看库'));
+        const rowBlacklist = createCheckRow(t('启用黑名单屏蔽'), 'filterEnableBlacklist', undefined);
         strip.append(
             rowEnabled,
             rowDim,
             rowHideWatched,
             rowTrack,
             rowBlacklist,
-            createCheckRow('显示过滤条', 'filterBarVisible', syncFilterBar, '在列表页标题栏内显示快捷过滤条'),
-            createCheckRow('行为统计', 'analyticsTrack', enabled => {
+            createCheckRow(t('显示过滤条'), 'filterBarVisible', syncFilterBar, t('在列表页标题栏内显示快捷过滤条')),
+            createCheckRow(t('行为统计'), 'analyticsTrack', enabled => {
                 if (enabled) startAnalyticsTracking();
                 else stopAnalyticsTracking();
-            }, '记录播放时长，供数据大屏统计')
+            }, t('记录播放时长，供数据大屏统计'))
         );
         const textSlide = document.createElement('div');
         textSlide.className = 'av-filter-text-slide';
-        const textKeywords = createTextRow('标题关键词黑名单', 'filterKeywords', '例如：VR, 熟女, 动画, 3D（逗号或换行分隔）', '标题中包含任意关键词的视频将被过滤', 2);
-        const textPrefixes = createTextRow('番号前缀黑名单', 'filterPrefixes', '例如：FC2, SIRO, LUXU（逗号或换行分隔）', '以这些前缀开头的番号将被过滤', 2);
-        const textActress = createTextRow('女优黑名单', 'filterActressBlacklist', '例如：三上悠亚, 神木麗, 河北彩花（逗号或换行分隔）', '简体、繁体、日文写法都能识别，命中任一形态即过滤', 2);
+        const textKeywords = createTextRow(t('标题关键词黑名单'), 'filterKeywords', t('例如：VR, 熟女, 动画, 3D（逗号或换行分隔）'), t('标题中包含任意关键词的视频将被过滤'), 2);
+        const textPrefixes = createTextRow(t('番号前缀黑名单'), 'filterPrefixes', t('例如：FC2, SIRO, LUXU（逗号或换行分隔）'), t('以这些前缀开头的番号将被过滤'), 2);
+        const textActress = createTextRow(t('女优黑名单'), 'filterActressBlacklist', t('例如：三上悠亚, 神木麗, 河北彩花（逗号或换行分隔）'), t('简体、繁体、日文写法都能识别，命中任一形态即过滤'), 2);
         textSlide.append(textKeywords, textPrefixes, textActress);
         const durationRow = document.createElement('div');
         durationRow.className = 'av-text-row';
         const durationLabel = document.createElement('label');
-        durationLabel.textContent = `最短时长过滤：${settings.filterMinDuration ? `${Math.round(settings.filterMinDuration / 60)} 分钟` : '关闭'}`;
+        durationLabel.textContent = tv('最短时长过滤：{0}', [settings.filterMinDuration ? tv('{0} 分钟', [Math.round(settings.filterMinDuration / 60)]) : t('关闭')]);
         const durationInput = document.createElement('input');
         durationInput.type = 'range';
         durationInput.min = '0';
@@ -19532,7 +22789,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         durationInput.value = String(settings.filterMinDuration);
         durationInput.addEventListener('input', () => {
             settings.filterMinDuration = Number(durationInput.value) || 0;
-            durationLabel.textContent = `最短时长过滤：${settings.filterMinDuration ? `${Math.round(settings.filterMinDuration / 60)} 分钟` : '关闭'}`;
+            durationLabel.textContent = tv('最短时长过滤：{0}', [settings.filterMinDuration ? tv('{0} 分钟', [Math.round(settings.filterMinDuration / 60)]) : t('关闭')]);
             store.set('filterMinDuration', settings.filterMinDuration);
             updateFilterBarStats();
             refreshFilters();
@@ -19540,7 +22797,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         durationRow.append(durationLabel, durationInput);
         const actions = document.createElement('div');
         actions.className = 'av-filter-actions';
-        const rescan = createButton('🔄 立即重新过滤', 'avx-btn-ghost');
+        const rescan = createButton(t('🔄 立即重新过滤'), 'avx-btn-ghost');
         rescan.addEventListener('click', () => {
             applyFilters();
             log(`🛡 过滤完成：共 ${state.filterStats.total} 个条目，屏蔽 ${state.filterStats.filtered} 个`);
@@ -19561,14 +22818,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const strip = document.createElement('div');
         strip.className = 'av-filter-strip';
         strip.append(
-            createCheckRow('屏幕常亮', 'wakeLock', () => {
+            createCheckRow(t('屏幕常亮'), 'wakeLock', () => {
                 if (settings.wakeLock) syncWakeLock();
                 else releaseWakeLock();
-            }, '播放时阻止屏幕自动熄灭，暂停或息屏后自动释放'),
-            createCheckRow('锁屏/耳机键控制', 'mediaSession', () => {
+            }, t('播放时阻止屏幕自动熄灭，暂停或息屏后自动释放')),
+            createCheckRow(t('锁屏/耳机键控制'), 'mediaSession', () => {
                 syncMediaSessionSetting();
-            }, '锁屏与蓝牙耳机的播放/暂停/快进按键可控制当前视频'),
-            createCheckRow('双击快进快退', 'doubleTapSeek', undefined, '双击视频左/右两侧前后 10 秒，双击中间播放或暂停')
+            }, t('锁屏与蓝牙耳机的播放/暂停/快进按键可控制当前视频')),
+            createCheckRow(t('双击快进快退'), 'doubleTapSeek', undefined, t('双击视频左/右两侧前后 10 秒，双击中间播放或暂停'))
         );
         wrap.append(strip);
         return wrap;
@@ -20902,7 +24159,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         for (const node of document.querySelectorAll('.av-ext-link.javdb')) {
             if (node.dataset.code !== code) continue;
             node.href = url;
-            node.title = `JavDB 详情：${code}`;
+            node.title = tv('JavDB 详情：{0}', [code]);
             node.classList.remove('is-busy');
         }
     }
@@ -20912,7 +24169,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const cached = javdbDetailMemo.get(code);
         if (cached) {
             link.href = cached;
-            link.title = `JavDB 详情：${code}`;
+            link.title = tv('JavDB 详情：{0}', [code]);
             return;
         }
         link.addEventListener('click', event => {
@@ -20968,7 +24225,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         db.href = javdbSearchUrl(code);
         db.target = '_blank';
         db.rel = 'noopener noreferrer';
-        db.title = `JavDB 搜索：${code}`;
+        db.title = tv('JavDB 搜索：{0}', [code]);
         db.setAttribute('aria-label', `JavDB：${code}`);
         db.dataset.code = code;
         db.append(faviconImg(db, 'https://javdb580.com/favicon-32x32.png', 'DB'));
@@ -20977,7 +24234,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         bus.href = javbusDetailUrl(code);
         bus.target = '_blank';
         bus.rel = 'noopener noreferrer';
-        bus.title = `JavBus 详情：${code}`;
+        bus.title = tv('JavBus 详情：{0}', [code]);
         bus.setAttribute('aria-label', `JavBus：${code}`);
         bus.append(faviconImg(bus, JAVBUS_ICON_DATA, 'BUS'));
         for (const node of [db, bus]) node.addEventListener('click', event => event.stopPropagation());
@@ -21517,7 +24774,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     mark.style.left = `${(ratio * 100).toFixed(3)}%`;
                     mark.dataset.time = timeKey;
                     mark.title = formatDuration(Math.round(seconds));
-                    mark.setAttribute('aria-label', `跳到 ${formatDuration(Math.round(seconds))}`);
+                    mark.setAttribute('aria-label', tv('跳到 {0}', [formatDuration(Math.round(seconds))]));
                     tickByTime.set(timeKey, frame);
                     fragment.appendChild(mark);
                 }
@@ -21959,10 +25216,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         let pacingLabel = '精选聚焦型';
         if (avgMinutes >= 25 || completionRate >= 50) {
             pacingType = 'immersive';
-            pacingLabel = '深度沉浸型';
+            pacingLabel = t('深度沉浸型');
         } else if (avgMinutes < 8 && summary.habitBuckets[0] && summary.habitBuckets[0].percentage > 40) {
             pacingType = 'speed';
-            pacingLabel = '敏锐速览型';
+            pacingLabel = t('敏锐速览型');
         }
         const topActress = summary.topActresses[0];
         const topMaker = summary.topMakers[0];
@@ -21971,16 +25228,16 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         let actressDiversityText = '博览群芳';
         if (topActress && (topActress.count >= 3 || topActress.count / totalCount >= .3)) {
             loyaltyType = 'devoted';
-            loyaltyLabel = `专情长情 (${topActress.name})`;
-            actressDiversityText = `深宠 ${topActress.name}`;
+            loyaltyLabel = tv('专情长情 ({0})', [topActress.name]);
+            actressDiversityText = tv('深宠 {0}', [topActress.name]);
         } else if (summary.topActresses.length >= 4) {
             loyaltyType = 'diverse';
-            loyaltyLabel = '广泛涉猎';
-            actressDiversityText = '涉猎多元女优';
+            loyaltyLabel = t('广泛涉猎');
+            actressDiversityText = t('涉猎多元女优');
         } else if (topActress) {
             loyaltyType = 'focused';
-            loyaltyLabel = `聚焦偏好 (${topActress.name})`;
-            actressDiversityText = `偏爱 ${topActress.name}`;
+            loyaltyLabel = tv('聚焦偏好 ({0})', [topActress.name]);
+            actressDiversityText = tv('偏爱 {0}', [topActress.name]);
         }
         const topMakerText = topMaker ? `${topMaker.name} 阵营` : '多元厂牌';
         const signatureTags = summary.topGenres.slice(0, 4).map(item => item.name).filter(Boolean);
@@ -22027,7 +25284,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         titleGroup.className = 'av-persona-title-group';
         const kicker = document.createElement('div');
         kicker.className = 'av-persona-kicker';
-        kicker.textContent = '用户画像 · 鉴赏档案';
+        kicker.textContent = t('用户画像 · 鉴赏档案');
         const archetype = document.createElement('h2');
         archetype.className = 'av-persona-archetype';
         archetype.textContent = persona.archetype;
@@ -22049,7 +25306,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             tagWrap.className = 'av-persona-tags-wrap';
             const tagLabel = document.createElement('span');
             tagLabel.className = 'av-persona-tags-label';
-            tagLabel.textContent = '核心题材基因';
+            tagLabel.textContent = t('核心题材基因');
             const tags = document.createElement('div');
             tags.className = 'av-persona-tags';
             for (const name of persona.signatureTags) {
@@ -22124,7 +25381,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         codeLink.href = recordWatchUrl(record);
         codeLink.target = '_blank';
         codeLink.rel = 'noopener noreferrer';
-        codeLink.title = `${record.code} · 在新标签页观看`;
+        codeLink.title = tv('{0} · 在新标签页观看', [record.code]);
         codeLink.textContent = record.code;
         const main = document.createElement('div');
         main.className = 'av-record-main';
@@ -22147,22 +25404,22 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (progress.isCompleted) {
             const badge = document.createElement('span');
             badge.className = 'av-record-tag is-state is-complete';
-            badge.textContent = '完播';
+            badge.textContent = t('完播');
             tags.appendChild(badge);
         }
         if (isStrayEmbedRecord(record)) {
             const badge = document.createElement('span');
             badge.className = 'av-record-tag is-state is-warn';
-            badge.textContent = '番号未识别';
-            badge.title = '这是早期版本记录的嵌入页内部编号，重新播放该片后会自动换成真实番号';
+            badge.textContent = t('番号未识别');
+            badge.title = t('这是早期版本记录的嵌入页内部编号，重新播放该片后会自动换成真实番号');
             tags.appendChild(badge);
         }
         const resume = resumeEntry(record.code);
         if (resume && resume.position >= RESUME_MIN_SECONDS && (!resume.duration || resume.position < resume.duration * RESUME_TAIL_RATIO)) {
             const badge = document.createElement('span');
             badge.className = 'av-record-tag is-state is-resume';
-            badge.textContent = `续播 ${formatClock(resume.position)}`;
-            badge.title = `已保存上次播放位置：${formatDuration(resume.position)}${resume.duration ? ` / ${formatDuration(resume.duration)}` : ''}`;
+            badge.textContent = tv('续播 {0}', [formatClock(resume.position)]);
+            badge.title = tv('已保存上次播放位置：{0}{1}', [formatDuration(resume.position), resume.duration ? ` / ${formatDuration(resume.duration)}` : '']);
             tags.appendChild(badge);
         }
         main.append(title, tags);
@@ -22198,17 +25455,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         play.href = recordWatchUrl(record);
         play.target = '_blank';
         play.rel = 'noopener noreferrer';
-        play.title = '在新标签页观看';
-        play.setAttribute('aria-label', '播放');
+        play.title = t('在新标签页观看');
+        play.setAttribute('aria-label', t('播放'));
         play.appendChild(iconSvg('<polygon points="6 3 20 12 6 21 6 3"/>'));
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'av-icon-btn is-danger';
-        remove.title = '移除此记录';
-        remove.setAttribute('aria-label', '移除此记录');
+        remove.title = t('移除此记录');
+        remove.setAttribute('aria-label', t('移除此记录'));
         remove.appendChild(iconSvg('<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'));
         remove.addEventListener('click', () => {
-            if (!confirm(`确定要移除番号 ${record.code} 的观看记录吗？`)) return;
+            if (!confirm(tv('确定要移除番号 {0} 的观看记录吗？', [record.code]))) return;
             deleteAnalyticsRecord(record.code);
             renderAnalytics();
             log(`🗑 已移除观影记录 ${record.code}`);
@@ -22233,11 +25490,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         title.className = 'av-records-title';
         title.appendChild(iconSvg('<path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13.5"/><path d="M8 9h8M8 13h5"/>'));
         const titleText = document.createElement('span');
-        titleText.textContent = '观影记录明细';
+        titleText.textContent = t('观影记录明细');
         title.appendChild(titleText);
         const subtitle = document.createElement('p');
         subtitle.className = 'av-records-subtitle';
-        subtitle.textContent = '本地记录的播放历史与时长清单';
+        subtitle.textContent = t('本地记录的播放历史与时长清单');
         titleGroup.append(title, subtitle);
         const controls = document.createElement('div');
         controls.className = 'av-records-controls';
@@ -22246,14 +25503,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const input = document.createElement('input');
         input.type = 'search';
         input.className = 'av-search-input';
-        input.placeholder = '搜索番号 / 标题 / 女优 / 题材';
-        input.setAttribute('aria-label', '搜索观影记录');
+        input.placeholder = t('搜索番号 / 标题 / 女优 / 题材');
+        input.setAttribute('aria-label', t('搜索观影记录'));
         input.value = state.analyticsQuery || '';
         const clearSearch = document.createElement('button');
         clearSearch.type = 'button';
         clearSearch.className = 'av-search-clear';
-        clearSearch.title = '清空搜索';
-        clearSearch.setAttribute('aria-label', '清空搜索');
+        clearSearch.title = t('清空搜索');
+        clearSearch.setAttribute('aria-label', t('清空搜索'));
         clearSearch.appendChild(iconSvg('<path d="M18 6 6 18M6 6l12 12"/>'));
         clearSearch.hidden = !input.value;
         box.append(input, clearSearch);
@@ -22265,12 +25522,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const refreshPurge = () => {
             const stray = records.filter(isStrayEmbedRecord).length;
             purgeBtn.hidden = !stray;
-            purgeBtn.textContent = `清理未识别记录 (${stray})`;
+            purgeBtn.textContent = tv('清理未识别记录 ({0})', [stray]);
         };
         purgeBtn.addEventListener('click', () => {
             const target = records.filter(isStrayEmbedRecord);
             if (!target.length) return;
-            if (!confirm(`确定要移除 ${target.length} 条番号未识别的记录吗？\n这些记录的番号是嵌入页内部编号，已无法还原成真实番号。`)) return;
+            if (!confirm(tv('确定要移除 {0} 条番号未识别的记录吗？\n这些记录的番号是嵌入页内部编号，已无法还原成真实番号。', [target.length]))) return;
             for (const record of target) deleteAnalyticsRecord(record.code);
             renderAnalytics();
             log(`🗑 已清理 ${target.length} 条未识别观影记录`);
@@ -22313,14 +25570,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 list.appendChild(batch);
             }
             state.analyticsRowPool = nextPool;
-            count.textContent = `共 ${found.length} 部影片`;
+            count.textContent = tv('共 {0} 部影片', [found.length]);
             refreshPurge();
             const rest = found.length - shown.length;
             if (rest > 0) {
                 const moreBtn = document.createElement('button');
                 moreBtn.type = 'button';
                 moreBtn.className = 'av-btn';
-                moreBtn.textContent = `加载更多记录 (剩余 ${rest} 部)`;
+                moreBtn.textContent = tv('加载更多记录 (剩余 {0} 部)', [rest]);
                 moreBtn.addEventListener('click', () => {
                     limitState.value += 25;
                     paint();
@@ -22362,9 +25619,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             icon.className = 'av-empty-icon';
             icon.append(iconSvg('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'));
             const heading = document.createElement('h2');
-            heading.textContent = '暂无行为数据';
+            heading.textContent = t('暂无行为数据');
             const text = document.createElement('p');
-            text.textContent = '正常观看视频时，脚本会在后台自动记录有效播放时长、番号、女优及题材标签，并实时在此大屏生成数据图表。';
+            text.textContent = t('正常观看视频时，脚本会在后台自动记录有效播放时长、番号、女优及题材标签，并实时在此大屏生成数据图表。');
             empty.append(icon, heading, text);
             main.appendChild(empty);
             return main;
@@ -22372,10 +25629,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const kpiGrid = document.createElement('div');
         kpiGrid.className = 'av-kpi-grid';
         kpiGrid.append(
-            buildKpi('累计观影部数', data.totalCount, '部', '独立番号记录库', '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>', 'cyan'),
-            buildKpi('真实有效时长', formatDuration(data.totalWatchedSeconds), '', '心跳累计，排除挂机与暂停', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'emerald'),
-            buildKpi('平均单片投入', data.avgWatchedMinutes, '分钟', '单部作品平均停留', '<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', 'violet'),
-            buildKpi('深度完播率', data.completionRate, '%', '播放进度达 75% 以上', '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="m9 15 2 2 4-4"/>', 'pink')
+            buildKpi(t('累计观影部数'), data.totalCount, t('部'), t('独立番号记录库'), '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>', 'cyan'),
+            buildKpi(t('真实有效时长'), formatDuration(data.totalWatchedSeconds), '', t('心跳累计，排除挂机与暂停'), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'emerald'),
+            buildKpi(t('平均单片投入'), data.avgWatchedMinutes, t('分钟'), t('单部作品平均停留'), '<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', 'violet'),
+            buildKpi(t('深度完播率'), data.completionRate, '%', t('播放进度达 75% 以上'), '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="m9 15 2 2 4-4"/>', 'pink')
         );
         main.appendChild(kpiGrid);
         main.appendChild(buildPersonaCard(computeUserPersona(data.records || [], data), range));
@@ -22386,7 +25643,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const heatSubtitle = range === 'all'
             ? `近一年累计活跃 ${data.activeDaysCount} 天`
             : `近一年累计活跃 ${data.activeDaysCount} 天 · 本范围 ${data.rangeActiveDaysCount} 天`;
-        heat.appendChild(buildCardTitle('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', '观影节律热力图 (近 365 天)', heatSubtitle));
+        heat.appendChild(buildCardTitle('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', t('观影节律热力图 (近 365 天)'), heatSubtitle));
         const weekdays = document.createElement('div');
         weekdays.className = 'av-heatmap-weekdays';
         for (const name of ['日', '一', '二', '三', '四', '五', '六']) {
@@ -22425,7 +25682,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const legend = document.createElement('div');
         legend.className = 'av-heatmap-legend';
         const less = document.createElement('span');
-        less.textContent = '少';
+        less.textContent = t('少');
         legend.appendChild(less);
         for (let level = 0; level <= 4; level++) {
             const box = document.createElement('div');
@@ -22433,13 +25690,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             legend.appendChild(box);
         }
         const more = document.createElement('span');
-        more.textContent = '多';
+        more.textContent = t('多');
         legend.appendChild(more);
         heat.appendChild(legend);
         main.appendChild(heat);
         const hourmap = document.createElement('section');
         hourmap.className = 'av-cockpit-card';
-        hourmap.appendChild(buildCardTitle('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M12 17h.01"/>', '周内时段热力图', '星期 × 小时，定位高效时段'));
+        hourmap.appendChild(buildCardTitle('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M12 17h.01"/>', t('周内时段热力图'), t('星期 × 小时，定位高效时段')));
         const hourmapWrap = document.createElement('div');
         hourmapWrap.className = 'av-hourmap';
         const hourmapGrid = document.createElement('div');
@@ -22470,7 +25727,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     const level = value <= 0 ? 0 : Math.max(1, Math.min(4, Math.ceil((value / peak) * 4)));
                     const box = document.createElement('div');
                     box.className = `av-hourmap-cell level-${level}`;
-                    box.title = `周${weekdayNames[weekday]} ${String(hour).padStart(2, '0')}:00 - ${String(hour).padStart(2, '0')}:59：${cell.count} 部 · ${formatDuration(cell.seconds)}`;
+                    box.title = tv('周{0} {1}:00 - {2}:59：{3} 部 · {4}', [weekdayNames[weekday], String(hour).padStart(2, '0'), String(hour).padStart(2, '0'), cell.count, formatDuration(cell.seconds)]);
                     bindCockpitTouchHint(box);
                     hourmapGrid.appendChild(box);
                 }
@@ -22490,7 +25747,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         duo.className = 'av-duo-grid';
         const hourly = document.createElement('section');
         hourly.className = 'av-cockpit-card';
-        hourly.appendChild(buildCardTitle('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', '24 小时活跃时段分布', '作息节律洞察'));
+        hourly.appendChild(buildCardTitle('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', t('24 小时活跃时段分布'), t('作息节律洞察')));
         const bars = document.createElement('div');
         bars.className = 'av-bar-chart';
         const paintHourly = metric => {
@@ -22503,7 +25760,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 const percentage = Math.round((value / peak) * 100);
                 const col = document.createElement('div');
                 col.className = 'av-bar-col';
-                col.title = `${item.hour}:00 - ${item.hour}:59：观看 ${item.count} 次 · ${formatDuration(item.seconds)}`;
+                col.title = tv('{0}:00 - {1}:59：观看 {2} 次 · {3}', [item.hour, item.hour, item.count, formatDuration(item.seconds)]);
                 bindCockpitTouchHint(col);
                 const track = document.createElement('div');
                 track.className = 'av-bar-track';
@@ -22529,7 +25786,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         hourly.appendChild(bars);
         const habit = document.createElement('section');
         habit.className = 'av-cockpit-card';
-        habit.appendChild(buildCardTitle('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>', '单片投入时长分布模型', '观赏模式画像'));
+        habit.appendChild(buildCardTitle('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>', t('单片投入时长分布模型'), t('观赏模式画像')));
         const habitList = document.createElement('div');
         habitList.className = 'av-habit-list';
         for (const bucket of data.habitBuckets) {
@@ -22540,7 +25797,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const name = document.createElement('span');
             name.textContent = bucket.label;
             const value = document.createElement('span');
-            value.textContent = `${bucket.count} 部 (${bucket.percentage}%)`;
+            value.textContent = tv('{0} 部 ({1}%)', [bucket.count, bucket.percentage]);
             labelRow.append(name, value);
             const bar = document.createElement('div');
             bar.className = 'av-progress-bar is-habit';
@@ -22569,9 +25826,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         });
         const genreCard = document.createElement('section');
         genreCard.className = 'av-cockpit-card';
-        genreCard.appendChild(buildCardTitle('<path d="M20.6 13.4 12 22l-9-9V3h10z"/><path d="M7.5 7.5h.01"/>', '偏好题材 TOP 15', '出现频次，条长为相对榜首'));
+        genreCard.appendChild(buildCardTitle('<path d="M20.6 13.4 12 22l-9-9V3h10z"/><path d="M7.5 7.5h.01"/>', t('偏好题材 TOP 15'), t('出现频次，条长为相对榜首')));
         if (!data.topGenres.length) {
-            genreCard.appendChild(buildMiniEmpty('暂无题材信息'));
+            genreCard.appendChild(buildMiniEmpty(t('暂无题材信息')));
         } else {
             data.topGenres.forEach((item, index) => {
                 const row = document.createElement('div');
@@ -22586,7 +25843,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 bar.appendChild(fill);
                 const count = document.createElement('span');
                 count.className = 'av-genre-count';
-                count.textContent = `${item.count} 部`;
+                count.textContent = tv('{0} 部', [item.count]);
                 row.append(name, bar, count);
                 genreCard.appendChild(row);
             });
@@ -22748,7 +26005,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (!items.length) return null;
         const card = document.createElement('section');
         card.className = 'av-cockpit-card';
-        card.appendChild(buildCardTitle('<path d="M8 5v14l11-7z"/>', '继续观看', '按上次播放位置排序，点击番号回到该位置', true));
+        card.appendChild(buildCardTitle('<path d="M8 5v14l11-7z"/>', t('继续观看'), t('按上次播放位置排序，点击番号回到该位置'), true));
         for (const item of items) {
             const percent = item.duration ? Math.min(100, Math.round((item.position / item.duration) * 100)) : 0;
             card.appendChild(buildRankRow({
@@ -22876,7 +26133,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 const details = [];
                 if (imported.watched) details.push(`观看标记 ${imported.watched.length} 条`);
                 if (imported.records) details.push(`播放记录 ${imported.records.length} 条`);
-                if (!confirm(`将用备份覆盖当前数据：${details.join('，')}。\n此操作无法撤销，确定继续吗？`)) return;
+                if (!confirm(tv('将用备份覆盖当前数据：{0}。\n此操作无法撤销，确定继续吗？', [details.join('，')]))) return;
                 if (imported.watched) {
                     historyStorageSet(WATCHED_KEY, JSON.stringify(imported.watched));
                     state.watchGen += 1;
@@ -22887,7 +26144,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 refreshCockpit();
                 log(`✅ 历史备份已导入：${details.join('，')}`);
             } catch (error) {
-                alert(`导入失败：${error.message || '文件格式错误'}`);
+                alert(tv('导入失败：{0}', [error.message || '文件格式错误']));
             }
         });
         document.body.appendChild(input);
@@ -22918,7 +26175,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         renderAnalytics();
     }
     function handleClearAnalytics() {
-        if (!confirm('确定要清空本站的观影统计、续播与行为数据吗？另一个站点的数据不受影响，此操作无法撤销。')) return;
+        if (!confirm(t('确定要清空本站的观影统计、续播与行为数据吗？另一个站点的数据不受影响，此操作无法撤销。'))) return;
         clearAnalyticsData();
         state.analyticsQuery = '';
         refreshCockpit();
@@ -23135,16 +26392,16 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const brandText = document.createElement('div');
         brandText.className = 'av-brand-text';
         const heading = document.createElement('h1');
-        heading.textContent = '观影行为数据';
+        heading.textContent = t('观影行为数据');
         const badge = document.createElement('span');
         badge.className = 'av-brand-badge';
-        badge.textContent = '数据专业版';
+        badge.textContent = t('数据专业版');
         brandText.append(heading, badge);
         brand.append(logo, brandText);
         const tabs = document.createElement('div');
         tabs.className = 'av-range-tabs';
         tabs.setAttribute('role', 'tablist');
-        tabs.setAttribute('aria-label', '统计时间范围');
+        tabs.setAttribute('aria-label', t('统计时间范围'));
         for (const [value, label] of [['all', '全部历史'], ['30d', '近 30 天'], ['7d', '近 7 天']]) {
             const tab = document.createElement('button');
             tab.type = 'button';
@@ -23178,12 +26435,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         });
         const actions = document.createElement('div');
         actions.className = 'av-cockpit-actions';
-        const refresh = buildCockpitAction('<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M21 21v-5h-5"/>', '刷新', 'av-btn av-btn-secondary', '刷新统计数据', refreshCockpit);
-        const exportBtn = buildCockpitAction('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>', '导出 JSON', 'av-btn av-btn-secondary', '导出 JSON 格式数据备份', exportAnalyticsJson);
-        const importBtn = buildCockpitAction('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>', '导入 JSON', 'av-btn av-btn-secondary', '导入历史与播放进度备份', importAnalyticsJson);
-        const clearBtn = buildCockpitAction('<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', '清空', 'av-btn av-btn-danger', '清空全部行为记录', handleClearAnalytics);
-        const close = buildCockpitAction('<path d="M18 6 6 18M6 6l12 12"/>', AV_PLATFORM.isMobile ? '关闭' : '', 'av-btn av-btn-close', '关闭大屏', closeCockpit);
-        const refillBtn = buildCockpitAction('<path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>', '补全信息', 'av-btn av-btn-secondary', '补全缺失的标题与片商信息', () => { runRefillAll(); });
+        const refresh = buildCockpitAction('<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M21 21v-5h-5"/>', t('刷新'), 'av-btn av-btn-secondary', t('刷新统计数据'), refreshCockpit);
+        const exportBtn = buildCockpitAction('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>', t('导出 JSON'), 'av-btn av-btn-secondary', t('导出 JSON 格式数据备份'), exportAnalyticsJson);
+        const importBtn = buildCockpitAction('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>', t('导入 JSON'), 'av-btn av-btn-secondary', t('导入历史与播放进度备份'), importAnalyticsJson);
+        const clearBtn = buildCockpitAction('<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', t('清空'), 'av-btn av-btn-danger', t('清空全部行为记录'), handleClearAnalytics);
+        const close = buildCockpitAction('<path d="M18 6 6 18M6 6l12 12"/>', AV_PLATFORM.isMobile ? '关闭' : '', 'av-btn av-btn-close', t('关闭大屏'), closeCockpit);
+        const refillBtn = buildCockpitAction('<path d="M12 3v10M8 9l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>', t('补全信息'), 'av-btn av-btn-secondary', t('补全缺失的标题与片商信息'), () => { runRefillAll(); });
         state.refillBtn = refillBtn;
         actions.append(refillBtn, refresh, exportBtn, importBtn, clearBtn, close);
         header.append(brand, tabs, actions);
@@ -23235,7 +26492,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             analyticsGuard = guardTimer;
         }
     }
-    const isAnalyticsRoute = () => cockpitSticky || analyticsRequested || /^#av-analytics\b/.test(location.hash) || location.search.includes('av-analytics');
+    const isAnalyticsRoute = () => cockpitSticky || analyticsRequested || (typeof location !== 'undefined' && (/^#av-analytics\b/.test(location.hash) || String(location.search || '').includes('av-analytics')));
     function installSpaWatch() {
         if (history.__avSpaPatched) return;
         let lastUrl = location.href;
@@ -23637,7 +26894,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const site = state.site || CURRENT_SITE;
             const ok = GM.set(storeKey(site), state);
             GM.set(enrichedKey(site), state.enriched);
-            if (!ok && ui.log) pushLog('⚠️ 本地存储写入失败（可能超出配额），本次数据可能不会保存');
+            if (!ok && ui.log) pushLog(t('⚠️ 本地存储写入失败（可能超出配额），本次数据可能不会保存'));
         };
         if (immediate) write();
         else persistTimer = setTimeout(write, 600);
@@ -24568,7 +27825,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             paintLog();
             await work(token);
         } catch (error) {
-            pushLog(`❌ ${label}出错：${error?.message || error}`);
+            pushLog(tv('❌ {0}出错：{1}', [label, error?.message || error]));
         } finally {
             runToken = null;
             runStats = null;
@@ -25083,8 +28340,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     if (!url || asyncTries.some(entry => entry[1] === url)) return;
                     asyncTries.push([kind, url]);
                 };
-                addAsync('分页参数', jableAsyncUrlWith(here, attrBlockId, rawParams, page + 1));
-                if (pagerAttrs['data-container-id']) addAsync('分页参数(容器)', jableAsyncUrlWith(here, pagerAttrs['data-container-id'], rawParams, page + 1));
+                addAsync(t('分页参数'), jableAsyncUrlWith(here, attrBlockId, rawParams, page + 1));
+                if (pagerAttrs['data-container-id']) addAsync(t('分页参数(容器)'), jableAsyncUrlWith(here, pagerAttrs['data-container-id'], rawParams, page + 1));
                 for (const blockId of blockIds) {
                     for (const [param, value] of [['from', page + 1], ['from', page], ['page', page + 1]]) {
                         addAsync(`异步接口 ${param}=${value}`, jableAsyncUrl(here, blockId, blockSort, param, value));
@@ -25116,14 +28373,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     if (targets.some(entry => entry[1] === url)) return;
                     targets.push([kind, url]);
                 };
-                if (blockConf && !blockConf.sortBy) addTarget('分块接口(排序)', jableBlockUrl(blockConf, page + 1, { sortBy: 'post_date' }));
-                addTarget('分块接口(page)', jableBlockUrl(blockConf, page + 1, { param: 'page' }));
-                addTarget('分块接口', jableBlockUrl(blockConf, page + 1));
-                addTarget('分块接口(偏移)', jableBlockUrl(blockConf, page * pageSize));
-                addTarget('页码参数', pageParamUrl(here, page + 1));
+                if (blockConf && !blockConf.sortBy) addTarget(t('分块接口(排序)'), jableBlockUrl(blockConf, page + 1, { sortBy: 'post_date' }));
+                addTarget(t('分块接口(page)'), jableBlockUrl(blockConf, page + 1, { param: 'page' }));
+                addTarget(t('分块接口'), jableBlockUrl(blockConf, page + 1));
+                addTarget(t('分块接口(偏移)'), jableBlockUrl(blockConf, page * pageSize));
+                addTarget(t('页码参数'), pageParamUrl(here, page + 1));
                 if (next) {
                     const rawTarget = (next.closest && next.closest('a, button')) || (next.querySelector && next.querySelector('a, button')) || next;
-                    addTarget('分页属性', pagerTargetUrl(rawTarget, here));
+                    addTarget(t('分页属性'), pagerTargetUrl(rawTarget, here));
                 }
                 for (const [kind, url] of targets) {
                     if (changed) break;
@@ -25309,22 +28566,22 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     }
 
     async function runSync() {
-        return runCollectionTask('同步', async token => {
+        return runCollectionTask(t('同步'), async token => {
             runStats = { added: 0, updated: 0, seen: new Set() };
-            pushLog(`🚀 开始同步 ${SITE_INFO[CURRENT_SITE].label} 收藏`);
-            if (!allItems().length) pushLog('👋 首次使用：正在抓取收藏，抓完可点「深度补全」补齐女优/题材');
-            setProgress(0.02, '准备中…');
+            pushLog(tv('🚀 开始同步 {0} 收藏', [SITE_INFO[CURRENT_SITE].label]));
+            if (!allItems().length) pushLog(t('👋 首次使用：正在抓取收藏，抓完可点「深度补全」补齐女优/题材'));
+            setProgress(0.02, t('准备中…'));
             if (CURRENT_SITE === 'missav') await scrapeMissav(pushLog, token);
             else if (CURRENT_SITE === '123av') await scrape123av(pushLog, token);
             else await scrapeJable(pushLog, token);
             const total = allItems().length;
             if (token.cancelled) {
-                pushLog('⏹ 已手动停止');
+                pushLog(t('⏹ 已手动停止'));
             } else {
                 const diff = runStats.added || runStats.updated
                     ? `新增 ${runStats.added} · 更新 ${runStats.updated}`
                     : '没有变化';
-                pushLog(`✅ 同步完成：${diff} · 库内共 ${formatNumber(total)} 部`);
+                pushLog(tv('✅ 同步完成：{0} · 库内共 {1} 部', [diff, formatNumber(total)]));
             }
             const metaNow = Object.assign({}, state.meta[CURRENT_SITE] || {}, {
                 lastRun: { at: Date.now(), added: runStats.added, updated: runStats.updated, total }
@@ -25360,21 +28617,21 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 credentials: 'same-origin',
                 signal: AbortSignal.timeout(20000)
             });
-            if (response.status === 429) throw enrichPause('站点限制请求频率（HTTP 429），请稍后再试');
+            if (response.status === 429) throw enrichPause(t('站点限制请求频率（HTTP 429），请稍后再试'));
             if (response.status === 401 || response.status === 403) {
                 throw enrichPause(`站点拒绝请求（HTTP ${response.status}），请在本站确认登录或完成页面验证后再试`);
             }
             if (response.headers.get('cf-mitigated')?.toLowerCase() === 'challenge') {
-                throw enrichPause('站点返回验证页，请在本站完成验证后再试');
+                throw enrichPause(t('站点返回验证页，请在本站完成验证后再试'));
             }
             if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
             const finalUrl = new URL(response.url || target.href);
             if (response.redirected && /\/(?:login|log-in|sign-in|signin|email)\/?$/i.test(finalUrl.pathname)) {
-                throw enrichPause('站点跳转到登录页，请在本站登录后再试');
+                throw enrichPause(t('站点跳转到登录页，请在本站登录后再试'));
             }
             const html = await response.text();
             if (!html.trim()) throw new Error('站点返回空响应');
-            if (isBlockedHtml(html)) throw enrichPause('站点返回验证页，请在本站完成验证后再试');
+            if (isBlockedHtml(html)) throw enrichPause(t('站点返回验证页，请在本站完成验证后再试'));
             return { doc: toDoc(html), url: response.url || target.href };
         });
     }
@@ -25466,11 +28723,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const slice = targets.slice(0, limit);
         if (!slice.length) {
             ui.logLines = [];
-            pushLog('✨ 没有需要补全的番号');
+            pushLog(t('✨ 没有需要补全的番号'));
             return;
         }
-        return runCollectionTask('补全', async token => {
-            pushLog(`✨ 开始补全：${slice.length} / ${targets.length} 个番号（只走站内详情页）`);
+        return runCollectionTask(t('补全'), async token => {
+            pushLog(tv('✨ 开始补全：{0} / {1} 个番号（只走站内详情页）', [slice.length, targets.length]));
             let done = 0;
             let failedCount = 0;
             let paused = false;
@@ -25523,11 +28780,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 if (done % 5 === 0) persistEnriched();
             }
             for (const [reason, { count, code }] of failures) {
-                pushLog(`⚠️ ${reason}：${count} 条（例如 ${code}）`);
+                pushLog(tv('⚠️ {0}：{1} 条（例如 {2}）', [reason, count, code]));
             }
             const status = paused ? '已暂停' : token.cancelled ? '已停止' : '已完成';
             const remaining = slice.length - done;
-            pushLog(`详情补全${status}：成功 ${done - failedCount} · 失败 ${failedCount}${remaining ? ` · 未处理 ${remaining}` : ''}`);
+            pushLog(tv('详情补全{0}：成功 {1} · 失败 {2}{3}', [status, done - failedCount, failedCount, remaining ? ` · 未处理 ${remaining}` : '']));
             setProgress(done / slice.length, `${status} · ${done}/${slice.length}`);
         });
     }
@@ -25625,17 +28882,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         if (!pending.length) {
             ui.logLines = [];
-            pushLog('✅ 当前没有待补全的条目');
+            pushLog(t('✅ 当前没有待补全的条目'));
             return;
         }
-        return runCollectionTask('公开资料补全', async token => {
+        return runCollectionTask(t('公开资料补全'), async token => {
             pending.sort((a, b) => (publicMetaAttempts.get(a) || 0) - (publicMetaAttempts.get(b) || 0));
             const batch = pending.slice(0, normalizeEnrichLimit(state.settings.enrichLimit));
             const sources = [['JavDB', fetchPublicJavDb], ['JAV Database', fetchPublicJavDatabase]];
             const unavailable = new Set();
             const counts = { complete: 0, partial: 0, missing: 0, noFields: 0, deferred: 0 };
             let done = 0;
-            pushLog(`公开资料补全：本轮 ${batch.length} / ${pending.length} 个番号（匿名查询，只补缺失字段）`);
+            pushLog(tv('公开资料补全：本轮 {0} / {1} 个番号（匿名查询，只补缺失字段）', [batch.length, pending.length]));
             setProgress(0, `公开资料补全 0/${batch.length}`);
             for (const code of batch) {
                 if (token.cancelled || unavailable.size === sources.length) break;
@@ -25653,7 +28910,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                         result = await lookup(code, token);
                     } catch (error) {
                         unavailable.add(name);
-                        pushLog(`⚠️ ${name} 暂不可用，本轮停止查询此来源：${error?.message || '请求失败'}`);
+                        pushLog(tv('⚠️ {0} 暂不可用，本轮停止查询此来源：{1}', [name, error?.message || '请求失败']));
                         continue;
                     }
                     if (token.cancelled || !result) continue;
@@ -25691,7 +28948,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 if (changed && done % 5 === 0) persistEnriched();
             }
             const status = token.cancelled ? '已停止' : unavailable.size === sources.length ? '已暂停' : '完成';
-            pushLog(`公开资料补全${status}：补齐 ${counts.complete} · 部分补齐 ${counts.partial} · 未匹配 ${counts.missing} · 缺所需字段 ${counts.noFields} · 暂未确认 ${counts.deferred} · 本轮未处理 ${batch.length - done}`);
+            pushLog(tv('公开资料补全{0}：补齐 {1} · 部分补齐 {2} · 未匹配 {3} · 缺所需字段 {4} · 暂未确认 {5} · 本轮未处理 {6}', [status, counts.complete, counts.partial, counts.missing, counts.noFields, counts.deferred, batch.length - done]));
             setProgress(done / batch.length, `${status} · ${done}/${batch.length}`);
         });
     }
@@ -26069,11 +29326,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function cleanStale() {
         const stale = (state.meta[CURRENT_SITE] || {}).stale || [];
         if (!stale.length) return;
-        if (!window.confirm(`确定删除 ${stale.length} 条已不在收藏中的条目吗？\n只影响本站数据。`)) return;
+        if (!window.confirm(tv('确定删除 {0} 条已不在收藏中的条目吗？\n只影响本站数据。', [stale.length]))) return;
         for (const id of stale) delete state.items[id];
         delete state.meta[CURRENT_SITE].stale;
         commitData();
-        pushLog(`🧹 已清理 ${stale.length} 条未见条目`);
+        pushLog(tv('🧹 已清理 {0} 条未见条目', [stale.length]));
     }
 
     function dedupeItems() {
@@ -26091,7 +29348,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         if (removed) {
             commitData();
-            pushLog(`🧹 已合并 ${groups.length} 个重复番号，删除 ${removed} 条`);
+            pushLog(tv('🧹 已合并 {0} 个重复番号，删除 {1} 条', [groups.length, removed]));
         }
         return removed;
     }
@@ -26121,13 +29378,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
     function buildTrendSection(stats, list) {
         const hours = Math.floor(stats.minutes / 60);
-        const section = card('收藏趋势', `最近 12 个月的新增节奏 · 累计 ${formatNumber(hours)} 小时`, ICONS.chart);
+        const section = card(t('收藏趋势'), `最近 12 个月的新增节奏 · 累计 ${formatNumber(hours)} 小时`, ICONS.chart);
         const buckets = monthBuckets(list, 12);
         const max = Math.max(1, ...buckets.map(item => item.count));
         const wrap = el('div', 'fs-trend');
         for (const bucket of buckets) {
             const col = el('div', 'fs-trend-col');
-            col.title = `${bucket.year} 年 ${bucket.label} · ${bucket.count} 部`;
+            col.title = tv('{0} 年 {1} · {2} 部', [bucket.year, bucket.label, bucket.count]);
             const barWrap = el('div', 'fs-trend-bar-wrap');
             const bar = el('div', 'fs-trend-bar');
             bar.style.height = `${bucket.count ? Math.max(6, Math.round((bucket.count / max) * 100)) : 3}%`;
@@ -26150,7 +29407,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const name = el('div', 'fs-source-name');
         const dot = el('span', 'fs-site-dot');
         dot.style.background = info.color;
-        name.append(dot, el('span', '', `${info.label} 收藏`));
+        name.append(dot, el('span', '', tv('{0} 收藏', [info.label])));
         const sub = el('div', 'fs-source-meta');
         const lastRun = meta.lastRun;
         const runText = lastRun && (lastRun.added || lastRun.updated)
@@ -26162,13 +29419,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         main.append(name, sub);
 
         const stat = el('div', 'fs-source-stat');
-        stat.append(el('strong', '', formatNumber(items.length)), el('span', '', '部'));
+        stat.append(el('strong', '', formatNumber(items.length)), el('span', '', t('部')));
 
         const btn = el('button', 'fs-btn fs-btn-primary fs-source-btn');
         btn.type = 'button';
         btn.dataset.always = '1';
         btn.appendChild(icon(ICONS.sync));
-        btn.appendChild(el('span', '', `同步 ${info.label}`));
+        btn.appendChild(el('span', '', tv('同步 {0}', [info.label])));
         btn.addEventListener('click', () => {
             if (running) return;
             runSync();
@@ -26184,7 +29441,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             : CURRENT_SITE === '123av'
                 ? '123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录'
                 : 'MissAV 收藏按 ?page=N 分页抓取，本页只统计 MissAV';
-        const section = card('数据同步', hint, ICONS.sync);
+        const section = card(t('数据同步'), hint, ICONS.sync);
         const sources = el('div', 'fs-sync-grid');
         sources.append(buildSourceCard(CURRENT_SITE));
         ui.sourceWrap = sources;
@@ -26193,8 +29450,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         enrich.type = 'button';
         enrich.dataset.always = '1';
         enrich.appendChild(icon(ICONS.spark));
-        enrich.appendChild(el('span', '', '深度补全详情'));
-        enrich.title = '抓取每部影片详情页，补全女优、题材、发行商';
+        enrich.appendChild(el('span', '', t('深度补全详情')));
+        enrich.title = t('抓取每部影片详情页，补全女优、题材、发行商');
         enrich.addEventListener('click', () => {
             if (running) return;
             runEnrich();
@@ -26203,15 +29460,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const publicEnrich = el('button', 'fs-btn');
         publicEnrich.type = 'button';
         publicEnrich.appendChild(icon(ICONS.external));
-        publicEnrich.appendChild(el('span', '', '公开资料补全'));
-        publicEnrich.title = '无需登录；按完整番号查询公开页面，只填写缺失的女优、题材、片商';
+        publicEnrich.appendChild(el('span', '', t('公开资料补全')));
+        publicEnrich.title = t('无需登录；按完整番号查询公开页面，只填写缺失的女优、题材、片商');
         publicEnrich.addEventListener('click', () => {
             if (running) return;
             runPublicEnrich();
         });
 
         const range = el('div', 'fs-enrich-range');
-        range.appendChild(el('span', '', '每轮补全'));
+        range.appendChild(el('span', '', t('每轮补全')));
         const select = el('select', 'fs-select');
         for (const value of ENRICH_LIMITS) {
             const option = el('option', '', String(value));
@@ -26224,14 +29481,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             persistSettings();
         });
         range.appendChild(select);
-        range.appendChild(el('span', '', '个番号'));
+        range.appendChild(el('span', '', t('个番号')));
 
         const stop = el('button', 'fs-btn fs-btn-danger');
         stop.type = 'button';
         stop.dataset.always = '1';
         stop.hidden = true;
         stop.appendChild(icon(ICONS.stop));
-        stop.appendChild(el('span', '', '停止'));
+        stop.appendChild(el('span', '', t('停止')));
         stop.addEventListener('click', () => {
             if (runToken) runToken.cancelled = true;
         });
@@ -26240,20 +29497,20 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         tools.append(enrich, publicEnrich, range, stop);
         ui.actionButtons.push(enrich, publicEnrich);
 
-        const syncNote = el('div', 'fs-sync-note', '「公开资料补全」匿名查询 JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。');
-        const syncWarn = el('div', 'fs-sync-note fs-sync-warn', '公开来源遇到验证或限流时，本轮停止查询该来源。未查到的条目可稍后重试，已有资料不受影响。');
+        const syncNote = el('div', 'fs-sync-note', t('「公开资料补全」匿名查询 JavDB 和 JAV Database，只补缺失的女优 / 题材 / 片商；同步与「深度补全详情」仍走站内详情页。'));
+        const syncWarn = el('div', 'fs-sync-note fs-sync-warn', t('公开来源遇到验证或限流时，本轮停止查询该来源。未查到的条目可稍后重试，已有资料不受影响。'));
 
         const progress = el('div', 'fs-progress-wrap');
         const bar = el('div', 'fs-progress');
         const fill = el('div', 'fs-progress-fill');
         bar.appendChild(fill);
-        const label = el('div', 'fs-progress-text', '点击「同步」开始抓取收藏');
+        const label = el('div', 'fs-progress-text', t('点击「同步」开始抓取收藏'));
         progress.append(bar, label);
         ui.progressFill = fill;
         ui.progressText = label;
 
         const logHead = el('div', 'fs-log-head');
-        logHead.appendChild(el('span', '', '运行日志'));
+        logHead.appendChild(el('span', '', t('运行日志')));
         const logBox = el('div', 'fs-log');
         ui.logBox = logBox;
         paintLog();
@@ -26263,7 +29520,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     }
 
     function buildComposition(stats) {
-        const section = card('收藏构成', '番号识别情况与元数据完整度', ICONS.layers);
+        const section = card(t('收藏构成'), t('番号识别情况与元数据完整度'), ICONS.layers);
         const body = el('div', 'fs-composition');
 
         const donutWrap = el('div', 'fs-donut-wrap');
@@ -26286,7 +29543,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             donut.style.background = `conic-gradient(${stops.join(', ')})`;
         }
         const center = el('div', 'fs-donut-center');
-        center.append(el('strong', '', formatNumber(stats.total)), el('span', '', '总收藏'));
+        center.append(el('strong', '', formatNumber(stats.total)), el('span', '', t('总收藏')));
         donut.appendChild(center);
         donutWrap.appendChild(donut);
 
@@ -26299,7 +29556,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             row.append(dot, el('span', 'fs-legend-label', segment.label), el('span', 'fs-legend-val', `${formatNumber(segment.value)} · ${pct}%`));
             legend.appendChild(row);
         }
-        if (!segments.length) legend.appendChild(el('div', 'fs-mini-empty', '暂无数据'));
+        if (!segments.length) legend.appendChild(el('div', 'fs-mini-empty', t('暂无数据')));
 
         const coverage = el('div', 'fs-coverage');
         const coverageRows = [
@@ -26418,19 +29675,22 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             copyBtn.type = 'button';
             copyBtn.dataset.act = 'copy';
             copyBtn.dataset.code = item.code;
-            copyBtn.title = `复制番号 ${item.code}`;
+            copyBtn.title = tv('复制番号 {0}', [item.code]);
+            copyBtn.setAttribute('aria-label', tv('复制番号 {0}', [item.code]));
             copyBtn.appendChild(icon(ICONS.copy));
             const searchBtn = el('button', 'fs-icon-btn');
             searchBtn.type = 'button';
             searchBtn.dataset.act = 'search';
             searchBtn.dataset.code = item.code;
-            searchBtn.title = '在 JavDB 搜索该番号';
+            searchBtn.title = t('在 JavDB 搜索该番号');
+            searchBtn.setAttribute('aria-label', t('在 JavDB 搜索该番号'));
             searchBtn.appendChild(icon(ICONS.search));
             const listBtn = el('button', 'fs-icon-btn');
             listBtn.type = 'button';
             listBtn.dataset.act = 'pl';
             listBtn.dataset.code = item.code;
-            listBtn.title = '加入片单';
+            listBtn.title = t('加入片单');
+            listBtn.setAttribute('aria-label', t('加入片单'));
             listBtn.appendChild(icon('<path d="M12 5v14M5 12h14"/>'));
             actions.append(copyBtn, searchBtn, listBtn);
             media.appendChild(actions);
@@ -26498,16 +29758,16 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
     function buildSelectBar() {
         const bar = el('div', 'fs-select-bar');
-        const count = el('span', 'fs-select-count', '未选择');
+        const count = el('span', 'fs-select-count', t('未选择'));
         count.dataset.role = 'count';
-        const all = el('button', 'fs-btn fs-btn-mini', '全选');
+        const all = el('button', 'fs-btn fs-btn-mini', t('全选'));
         all.type = 'button';
         all.addEventListener('click', () => {
             for (const item of filteredItems().slice(0, 500)) ui.selected.add(item.id);
             paintWall();
             updateSelectBar();
         });
-        const invert = el('button', 'fs-btn fs-btn-mini', '反选');
+        const invert = el('button', 'fs-btn fs-btn-mini', t('反选'));
         invert.type = 'button';
         invert.addEventListener('click', () => {
             for (const item of filteredItems().slice(0, 500)) {
@@ -26517,18 +29777,18 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             paintWall();
             updateSelectBar();
         });
-        const go = el('button', 'fs-btn fs-btn-danger fs-btn-mini', '取消收藏');
+        const go = el('button', 'fs-btn fs-btn-danger fs-btn-mini', t('取消收藏'));
         go.type = 'button';
         go.dataset.role = 'go';
-        go.title = '到站点取消收藏，成功后删除本地记录';
+        go.title = t('到站点取消收藏，成功后删除本地记录');
         go.addEventListener('click', runUnfavorite);
-        const drop = el('button', 'fs-btn fs-btn-mini', '移出列表');
+        const drop = el('button', 'fs-btn fs-btn-mini', t('移出列表'));
         drop.type = 'button';
-        drop.title = '只从大屏移除，并加入忽略列表（不影响站点收藏，同步也不再收录）';
+        drop.title = t('只从大屏移除，并加入忽略列表（不影响站点收藏，同步也不再收录）');
         drop.addEventListener('click', dropSelectedLocal);
-        const toList = el('button', 'fs-btn fs-btn-mini', '加入片单');
+        const toList = el('button', 'fs-btn fs-btn-mini', t('加入片单'));
         toList.type = 'button';
-        toList.title = '把选中的影片加入片单';
+        toList.title = t('把选中的影片加入片单');
         toList.addEventListener('click', () => {
             const codes = [...ui.selected].map(id => {
                 const item = allItems().find(entry => entry.id === id);
@@ -26538,9 +29798,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             openPlaylistPicker(toList, codes);
         });
         const inPlaylist = Boolean(ui.filter.playlist && ui.filter.playlist !== '__none__');
-        const pullOut = el('button', 'fs-btn fs-btn-mini', '移出片单');
+        const pullOut = el('button', 'fs-btn fs-btn-mini', t('移出片单'));
         pullOut.type = 'button';
-        pullOut.title = '只从当前片单移出，不取消收藏';
+        pullOut.title = t('只从当前片单移出，不取消收藏');
         pullOut.hidden = !inPlaylist;
         pullOut.addEventListener('click', () => {
             const id = ui.filter.playlist;
@@ -26555,9 +29815,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 paintWall();
             });
             updateSelectBar();
-            pushLog(`－ 已从片单移出 ${removed} 部`);
+            pushLog(tv('－ 已从片单移出 {0} 部', [removed]));
         });
-        const exit = el('button', 'fs-btn fs-btn-mini', '退出');
+        const exit = el('button', 'fs-btn fs-btn-mini', t('退出'));
         exit.type = 'button';
         exit.addEventListener('click', () => setSelectMode(false));
         bar.append(count, all, invert, toList, pullOut, go, drop, exit);
@@ -26745,7 +30005,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function dropSelectedLocal() {
         const items = Array.from(ui.selected).map(id => state.items[id]).filter(Boolean);
         if (!items.length) return;
-        if (!window.confirm(`从大屏移除这 ${items.length} 条？\n不影响站点收藏，同步时也会跳过它们。`)) return;
+        if (!window.confirm(tv('从大屏移除这 {0} 条？\n不影响站点收藏，同步时也会跳过它们。', [items.length]))) return;
         state.ignored = state.ignored || {};
         for (const item of items) {
             state.ignored[item.href] = Date.now();
@@ -26758,7 +30018,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             for (const key of keys.slice(0, keys.length - 500)) delete state.ignored[key];
         }
         commitData();
-        pushLog(`🚫 已移出 ${items.length} 条并加入忽略列表`);
+        pushLog(tv('🚫 已移出 {0} 条并加入忽略列表', [items.length]));
         if (!ui.selected.size) setSelectMode(false);
         else updateSelectBar();
     }
@@ -26768,12 +30028,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const items = Array.from(ui.selected).map(id => state.items[id]).filter(Boolean);
         if (!items.length) return;
         const label = (SITE_INFO[CURRENT_SITE] || {}).label || CURRENT_SITE;
-        if (!window.confirm(`即将取消 ${items.length} 部影片的收藏：\n· 会到 ${label} 逐个取消收藏\n· 成功后再删除大屏本地记录\n\n确定继续？`)) return;
-        if (!window.confirm(`再次确认：这 ${items.length} 部会从站点收藏中移除，只能重新手动收藏。\n\n真的要执行吗？`)) return;
+        if (!window.confirm(tv('即将取消 {0} 部影片的收藏：\n· 会到 {1} 逐个取消收藏\n· 成功后再删除大屏本地记录\n\n确定继续？', [items.length, label]))) return;
+        if (!window.confirm(tv('再次确认：这 {0} 部会从站点收藏中移除，只能重新手动收藏。\n\n真的要执行吗？', [items.length]))) return;
 
-        await runCollectionTask('取消收藏', async token => {
-            pushLog(`🗑️ 开始取消收藏：${items.length} 部（站点 + 本地）`);
-            setProgress(0.02, '准备中…');
+        await runCollectionTask(t('取消收藏'), async token => {
+            pushLog(tv('🗑️ 开始取消收藏：{0} 部（站点 + 本地）', [items.length]));
+            setProgress(0.02, t('准备中…'));
             let frame;
             let ok = 0;
             let fail = 0;
@@ -26790,18 +30050,18 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                         if (result.note) pushLog(`ℹ️ ${item.code || item.id}：${result.note}`);
                     } else {
                         fail++;
-                        if (fail <= 5) pushLog(`⚠️ ${item.code || item.id} 取消失败：${result.reason}`);
+                        if (fail <= 5) pushLog(tv('⚠️ {0} 取消失败：{1}', [item.code || item.id, result.reason]));
                     }
                     processed++;
                     setProgress(processed / items.length, `取消收藏 ${processed}/${items.length}`);
                     if (processed % 5 === 0) {
                         commitData();
-                        pushLog(`🧾 已处理 ${processed}/${items.length} · 成功 ${ok}${fail ? ` · 失败 ${fail}` : ''}`);
+                        pushLog(tv('🧾 已处理 {0}/{1} · 成功 {2}{3}', [processed, items.length, ok, fail ? ` · 失败 ${fail}` : '']));
                     }
                     if (!token.cancelled && processed < items.length) await sleep(320);
                 }
                 const status = processed === items.length ? '完成' : '已停止';
-                pushLog(`取消收藏${status}：成功 ${ok} · 失败 ${fail} · 未处理 ${items.length - processed}`);
+                pushLog(tv('取消收藏{0}：成功 {1} · 失败 {2} · 未处理 {3}', [status, ok, fail, items.length - processed]));
                 setProgress(processed / items.length, `${status} · ${processed}/${items.length}`);
             } finally {
                 frame?.remove();
@@ -26809,13 +30069,6 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         });
         if (!ui.selected.size) setSelectMode(false);
         else updateSelectBar();
-    }
-
-    function matchQuery(item, query) {
-        const terms = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-        if (!terms.length) return true;
-        const hay = item.search || '';
-        return terms.every(term => hay.includes(term));
     }
 
     let filteredCache = { key: '', list: null };
@@ -26925,7 +30178,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const list = filteredItems();
         const shown = list.slice(0, ui.filter.limit);
         const progressStats = filteredStats(list);
-        ui.wallCount.textContent = `共 ${formatNumber(list.length)} 部 · 已显示 ${formatNumber(shown.length)} 部`
+        ui.wallCount.textContent = tv('共 {0} 部 · 已显示 {1} 部', [formatNumber(list.length), formatNumber(shown.length)])
             + (progressStats.started ? ` · 观看中 ${formatNumber(progressStats.watching)} · 已看完 ${formatNumber(progressStats.completed)}` : '');
 
         const chips = ui.chipWrap;
@@ -27000,7 +30253,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         if (ui.moreBtn) {
             ui.moreBtn.hidden = list.length <= shown.length;
-            if (!ui.moreBtn.hidden) ui.moreBtn.textContent = `加载更多（剩余 ${formatNumber(list.length - shown.length)} 部）`;
+            if (!ui.moreBtn.hidden) ui.moreBtn.textContent = tv('加载更多（剩余 {0} 部）', [formatNumber(list.length - shown.length)]);
         }
     }
 
@@ -27152,12 +30405,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     }
 
     function buildNetworkSection(list) {
-        const section = card('女优合作网络', '同一部作品同框即连线，线越粗合作越多；点节点可在海报墙筛选', ICONS.network);
+        const section = card(t('女优合作网络'), t('同一部作品同框即连线，线越粗合作越多；点节点可在海报墙筛选'), ICONS.network);
         const wrap = el('div', 'fs-network');
         section.appendChild(wrap);
         const graph = buildCooccurrence(list, 40);
         if (!graph.nodes.length) {
-            wrap.appendChild(el('div', 'fs-mini-empty', '还没有合作数据：需要作品里至少有两位女优，点「深度补全」后自动生成'));
+            wrap.appendChild(el('div', 'fs-mini-empty', t('还没有合作数据：需要作品里至少有两位女优，点「深度补全」后自动生成')));
             return section;
         }
 
@@ -27180,12 +30433,12 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const legend = el('div', 'fs-net-legend');
         const legendDot = el('span', '');
         legendDot.appendChild(el('i', ''));
-        legendDot.appendChild(el('em', '', '圆点越大收藏越多'));
+        legendDot.appendChild(el('em', '', t('圆点越大收藏越多')));
         const legendLine = el('span', '');
         legendLine.appendChild(el('i', 'is-line'));
-        legendLine.appendChild(el('em', '', '连线越粗合作越多'));
+        legendLine.appendChild(el('em', '', t('连线越粗合作越多')));
         const legendTip = el('span', '');
-        legendTip.appendChild(el('em', '', '悬停高亮 · 点击筛选'));
+        legendTip.appendChild(el('em', '', t('悬停高亮 · 点击筛选')));
         legend.append(legendDot, legendLine, legendTip);
         wrap.appendChild(legend);
 
@@ -27217,7 +30470,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             line.setAttribute('data-s', String(link.s));
             line.setAttribute('data-t', String(link.t));
             const title = svgNode('title');
-            title.textContent = `${a.name} × ${b.name} · 合作 ${link.w} 部`;
+            title.textContent = tv('{0} × {1} · 合作 {2} 部', [a.name, b.name, link.w]);
             line.appendChild(title);
             linkLayer.appendChild(line);
             return line;
@@ -27236,7 +30489,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const ratio = Math.sqrt(node.count / maxCount);
             const radius = (compact ? 4.5 : 5) + ratio * (compact ? 7.5 : 10);
             const group = svgNode('g', { class: 'fs-net-node', tabindex: '0', role: 'button' });
-            group.setAttribute('aria-label', `${node.name}，收藏 ${node.count} 部`);
+            group.setAttribute('aria-label', tv('{0}，收藏 {1} 部', [node.name, node.count]));
             const halo = svgNode('circle', {
                 cx: node.x.toFixed(1),
                 cy: node.y.toFixed(1),
@@ -27253,7 +30506,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             circle.style.fill = `rgba(143,178,255,${(0.16 + ratio * 0.36).toFixed(2)})`;
             circle.style.stroke = `rgba(186,208,255,${(0.5 + ratio * 0.4).toFixed(2)})`;
             const title = svgNode('title');
-            title.textContent = `${node.name} · 收藏 ${node.count} 部`;
+            title.textContent = tv('{0} · 收藏 {1} 部', [node.name, node.count]);
             group.append(halo, circle, title);
             if (labelled.has(node.name)) {
                 const below = index % 2 === 0;
@@ -27306,14 +30559,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         const topPair = links[0];
         const foot = el('div', 'fs-net-foot');
-        foot.appendChild(el('span', '', `覆盖 ${formatNumber(graph.films)} 部双人以上作品 · ${formatNumber(graph.nodes.length)} 位女优 · ${formatNumber(links.length)} 条合作关系`));
+        foot.appendChild(el('span', '', tv('覆盖 {0} 部双人以上作品 · {1} 位女优 · {2} 条合作关系', [formatNumber(graph.films), formatNumber(graph.nodes.length), formatNumber(links.length)])));
         if (topPair) {
             const a = graph.nodes[topPair.s];
             const b = graph.nodes[topPair.t];
             const best = el('button', 'fs-net-best');
             best.type = 'button';
-            best.textContent = `合作最多：${a.name} × ${b.name}（${topPair.w} 部）`;
-            best.title = '点击筛选这两位女优中排前的合作作品';
+            best.textContent = tv('合作最多：{0} × {1}（{2} 部）', [a.name, b.name, topPair.w]);
+            best.title = t('点击筛选这两位女优中排前的合作作品');
             best.addEventListener('click', () => applyFilter('actress', a.count >= b.count ? a.name : b.name));
             foot.appendChild(best);
         }
@@ -27322,14 +30575,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     }
 
     function buildWallSection() {
-        const section = card('收藏海报墙', '点海报直达影片页，支持按女优 / 题材 / 关键词筛选', ICONS.grid);
+        const section = card(t('收藏海报墙'), t('点海报直达影片页，支持按女优 / 题材 / 关键词筛选'), ICONS.grid);
         const toolbar = el('div', 'fs-wall-toolbar');
 
         const searchBox = el('div', 'fs-search');
         searchBox.appendChild(icon(ICONS.search));
         const input = el('input', 'fs-search-input');
         input.type = 'search';
-        input.placeholder = '搜索番号 / 标题 / 女优 / 题材';
+        input.placeholder = t('搜索番号 / 标题 / 女优 / 题材');
         input.value = ui.filter.query;
         ui.searchInput = input;
         let timer = 0;
@@ -27343,14 +30596,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         const randomBtn = el('button', 'fs-btn fs-random-btn');
         randomBtn.type = 'button';
-        randomBtn.title = '随机抽一部（快捷键 R）';
+        randomBtn.title = t('随机抽一部（快捷键 R）');
         randomBtn.appendChild(icon(ICONS.dice));
-        randomBtn.appendChild(el('span', '', '随机一部'));
+        randomBtn.appendChild(el('span', '', t('随机一部')));
         randomBtn.addEventListener('click', openRandom);
 
         const viewBtn = el('button', 'fs-btn fs-view-btn');
         viewBtn.type = 'button';
-        viewBtn.title = '切换 海报 / 列表 视图';
+        viewBtn.title = t('切换 海报 / 列表 视图');
         const paintViewBtn = () => {
             viewBtn.replaceChildren(
                 icon(ui.filter.view === 'list' ? ICONS.grid : ICONS.list),
@@ -27368,7 +30621,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         const selectBtn = el('button', 'fs-btn fs-select-btn');
         selectBtn.type = 'button';
-        selectBtn.title = '批量选择影片，可批量取消收藏（会同步到站点）';
+        selectBtn.title = t('批量选择影片，可批量取消收藏（会同步到站点）');
         const paintSelectBtn = () => {
             selectBtn.replaceChildren(
                 icon('<path d="M4 6h9M4 12h9M4 18h5"/><path d="M16.5 16.2l2.2 2.2 3.8-3.9"/>'),
@@ -27382,7 +30635,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         selectBtn.addEventListener('click', () => setSelectMode(!ui.selectMode));
 
         const progressSelect = el('select', 'fs-select fs-progress-select');
-        progressSelect.title = '按播放进度筛选（数据来自观影行为统计）';
+        progressSelect.title = t('按播放进度筛选（数据来自观影行为统计）');
         for (const [value, label] of [['', '全部进度'], ['unseen', '未观看'], ['watching', '观看中'], ['done', '已看完']]) {
             const option = el('option', '', label);
             option.value = value;
@@ -27411,7 +30664,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             paintWall();
         });
 
-        const count = el('span', 'fs-count', '共 0 部');
+        const count = el('span', 'fs-count', t('共 0 部'));
         ui.wallCount = count;
         toolbar.append(searchBox, randomBtn, viewBtn, selectBtn, progressSelect, select, count);
 
@@ -27435,7 +30688,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         const more = el('button', 'fs-btn fs-more');
         more.type = 'button';
-        more.textContent = '加载更多';
+        more.textContent = t('加载更多');
         more.hidden = true;
         if (typeof IntersectionObserver === 'function') {
             const observer = new IntersectionObserver(entries => {
@@ -27482,10 +30735,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function refreshAll() {
         if (!ui.root) return;
         const cleaned = purgeJunkItems();
-        if (cleaned) pushLog(`🧹 已剔除 ${cleaned} 条非影片条目`);
+        if (cleaned) pushLog(tv('🧹 已剔除 {0} 条非影片条目', [cleaned]));
         const trimmed = pruneEnrichedCache();
         if (trimmed) {
-            pushLog(`🧹 已清理 ${trimmed} 条失效详情缓存`);
+            pushLog(tv('🧹 已清理 {0} 条失效详情缓存', [trimmed]));
             persist(false);
         }
         const list = viewItems();
@@ -27540,8 +30793,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const stale = ((state.meta[CURRENT_SITE] || {}).stale || []).filter(id => state.items[id]);
             if (stale.length) {
                 const bar = el('div', 'fs-notice');
-                bar.appendChild(el('span', '', `有 ${formatNumber(stale.length)} 条已不在收藏中（可能是取消收藏或换了路径）`));
-                const btn = el('button', 'fs-notice-btn', '清理');
+                bar.appendChild(el('span', '', tv('有 {0} 条已不在收藏中（可能是取消收藏或换了路径）', [formatNumber(stale.length)])));
+                const btn = el('button', 'fs-notice-btn', t('清理'));
                 btn.type = 'button';
                 btn.addEventListener('click', cleanStale);
                 bar.appendChild(btn);
@@ -27550,8 +30803,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
             if (dupes.length) {
                 const bar = el('div', 'fs-notice');
-                bar.appendChild(el('span', '', `发现 ${dupes.length} 个重复番号（多出 ${formatNumber(extra)} 条），可能是不同语言路径的同一部`));
-                const btn = el('button', 'fs-notice-btn', '一键去重');
+                bar.appendChild(el('span', '', tv('发现 {0} 个重复番号（多出 {1} 条），可能是不同语言路径的同一部', [dupes.length, formatNumber(extra)])));
+                const btn = el('button', 'fs-notice-btn', t('一键去重'));
                 btn.type = 'button';
                 btn.addEventListener('click', dedupeItems);
                 bar.appendChild(btn);
@@ -27567,23 +30820,23 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         if (ui.rankWrap) {
             const fresh = el('div', 'fs-duo');
-            const actressCard = card('女优 TOP 12', '按收藏中出现的作品数排序', ICONS.user);
+            const actressCard = card(t('女优 TOP 12'), t('按收藏中出现的作品数排序'), ICONS.user);
             actressCard.appendChild(rankList(stats.actress, {
                 tone: 'violet',
                 empty: '还没有女优数据，点「深度补全详情」后再看',
                 onPick: name => applyFilter('actress', name)
             }));
             if (stats.actress.length) {
-                actressCard.appendChild(el('div', 'fs-rank-hint', '点击任意女优，可在下方海报墙快速筛选'));
+                actressCard.appendChild(el('div', 'fs-rank-hint', t('点击任意女优，可在下方海报墙快速筛选')));
             }
-            const genreCard = card('题材 TOP 12', '常见题材分布', ICONS.tag);
+            const genreCard = card(t('题材 TOP 12'), t('常见题材分布'), ICONS.tag);
             genreCard.appendChild(rankList(stats.genre, {
                 tone: 'pink',
                 empty: '还没有题材数据，点「深度补全详情」后再看',
                 onPick: name => applyFilter('genre', name)
             }));
             if (stats.genre.length) {
-                genreCard.appendChild(el('div', 'fs-rank-hint', '点击任意题材，可在下方海报墙快速筛选'));
+                genreCard.appendChild(el('div', 'fs-rank-hint', t('点击任意题材，可在下方海报墙快速筛选')));
             }
             fresh.append(actressCard, genreCard);
             ui.rankWrap.replaceWith(fresh);
@@ -27592,14 +30845,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         if (ui.prefixWrap) {
             const fresh = el('div', 'fs-duo');
-            const prefixCard = card('番号前缀分布', '识别厂牌 / 系列，看收藏口味集中在哪里', ICONS.chart);
+            const prefixCard = card(t('番号前缀分布'), t('识别厂牌 / 系列，看收藏口味集中在哪里'), ICONS.chart);
             prefixCard.appendChild(rankList(stats.prefix, {
                 tone: 'blue',
                 empty: '还没有识别到番号',
                 onPick: name => applyFilter('prefix', name)
             }));
             if (stats.prefix.length) {
-                prefixCard.appendChild(el('div', 'fs-rank-hint', '点击任意厂牌，快速筛出同一番号前缀的作品'));
+                prefixCard.appendChild(el('div', 'fs-rank-hint', t('点击任意厂牌，快速筛出同一番号前缀的作品')));
             }
             const composition = buildComposition(stats);
             fresh.append(prefixCard, composition);
@@ -27665,7 +30918,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   background: #090a0f; color: #e6ecf7;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; color-scheme: dark;
+  font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; color-scheme: dark;
   --acc: #8fb2ff; --acc-soft: #c3d4ff; --acc2: #b49bff; --em: #34d399; --pink: #f472b6; --amber: #fbbf24;
   --text: #e6ecf7; --sub: #9db0c7; --muted: #8494ab;
   --card: rgba(148,163,184,.055); --line: rgba(148,163,184,.13);
@@ -27711,9 +30964,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 .fs-brand-logo svg { width: 21px; height: 21px; stroke-width: 2; }
 .fs-brand-text { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.fs-brand-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; }
+.fs-brand-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; }
 .fs-brand-badge {
-  font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase;
+  font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase;
   padding: 3px 8px; border-radius: 999px;
   background: rgba(143,178,255,.15); color: var(--acc-soft);
   border: 1px solid rgba(143,178,255,.34); white-space: nowrap;
@@ -27727,7 +30980,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 13px; border-radius: 9px;
   border: 1px solid rgba(148,163,184,.24); background: rgba(148,163,184,.1);
-  color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 500;
+  color: var(--text); font-family: inherit; font-size: 13px; font-weight: 500;
   cursor: pointer; transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
   white-space: nowrap;
 }
@@ -27756,10 +31009,10 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
   margin-bottom: 16px;
 }
 .fs-card-head { margin-bottom: 14px; }
-.fs-card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px; font-weight: 650; letter-spacing: .2px; }
+.fs-card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 650; letter-spacing: .2px; }
 .fs-card-title .fs-ico { color: var(--acc); }
 .fs-card-title .fs-ico svg { width: 17px; height: 17px; }
-.fs-card-sub { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); }
+.fs-card-sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
 .fs-sync-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .fs-source {
   display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
@@ -27768,18 +31021,18 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
   border: 1px solid rgba(148,163,184,.13);
 }
 .fs-source-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.fs-source-name { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--sub); }
+.fs-source-name { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--sub); }
 .fs-source-meta { font-size: 11px; color: var(--muted); }
 .fs-source-stat { display: flex; align-items: baseline; gap: 4px; }
-.fs-source-stat strong { font-size: 30px; font-weight: 700; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
+.fs-source-stat strong { font-size: 24px; font-weight: 700; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
 .fs-source-stat span { font-size: 12px; color: var(--sub); }
 .fs-source-btn { flex: 0 0 auto; }
 .fs-site-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; box-shadow: 0 0 8px currentColor; }
 .fs-sync-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.fs-sync-note { margin-top: 9px; font-size: 11.5px; line-height: 1.65; color: var(--muted); }
+.fs-sync-note { margin-top: 9px; font-size: 12px; line-height: 1.65; color: var(--muted); }
 .fs-sync-note + .fs-sync-note { margin-top: 4px; }
 .fs-sync-warn { color: #e9b872; }
-.fs-enrich-range { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.fs-enrich-range { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .fs-select {
   appearance: none; -webkit-appearance: none;
   padding: 7px 26px 7px 10px; border-radius: 8px;
@@ -27826,13 +31079,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 .fs-kpi:hover { border-color: rgba(143,178,255,.32); transform: translateY(-2px); }
 .fs-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.fs-kpi-label { font-size: 11.5px; color: var(--sub); letter-spacing: .2px; }
+.fs-kpi-label { font-size: 12px; color: var(--sub); letter-spacing: .2px; }
 .fs-kpi-head .fs-ico { padding: 6px; border-radius: 9px; background: rgba(143,178,255,.14); color: var(--acc); }
 .fs-kpi-head .fs-ico.is-emerald { background: rgba(16,185,129,.14); color: var(--em); }
 .fs-kpi-head .fs-ico.is-violet { background: rgba(167,139,250,.14); color: var(--acc2); }
 .fs-kpi-head .fs-ico.is-pink { background: rgba(244,114,182,.14); color: var(--pink); }
 .fs-kpi-head .fs-ico.is-amber { background: rgba(251,191,36,.14); color: var(--amber); }
-.fs-kpi-value { font-size: 30px; font-weight: 700; letter-spacing: -.6px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.fs-kpi-value { font-size: 24px; font-weight: 700; letter-spacing: -.6px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .fs-kpi-value small { font-size: 12px; font-weight: 500; color: var(--sub); margin-left: 4px; letter-spacing: 0; }
 .fs-kpi-foot { font-size: 11px; color: var(--muted); margin-top: auto; }
 .fs-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
@@ -27848,7 +31101,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-rank-idx {
   flex: 0 0 22px; width: 22px; height: 22px; border-radius: 6px;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 10.5px; font-variant-numeric: tabular-nums;
+  font-size: 11px; font-variant-numeric: tabular-nums;
   background: rgba(148,163,184,.14); color: var(--sub);
 }
 .fs-rank-idx.is-gold { background: rgba(250,204,21,.2); color: #fde047; }
@@ -27877,7 +31130,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 .fs-donut-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .fs-donut-center strong { font-size: 24px; font-weight: 700; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
-.fs-donut-center span { font-size: 10px; color: var(--muted); }
+.fs-donut-center span { font-size: 11px; color: var(--muted); }
 .fs-legend { display: flex; flex-direction: column; gap: 7px; }
 .fs-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .fs-legend-dot { width: 8px; height: 8px; border-radius: 3px; flex: 0 0 8px; }
@@ -27885,7 +31138,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-legend-val { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fs-coverage { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin-top: 4px; }
 .fs-cov-row { display: flex; flex-direction: column; gap: 5px; }
-.fs-cov-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--sub); }
+.fs-cov-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); }
 .fs-cov-head span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 .fs-cov-bar { height: 5px; border-radius: 999px; background: rgba(148,163,184,.12); overflow: hidden; }
 .fs-cov-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #60a5fa, #8fb2ff); transition: width .5s ease; }
@@ -27916,13 +31169,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 .fs-seg-btn:hover { color: #e2e8f0; }
 .fs-seg-btn.is-on { background: rgba(143,178,255,.2); color: #e0f2fe; box-shadow: inset 0 0 0 1px rgba(143,178,255,.2); }
-.fs-count { margin-left: auto; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fs-count { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .fs-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
 .fs-chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 9px; border-radius: 999px; cursor: pointer;
   border: 1px solid rgba(143,178,255,.32); background: rgba(143,178,255,.1);
-  color: var(--acc-soft); font-family: inherit; font-size: 11.5px;
+  color: var(--acc-soft); font-family: inherit; font-size: 12px;
 }
 .fs-chip:hover { background: rgba(143,178,255,.2); }
 .fs-chip .fs-ico svg { width: 11px; height: 11px; }
@@ -27931,7 +31184,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-poster-progress-fill.is-done { background: #34d399; box-shadow: 0 0 8px rgba(52,211,153,.45); }
 .fs-poster-progress-chip {
   position: absolute; right: 7px; bottom: 26px; z-index: 2;
-  padding: 1px 6px; border-radius: 5px; font-size: 9.5px; font-variant-numeric: tabular-nums;
+  padding: 1px 6px; border-radius: 5px; font-size: 11px; font-variant-numeric: tabular-nums;
   background: rgba(9,10,15,.82); color: var(--acc-soft); border: 1px solid rgba(143,178,255,.3);
   pointer-events: none;
 }
@@ -27954,16 +31207,16 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-net-node { cursor: pointer; outline: none; transition: opacity .16s ease; }
 .fs-net-node.is-cold { opacity: .16; }
 .fs-net-node:hover .fs-net-dot, .fs-net-node.is-active .fs-net-dot, .fs-net-node:focus-visible .fs-net-dot { fill: rgba(190,212,255,.92); stroke: #ffffff; }
-.fs-net-label { fill: var(--sub); font-size: 10.5px; font-weight: 500; pointer-events: none; paint-order: stroke; stroke: rgba(9,10,15,.88); stroke-width: 3px; stroke-linejoin: round; }
+.fs-net-label { fill: var(--sub); font-size: 11px; font-weight: 500; pointer-events: none; paint-order: stroke; stroke: rgba(9,10,15,.88); stroke-width: 3px; stroke-linejoin: round; }
 .fs-net-node.is-active .fs-net-label { fill: #ffffff; }
-.fs-net-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 2px 2px; font-size: 11.5px; color: var(--muted); }
+.fs-net-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 2px 2px; font-size: 12px; color: var(--muted); }
 .fs-net-best { border: 1px solid rgba(143,178,255,.28); background: rgba(143,178,255,.1); color: var(--acc-soft); border-radius: 999px; padding: 3px 10px; font-size: 11px; cursor: pointer; }
 .fs-net-best:hover { background: rgba(143,178,255,.2); color: #fff; }
 .fs-wall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1024px) { .fs-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .fs-btn, .fs-icon-btn, .fs-chip, .fs-tab { touch-action: manipulation; }
 .fs-btn.is-on { background: rgba(143,178,255,.18); border-color: rgba(143,178,255,.55); color: #fff; }
-.fs-btn-mini { padding: 6px 12px; font-size: 11.5px; }
+.fs-btn-mini { padding: 6px 12px; font-size: 12px; }
 .fs-poster-check { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(148,163,184,.55); background: rgba(9,10,15,.72); color: transparent; display: flex; align-items: center; justify-content: center; z-index: 3; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .fs-poster-check svg { width: 14px; height: 14px; stroke-width: 2.4; }
 .fs-poster.is-selected { outline: 2px solid rgba(143,178,255,.85); outline-offset: -2px; }
@@ -27975,9 +31228,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
   content-visibility: auto; contain-intrinsic-size: 220px 186px;
   border-radius: 12px; background: #0d1017; border: 1px solid rgba(148,163,184,.13);
   text-decoration: none; color: inherit;
-  transition: transform .2s cubic-bezier(.2,.8,.2,1), border-color .2s ease, box-shadow .2s ease;
+  transition: transform .24s cubic-bezier(.32,.72,0,1), border-color .2s ease, box-shadow .24s cubic-bezier(.32,.72,0,1);
 }
-.fs-poster:hover { transform: translateY(-4px); border-color: rgba(143,178,255,.45); box-shadow: 0 14px 30px rgba(2,6,23,.6), 0 0 0 1px rgba(143,178,255,.15); }
+.fs-poster:hover { transform: translateY(-3px); border-color: rgba(143,178,255,.45); box-shadow: 0 14px 30px rgba(2,6,23,.6), 0 0 0 1px rgba(143,178,255,.15); }
 .fs-poster-media { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #131828, #0d1017); overflow: hidden; }
 .fs-poster-img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease, opacity .3s ease; opacity: 0; }
 .fs-poster-img[src] { opacity: 1; }
@@ -27994,14 +31247,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-poster-code {
   position: absolute; top: 7px; left: 7px;
   padding: 2px 7px; border-radius: 6px;
-  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; letter-spacing: .4px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: .4px;
   background: rgba(9,10,15,.8); color: var(--acc-soft); border: 1px solid rgba(143,178,255,.28);
   backdrop-filter: blur(4px);
 }
 .fs-poster-dur {
   position: absolute; bottom: 7px; right: 7px;
   padding: 1px 6px; border-radius: 5px;
-  font-size: 10px; font-variant-numeric: tabular-nums;
+  font-size: 11px; font-variant-numeric: tabular-nums;
   background: rgba(9,10,15,.78); color: #cbd5e1;
 }
 .fs-poster-open {
@@ -28016,9 +31269,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-poster-info { padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 @media (min-width: 1280px) {
   .fs-poster-info { padding: 11px 12px 12px; }
-  .fs-poster-title { font-size: 12.5px; min-height: 37px; }
+  .fs-poster-title { font-size: 13px; min-height: 37px; }
   .fs-poster-code { font-size: 11px; padding: 2px 8px; }
-  .fs-poster-dur { font-size: 10.5px; }
+  .fs-poster-dur { font-size: 11px; }
   .fs-poster-actress { font-size: 11px; }
 }
 .fs-poster-title {
@@ -28028,7 +31281,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 :host(.is-full-title) .fs-poster-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .fs-poster-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.fs-poster-actress { font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-poster-actress { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-more { display: flex; margin: 16px auto 0; }
 .fs-empty { grid-column: 1 / -1; padding: 56px 20px; text-align: center; }
 .fs-empty-ico {
@@ -28045,8 +31298,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-trend-bar-wrap { width: 100%; height: 104px; display: flex; align-items: flex-end; }
 .fs-trend-bar { width: 100%; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, rgba(143,178,255,.95), rgba(143,178,255,.25)); transition: height .45s cubic-bezier(.2,.8,.2,1); }
 .fs-trend-bar.is-empty { background: rgba(148,163,184,.16); }
-.fs-trend-count { height: 13px; font-size: 10px; color: var(--sub); font-variant-numeric: tabular-nums; }
-.fs-trend-label { font-size: 10.5px; color: var(--muted); }
+.fs-trend-count { height: 13px; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.fs-trend-label { font-size: 11px; color: var(--muted); }
 .fs-random-btn { white-space: nowrap; }
 .fs-rank-hint { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(148,163,184,.16); font-size: 11px; color: var(--muted); }
 .fs-rank-hint::before { content: '↳'; color: var(--acc); font-size: 12px; }
@@ -28057,9 +31310,9 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-row:hover { border-color: rgba(143,178,255,.34); background: rgba(30,39,55,.92); }
 .fs-row-cover { width: 88px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #131822; display: flex; align-items: center; justify-content: center; }
 .fs-row-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.fs-row-noimg { font-size: 10px; color: var(--muted); padding: 0 4px; text-align: center; }
+.fs-row-noimg { font-size: 11px; color: var(--muted); padding: 0 4px; text-align: center; }
 .fs-row-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.fs-row-title { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-row-title { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-row-sub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fs-row-meta { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); flex: none; }
 .fs-row-dur { font-variant-numeric: tabular-nums; }
@@ -28079,7 +31332,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-notice-btn:hover:not(:disabled) { background: rgba(251,191,36,.26); }
 @media (max-width: 860px) {
   .fs-header { padding: 12px 14px; gap: 10px; }
-  .fs-brand-title { font-size: 15px; }
+  .fs-brand-title { font-size: 16px; }
   .fs-brand-logo { width: 34px; height: 34px; border-radius: 10px; }
   .fs-brand-logo svg { width: 18px; height: 18px; }
   .fs-brand-badge { display: none; }
@@ -28094,13 +31347,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
   .fs-row-cover { width: 64px; }
   .fs-trend { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
   .fs-trend-bar-wrap { height: 76px; }
-  .fs-trend-count { font-size: 9px; }
-  .fs-trend-label { font-size: 9px; }
+  .fs-trend-count { font-size: 11px; }
+  .fs-trend-label { font-size: 11px; }
   .fs-trend-col:nth-child(even) .fs-trend-label { display: none; }
   .fs-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .fs-source { gap: 12px; padding: 14px; }
   .fs-source-main { flex: 1 1 100%; }
-  .fs-source-stat strong { font-size: 26px; }
+  .fs-source-stat strong { font-size: 24px; }
   .fs-source-btn { flex: 1 1 100%; justify-content: center; }
   .fs-kpi-value { font-size: 24px; }
   .fs-search { max-width: none; }
@@ -28129,23 +31382,23 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
   .fs-main { padding: 14px 12px calc(60px + env(safe-area-inset-bottom, 0px)); }
   .fs-card { padding: 14px; border-radius: 14px; margin-bottom: 12px; }
   .fs-card-head { margin-bottom: 11px; }
-  .fs-card-title { font-size: 13.5px; }
+  .fs-card-title { font-size: 13px; }
   .fs-card-sub { font-size: 11px; }
   .fs-kpi-grid { gap: 8px; }
   .fs-kpi { padding: 12px 13px; border-radius: 12px; }
   .fs-kpi-label { font-size: 11px; }
-  .fs-kpi-value { font-size: 22px; }
-  .fs-kpi-foot { font-size: 10.5px; }
+  .fs-kpi-value { font-size: 20px; }
+  .fs-kpi-foot { font-size: 11px; }
   .fs-wall-toolbar { gap: 8px; }
   .fs-wall-toolbar .fs-select,
   .fs-wall-toolbar .fs-progress-select { flex: 1 1 44%; min-width: 0; }
   .fs-search { flex: 1 1 100%; }
   .fs-count { width: 100%; margin-left: 0; }
   .fs-poster-title { font-size: 12px; }
-  .fs-poster-meta { font-size: 10.5px; }
-  .fs-poster-progress-chip { right: 6px; bottom: 24px; font-size: 9px; padding: 1px 5px; }
+  .fs-poster-meta { font-size: 11px; }
+  .fs-poster-progress-chip { right: 6px; bottom: 24px; font-size: 11px; padding: 1px 5px; }
   .fs-net-foot { font-size: 11px; }
-  .fs-net-best { font-size: 10.5px; padding: 3px 9px; }
+  .fs-net-best { font-size: 11px; padding: 3px 9px; }
   .fs-net-label { font-size: 11px; }
 }
 @media (hover: none) and (max-width: 520px) {
@@ -28159,7 +31412,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 @media (max-width: 460px) {
   .fs-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fs-seg-btn { padding: 6px 10px; font-size: 11.5px; }
+  .fs-seg-btn { padding: 6px 10px; font-size: 12px; }
 }
 `;
 
@@ -28183,6 +31436,84 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         return null;
     }
+    function designTokenCss() {
+        return [
+            ':root, .custom-ui-layer, .avx2, .fs-page {',
+            '  --av-bg: #090a0f; --av-surface: #0d1017; --av-raised: #131a26;',
+            '  --av-text: #e6ecf7; --av-sub: #9db0c7; --av-muted: #8494ab;',
+            '  --av-accent: #8fb2ff; --av-success: #34d399;',
+            '  --av-fs-11: 11px; --av-fs-12: 12px; --av-fs-13: 13px; --av-fs-16: 16px; --av-fs-20: 20px; --av-fs-24: 24px;',
+            '}',
+            '.custom-ui-layer :where(button, a, input, select, textarea, [tabindex]):focus-visible,',
+            '.fs-page :where(button, a, input, select, textarea, [tabindex]):focus-visible {',
+            '  outline: 2px solid var(--av-accent) !important;',
+            '  outline-offset: 2px !important;',
+            '}',
+            '.fs-btn-group { display: inline-flex; gap: 1px; padding: 1px; border-radius: 9px; border: 1px solid rgba(148,163,184,.2); }',
+            '.fs-btn-group .fs-btn { min-height: 32px; padding: 6px 10px; border: 0; background: transparent; border-radius: 8px; }',
+            '.fs-btn-group .fs-btn:hover { background: rgba(143,178,255,.12); }',
+            '.fs-module-sep { height: 1px; margin: 6px 0; background: rgba(148,163,184,.16); }',
+            '.fs-module-panel .fs-btn { width: 100%; justify-content: flex-start; margin-top: 4px; }',
+            '.fs-pl-unfiled { align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 12px; }',
+            '.fs-pl-unfiled-label { font-size: 11px; color: var(--av-sub, #9db0c7); }',
+            '.fs-pl-unfiled-num { display: flex; align-items: baseline; gap: 5px; }',
+            '.fs-pl-unfiled-num b { font-size: 24px; font-weight: 500; color: var(--av-text, #e6ecf7); font-variant-numeric: tabular-nums; }',
+            '.fs-pl-unfiled-num span { font-size: 11px; color: var(--av-muted, #8494ab); }',
+            '.fs-pl-unfiled-track { width: 100%; height: 4px; border-radius: 2px; background: rgba(148,163,184,.16); overflow: hidden; }',
+            '.fs-pl-unfiled-track span { display: block; height: 4px; background: var(--av-accent, #8fb2ff); }',
+            '.fs-pl-unfiled-go { font-size: 12px; color: #c9d9ff; }',
+            '.fs-pl-unfiled.is-active { box-shadow: 0 0 0 2px var(--av-accent, #8fb2ff) inset; }',
+            '.avx-follow-dot { top: 1px; right: 1px; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; line-height: 1; font-size: 11px; border-radius: 8px; }',
+            '.avx-follow-dot--capsule { top: -2px; right: -2px; min-width: 17px; height: 17px; }',
+            '.avx-tab, .avx-capsule, .avx-tabs { overflow: visible; }',
+            '.fs-pl-card { transition: transform .22s cubic-bezier(.32,.72,0,1), border-color .22s ease, box-shadow .22s ease; }',
+            '.fs-pl-card:hover { transform: translateY(-2px); }',
+            '.fs-pl-more { transition: background-color .18s ease, color .18s ease; }',
+            '.fs-pl-picker { transform-origin: top center; animation: fsPickerIn .22s cubic-bezier(.32,.72,0,1) both; }',
+            '@keyframes fsPickerIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }',
+            '.fs-pl-picker-row { transition: background-color .15s ease; }',
+            '.fs-pl-more { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; padding: 0; }',
+            '.fs-pl-time, .fs-pl-stat, .fs-count { color: var(--av-muted); }',
+            '@media (max-width: 720px) {',
+            '  .fs-pl-more, .fs-icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }',
+            '}',
+            '@media (prefers-reduced-motion: reduce) {',
+            '  .avx2, .avx2 > .avx-tabs, .avx2 > .avx-body, .avx2 > .avx-capsule, .avx2 .avx-pane { animation: none !important; transition: none !important; }',
+            '  .fs-pl-card, .fs-pl-card:hover, .fs-pl-more, .fs-pl-picker, .fs-pl-picker-row, .fs-toast, .fs-log-line { animation: none !important; transition: none !important; transform: none !important; }',
+            '  .fs-poster, .fs-poster:hover, .fs-pl-card, .fs-pl-card:hover, .fs-btn, .fs-icon-btn, .avx-btn, .fs-chip {',
+            '    transition: none !important; transform: none !important; box-shadow: none !important;',
+            '  }',
+            '}'
+        ].join('\n');
+    }
+
+    function ensureDesignTokens() {
+        const css = designTokenCss();
+        try {
+            const exist = document.querySelector('style[data-av-design]');
+            if (exist) {
+                document.head.appendChild(exist);
+            } else {
+                const head = document.createElement('style');
+                head.setAttribute('data-av-design', '1');
+                head.textContent = css;
+                (document.head || document.documentElement).appendChild(head);
+            }
+        } catch (error) { }
+        try {
+            const host = playlistStyleHost();
+            const existShadow = host && host.querySelector ? host.querySelector('style[data-av-design]') : null;
+            if (host && existShadow) {
+                host.appendChild(existShadow);
+            } else if (host) {
+                const style = document.createElement('style');
+                style.setAttribute('data-av-design', '1');
+                style.textContent = css;
+                host.appendChild(style);
+            }
+        } catch (error) { }
+    }
+
     function ensurePlaylistStyle() {
         if (playlistStyleReady && playlistStyleReady !== true) {
             if (playlistStyleReady.isConnected || (playlistStyleReady.parentNode && playlistStyleReady.parentNode.nodeType === 11)) return;
@@ -28192,13 +31523,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-pl-section { position: relative; margin-bottom: 18px; padding: 14px 16px 16px; border: 0.5px solid rgba(143,178,255,.26); border-radius: 13px; background: rgba(143,178,255,.05); }
 .fs-pl-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .fs-pl-bar { width: 3px; height: 16px; border-radius: 2px; background: var(--acc, #8fb2ff); flex: 0 0 auto; }
-.fs-pl-title { font-size: 14px; font-weight: 600; color: #e6edf7; letter-spacing: .2px; }
+.fs-pl-title { font-size: 16px; font-weight: 600; color: #e6edf7; letter-spacing: .2px; }
 .fs-pl-chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(143,178,255,.18); color: #bcd0ff; }
-.fs-pl-stat { font-size: 11px; color: #7d8ca6; }
+.fs-pl-stat { font-size: 11px; color: #8494ab; }
 .fs-pl-spacer { flex: 1; }
-.fs-pl-new { font-size: 11.5px; padding: 5px 12px; border-radius: 7px; border: 0.5px solid rgba(143,178,255,.5); background: #8fb2ff; color: #0b1017; cursor: pointer; font-weight: 600; }
+.fs-pl-new { font-size: 12px; padding: 5px 12px; border-radius: 7px; border: 0.5px solid rgba(143,178,255,.5); background: #8fb2ff; color: #0b1017; cursor: pointer; font-weight: 600; }
 .fs-pl-new:hover { filter: brightness(1.06); }
-.fs-pl-tip { margin: 2px 0 12px; font-size: 10.5px; line-height: 1.6; color: #64748b; }
+.fs-pl-tip { margin: 2px 0 12px; font-size: 11px; line-height: 1.6; color: #8494ab; }
 .fs-pl-tip b { color: #94a3b8; font-weight: 500; }
 .fs-pl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 1024px) { .fs-pl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -28209,25 +31540,25 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-pl-cover { position: relative; display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; height: 96px; background: rgba(148,163,184,.1); }
 .fs-pl-cover > span { display: block; background: #1d2740 center/cover no-repeat; }
 .fs-pl-cover > span:first-child { grid-row: span 2; }
-.fs-pl-badge { position: absolute; top: 7px; left: 7px; font-size: 9.5px; padding: 1px 6px; border-radius: 5px; background: rgba(9,10,15,.72); color: #9aa8bd; }
+.fs-pl-badge { position: absolute; top: 7px; left: 7px; font-size: 11px; padding: 1px 6px; border-radius: 5px; background: rgba(9,10,15,.72); color: #9aa8bd; }
 .fs-pl-card.is-site .fs-pl-badge { background: rgba(143,178,255,.9); color: #0b1017; }
 .fs-pl-body { padding: 9px 10px 10px; }
 .fs-pl-name { display: flex; align-items: center; gap: 6px; }
 .fs-pl-name b { font-size: 13px; font-weight: 600; color: #e6edf7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fs-pl-more { margin-left: auto; font-size: 14px; line-height: 1; color: #7d8ca6; background: transparent; border: 0; cursor: pointer; padding: 0 2px; }
+.fs-pl-more { margin-left: auto; font-size: 16px; line-height: 1; color: #8494ab; background: transparent; border: 0; cursor: pointer; padding: 0 2px; }
 .fs-pl-more:hover { color: #bcd0ff; }
 .fs-pl-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
 .fs-pl-count { font-size: 11px; color: #bcd0ff; }
-.fs-pl-time { font-size: 10px; color: #64748b; }
+.fs-pl-time { font-size: 11px; color: #8494ab; }
 .fs-pl-empty-card { border: 1px dashed rgba(143,178,255,.42); border-radius: 11px; background: rgba(143,178,255,.04); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 143px; cursor: pointer; }
 .fs-pl-empty-card:hover { background: rgba(143,178,255,.09); }
-.fs-pl-empty-card b { font-size: 11.5px; color: #bcd0ff; font-weight: 500; }
-.fs-pl-empty-card small { font-size: 9.5px; color: #64748b; }
+.fs-pl-empty-card b { font-size: 12px; color: #bcd0ff; font-weight: 500; }
+.fs-pl-empty-card small { font-size: 11px; color: #8494ab; }
 .fs-pl-unfiled { border: 0.5px solid rgba(148,163,184,.14); border-radius: 11px; background: rgba(20,28,44,.32); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 143px; cursor: pointer; }
 .fs-pl-unfiled:hover { border-color: rgba(148,163,184,.32); }
-.fs-pl-unfiled b { font-size: 11.5px; color: #8b9cba; font-weight: 500; }
+.fs-pl-unfiled b { font-size: 12px; color: #8b9cba; font-weight: 500; }
 .fs-pl-unfiled span { font-size: 13px; color: #c3cede; }
-.fs-pl-unfiled small { font-size: 10px; color: #64748b; }
+.fs-pl-unfiled small { font-size: 11px; color: #8494ab; }
 .fs-pl-detail { display: flex; align-items: flex-end; gap: 14px; }
 .fs-pl-detail-cover { width: 116px; height: 116px; border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; background: rgba(148,163,184,.12); flex: 0 0 auto; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 .fs-pl-detail-cover span:first-child { grid-row: span 2; }
@@ -28235,7 +31566,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-pl-detail-cover span { background: #1d2740 center/cover no-repeat; }
 .fs-pl-detail-main { flex: 1; min-width: 0; }
 .fs-pl-detail-name { font-size: 16px; font-weight: 600; color: #e6edf7; }
-.fs-pl-detail-sub { font-size: 11.5px; color: #8b9cba; margin-top: 5px; }
+.fs-pl-detail-sub { font-size: 12px; color: #8b9cba; margin-top: 5px; }
 .fs-pl-detail-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .fs-pl-act { font-size: 11px; padding: 4px 10px; border-radius: 7px; border: 0.5px solid rgba(148,163,184,.24); background: transparent; color: #aebbd0; cursor: pointer; }
 .fs-pl-act:hover { border-color: rgba(143,178,255,.5); color: #bcd0ff; }
@@ -28244,14 +31575,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 .fs-pl-crumb { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 12px; color: #8b9cba; }
 .fs-pl-crumb button { background: transparent; border: 0; color: #bcd0ff; cursor: pointer; font-size: 12px; padding: 0; }
 .fs-pl-picker { position: fixed; z-index: 2147483200; width: 246px; padding: 10px; border-radius: 10px; border: 0.5px solid rgba(143,178,255,.35); background: #131a26; box-shadow: 0 18px 48px rgba(0,0,0,.55); }
-.fs-pl-picker h4 { margin: 0 0 8px; font-size: 11.5px; font-weight: 500; color: #e6edf7; }
+.fs-pl-picker h4 { margin: 0 0 8px; font-size: 12px; font-weight: 500; color: #e6edf7; }
 .fs-pl-picker-row { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border-radius: 7px; cursor: pointer; }
 .fs-pl-picker-row:hover { background: rgba(143,178,255,.08); }
 .fs-pl-picker-row.is-on { background: rgba(143,178,255,.12); }
-.fs-pl-picker-box { width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(148,163,184,.5); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 8px; color: #0b1017; }
+.fs-pl-picker-box { width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(148,163,184,.5); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #0b1017; }
 .fs-pl-picker-row.is-on .fs-pl-picker-box { background: #8fb2ff; border-color: #8fb2ff; }
-.fs-pl-picker-name { font-size: 11.5px; color: #c3cede; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fs-pl-picker-num { font-size: 10px; color: #7d8ca6; }
+.fs-pl-picker-name { font-size: 12px; color: #c3cede; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-pl-picker-num { font-size: 11px; color: #8494ab; }
 .fs-pl-picker-new { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border-radius: 7px; border: 1px dashed rgba(148,163,184,.32); cursor: pointer; margin-top: 4px; }
 .fs-pl-picker-new span { font-size: 11px; color: #8b9cba; }
 .fs-pl-picker-foot { display: flex; gap: 6px; margin-top: 9px; }
@@ -28378,14 +31709,6 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         if (changed) savePlaylists();
         return changed;
-    }
-
-
-
-    function playlistsOfCode(code) {
-        const key = String(code || '').toUpperCase();
-        if (!key) return [];
-        return loadPlaylists().filter(item => item.codes.indexOf(key) >= 0);
     }
 
     function newPlaylistId() {
@@ -28592,7 +31915,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         } catch (error) {
             const message = String((error && error.message) || '');
             if (/40[13]|403|401|验证|challenge/i.test(message)) {
-                pushLog(`ℹ️ 直接请求被拒（${message}），改用页面加载方式重试…`);
+                pushLog(tv('ℹ️ 直接请求被拒（{0}），改用页面加载方式重试…', [message]));
                 const html = await fetchSiteHtmlViaFrame(key);
                 cacheSiteHtml(key, html);
                 return html;
@@ -28742,19 +32065,19 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     async function syncSitePlaylists(options) {
         const opts = options || {};
         if (CURRENT_SITE !== 'missav') {
-            pushLog('📥 当前站点没有片单功能');
+            pushLog(t('📥 当前站点没有片单功能'));
             return { imported: 0 };
         }
         if (siteSyncState.running) return { imported: 0 };
         siteSyncState.running = true;
         siteSyncState.tried = true;
-        pushLog('📥 正在读取站点片单…');
+        pushLog(t('📥 正在读取站点片单…'));
         let imported = 0;
         try {
             const indexHtml = await fetchSiteHtmlSmart(sitePlaylistsIndexPath(), Boolean(opts.force));
             const slugs = sitePlaylistSlugs(indexHtml);
             if (!slugs.length) {
-                pushLog('⚠️ 未识别到站点片单（确认已登录且有片单）');
+                pushLog(t('⚠️ 未识别到站点片单（确认已登录且有片单）'));
                 return { imported: 0 };
             }
             for (const slug of slugs) {
@@ -28764,20 +32087,20 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     const name = sitePlaylistName(html, slug);
                     upsertSitePlaylist(slug, name, codes);
                     imported += 1;
-                    pushLog(`📥 已读取片单「${name}」：${codes.length} 部`);
+                    pushLog(tv('📥 已读取片单「{0}」：{1} 部', [name, codes.length]));
                 } catch (error) {
-                    pushLog(`⚠️ 片单 ${slug} 读取失败：${error.message}`);
+                    pushLog(tv('⚠️ 片单 {0} 读取失败：{1}', [slug, error.message]));
                     pushLog(`👉 ${siteSyncAdvice(error && error.message)}`);
                 }
             }
             const dropped = pruneStaleSitePlaylists(slugs);
-            if (dropped > 0) pushLog(`🧹 已移除 ${dropped} 个失效站点片单`);
+            if (dropped > 0) pushLog(tv('🧹 已移除 {0} 个失效站点片单', [dropped]));
             paintPlaylistSection();
             paintWall();
-            pushLog(`✅ 站点片单读取完成：${imported} 个`);
+            pushLog(tv('✅ 站点片单读取完成：{0} 个', [imported]));
         } catch (error) {
             const message = String((error && error.message) || '未知错误');
-            pushLog(`⚠️ 站点片单读取失败：${message}`);
+            pushLog(tv('⚠️ 站点片单读取失败：{0}', [message]));
             pushLog(`👉 ${siteSyncAdvice(message)}`);
         } finally {
             siteSyncState.running = false;
@@ -28804,7 +32127,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             '.fs-pl-dialog { width: 300px; padding: 16px; border-radius: 12px; border: 0.5px solid rgba(143,178,255,.35); background: #131a26; box-shadow: 0 24px 64px rgba(0,0,0,.6); color: #e6edf7; font: 13px/1.5 -apple-system, "Microsoft YaHei", sans-serif; }',
             '.fs-pl-dialog h5 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #e6edf7; }',
             '.fs-pl-dialog p { margin: 0 0 12px; font-size: 12px; color: #9aa8bd; line-height: 1.6; }',
-            '.fs-pl-dialog input { width: 100%; box-sizing: border-box; height: 32px; padding: 0 10px; border-radius: 8px; border: 0.5px solid rgba(148,163,184,.32); background: rgba(255,255,255,.04); color: #e6edf7; font-size: 12.5px; outline: none; }',
+            '.fs-pl-dialog input { width: 100%; box-sizing: border-box; height: 32px; padding: 0 10px; border-radius: 8px; border: 0.5px solid rgba(148,163,184,.32); background: rgba(255,255,255,.04); color: #e6edf7; font-size: 13px; outline: none; }',
             '.fs-pl-dialog input:focus { border-color: rgba(143,178,255,.6); }',
             '.fs-pl-dialog-foot { display: flex; gap: 8px; margin-top: 14px; }',
             '.fs-pl-dialog-foot button { flex: 1; height: 30px; border-radius: 8px; font-size: 12px; cursor: pointer; }',
@@ -28894,6 +32217,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
     function buildPlaylistSection() {
         ensurePlaylistStyle();
+        ensureDesignTokens();
         prunePlaylists();
         const section = el('section', 'fs-pl-section');
         ui.playlistSection = section;
@@ -28945,14 +32269,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         if (!card) return false;
         const countEl = card.querySelector('.fs-pl-count');
-        if (countEl) countEl.textContent = `${item.codes.length} 部`;
+        if (countEl) countEl.textContent = tv('{0} 部', [item.codes.length]);
         const timeEl = card.querySelector('.fs-pl-time');
         if (timeEl) timeEl.textContent = `· ${agoText(item.updatedAt)}`;
         const stat = section.querySelector('.fs-pl-stat');
         if (stat) {
             const total = collectionCodes().size;
             const unfiled = unfiledCount();
-            stat.textContent = `已分类 ${formatNumber(total - unfiled)} 部 · 未分类 ${formatNumber(unfiled)} 部`;
+            stat.textContent = tv('已分类 {0} 部 · 未分类 {1} 部', [formatNumber(total - unfiled), formatNumber(unfiled)]);
         }
         return true;
     }
@@ -28966,31 +32290,31 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             paintPlaylistDetail(section, current);
             return;
         }
-        ui.filter.playlist = '';
+        if (ui.filter.playlist && ui.filter.playlist !== '__none__') ui.filter.playlist = '';
         const head = el('div', 'fs-pl-head');
         head.appendChild(el('span', 'fs-pl-bar'));
-        head.appendChild(el('span', 'fs-pl-title', '我的片单'));
-        head.appendChild(el('span', 'fs-pl-chip', `${loadPlaylists().length} 个`));
+        head.appendChild(el('span', 'fs-pl-title', t('我的片单')));
+        head.appendChild(el('span', 'fs-pl-chip', tv('{0} 个', [loadPlaylists().length])));
         const total = collectionCodes().size;
         const unfiled = unfiledCount();
-        head.appendChild(el('span', 'fs-pl-stat', `已分类 ${formatNumber(total - unfiled)} 部 · 未分类 ${formatNumber(unfiled)} 部`));
+        head.appendChild(el('span', 'fs-pl-stat', tv('已分类 {0} 部 · 未分类 {1} 部', [formatNumber(total - unfiled), formatNumber(unfiled)])));
         head.appendChild(el('span', 'fs-pl-spacer'));
         if (CURRENT_SITE === 'missav') {
-            const syncSiteBtn = el('button', 'fs-pl-act', '读取站点片单');
+            const syncSiteBtn = el('button', 'fs-pl-act', t('读取站点片单'));
             syncSiteBtn.type = 'button';
-            syncSiteBtn.title = '从站点拉取「我的片单」，导入为站点片单';
+            syncSiteBtn.title = t('从站点拉取「我的片单」，导入为站点片单');
             syncSiteBtn.addEventListener('click', () => { syncSitePlaylists({ force: true }); });
             head.appendChild(syncSiteBtn);
         }
-        const newBtn = el('button', 'fs-pl-new', '＋ 新建片单');
+        const newBtn = el('button', 'fs-pl-new', t('＋ 新建片单'));
         newBtn.type = 'button';
         newBtn.addEventListener('click', () => { promptCreatePlaylist(); });
         head.appendChild(newBtn);
         section.appendChild(head);
         const tip = el('p', 'fs-pl-tip');
         tip.append(
-            el('b', '', '片单只能加入已收藏的影片'),
-            document.createTextNode('；如果大屏里找不到想加的影片，请先点右上角「同步收藏」再回来操作。')
+            el('b', '', t('片单只能加入已收藏的影片')),
+            document.createTextNode(t('；如果大屏里找不到想加的影片，请先点右上角「同步收藏」再回来操作。'))
         );
         section.appendChild(tip);
 
@@ -29014,14 +32338,15 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             nameRow.appendChild(el('b', '', item.name));
             const more = el('button', 'fs-pl-more', '⋯');
             more.type = 'button';
-            more.title = '重命名 / 删除';
+            more.title = t('重命名 / 删除');
+            more.setAttribute('aria-label', t('片单管理：重命名或删除'));
             more.addEventListener('click', event => {
                 event.stopPropagation();
                 openPlaylistMenu(event.currentTarget, item);
             });
             nameRow.appendChild(more);
             const meta = el('div', 'fs-pl-meta');
-            meta.appendChild(el('span', 'fs-pl-count', `${item.codes.length} 部`));
+            meta.appendChild(el('span', 'fs-pl-count', tv('{0} 部', [item.codes.length])));
             meta.appendChild(el('span', 'fs-pl-time', `· ${agoText(item.updatedAt)}`));
             body.append(nameRow, meta);
             card.append(cover, body);
@@ -29031,24 +32356,35 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         newCard.setAttribute('role', 'button');
         newCard.tabIndex = 0;
         newCard.appendChild(icon('<path d="M12 5v14M5 12h14"/>'));
-        newCard.appendChild(el('b', '', '新建片单'));
-        newCard.appendChild(el('small', '', '从选中影片开始'));
+        newCard.appendChild(el('b', '', t('新建片单')));
+        newCard.appendChild(el('small', '', t('从选中影片开始')));
         newCard.addEventListener('click', () => { promptCreatePlaylist(); });
         grid.appendChild(newCard);
         if (unfiled > 0) {
             const unfiledCard = el('div', 'fs-pl-unfiled');
+            if (ui.filter.playlist === '__none__') unfiledCard.className += ' is-active';
             unfiledCard.setAttribute('role', 'button');
             unfiledCard.tabIndex = 0;
-            unfiledCard.appendChild(el('b', '', '未分类'));
-            unfiledCard.appendChild(el('span', '', `${formatNumber(unfiled)} 部`));
-            unfiledCard.appendChild(el('small', '', '点此筛选并归类'));
+            unfiledCard.setAttribute('aria-label', tv('还有 {0} 部影片未归类，点击筛选', [formatNumber(unfiled)]));
+            unfiledCard.appendChild(el('small', 'fs-pl-unfiled-label', t('还有未归类')));
+            const unfiledNum = el('div', 'fs-pl-unfiled-num');
+            unfiledNum.appendChild(el('b', '', formatNumber(unfiled)));
+            unfiledNum.appendChild(el('span', '', `/ ${formatNumber(total)}`));
+            unfiledCard.appendChild(unfiledNum);
+            const unfiledTrack = el('div', 'fs-pl-unfiled-track');
+            const unfiledFill = el('span');
+            const filedRatio = total > 0 ? Math.round(((total - unfiled) / total) * 100) : 0;
+            unfiledFill.style.width = `${filedRatio}%`;
+            unfiledTrack.appendChild(unfiledFill);
+            unfiledCard.appendChild(unfiledTrack);
+            unfiledCard.appendChild(el('small', 'fs-pl-unfiled-go', t('点此批量归类')));
             unfiledCard.addEventListener('click', () => {
                 ui.filter.playlist = '__none__';
                 ui.filter.limit = 48;
                 paintPlaylistSection();
                 paintWall();
             });
-            grid.appendChild(unfiledCard);
+            grid.insertBefore(unfiledCard, grid.firstChild);
         }
         section.appendChild(grid);
         maybeAutoSyncSitePlaylists();
@@ -29056,7 +32392,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
     function paintPlaylistDetail(section, item) {
         const crumb = el('div', 'fs-pl-crumb');
-        const back = el('button', '', '片单');
+        const back = el('button', '', t('片单'));
         back.type = 'button';
         back.addEventListener('click', backToPlaylistOverview);
         crumb.append(back, el('span', '', '›'), el('span', '', item.name));
@@ -29079,16 +32415,16 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (item.source === 'site') {
             const siteTip = el('p', 'fs-pl-tip');
             siteTip.append(
-                el('b', '', '脚本不能替你新建片单'),
-                document.createTextNode('，只能在站点已有的片单里加减影片。需要新片单请先到站点建立，再回来点「读取站点片单」；同步只增不减，站点那边改过之后也要重新读取。')
+                el('b', '', t('脚本不能替你新建片单')),
+                document.createTextNode(t('，只能在站点已有的片单里加减影片。需要新片单请先到站点建立，再回来点「读取站点片单」；同步只增不减，站点那边改过之后也要重新读取。'))
             );
             main.appendChild(siteTip);
         }
         const actions = el('div', 'fs-pl-detail-actions');
-        const renameBtn = el('button', 'fs-pl-act', '重命名');
+        const renameBtn = el('button', 'fs-pl-act', t('重命名'));
         renameBtn.type = 'button';
         renameBtn.addEventListener('click', async () => {
-            const next = await askPlaylistName('重命名片单', item.name);
+            const next = await askPlaylistName(t('重命名片单'), item.name);
             if (next === null) return;
             if (!renamePlaylist(item.id, next)) return;
             paintPlaylistSection();
@@ -29101,13 +32437,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             if (CURRENT_SITE === 'missav') pushPlaylistToSite(item);
             else exportPlaylist(item);
         });
-        const backBtn = el('button', 'fs-pl-act', '返回总览');
+        const backBtn = el('button', 'fs-pl-act', t('返回总览'));
         backBtn.type = 'button';
         backBtn.addEventListener('click', backToPlaylistOverview);
-        const delBtn = el('button', 'fs-pl-act is-danger', '删除片单');
+        const delBtn = el('button', 'fs-pl-act is-danger', t('删除片单'));
         delBtn.type = 'button';
         delBtn.addEventListener('click', async () => {
-            if (!(await askPlaylistConfirm('删除片单', `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
+            if (!(await askPlaylistConfirm(t('删除片单'), `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
             deletePlaylist(item.id);
             backToPlaylistOverview();
         });
@@ -29119,7 +32455,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
     async function promptCreatePlaylist(codes) {
         const seed = Array.isArray(codes) && codes.length ? codes : [];
-        const name = await askPlaylistName('新建片单', seed.length ? `新片单（${seed.length} 部）` : '', '给片单起个名字');
+        const name = await askPlaylistName(t('新建片单'), seed.length ? `新片单（${seed.length} 部）` : '', t('给片单起个名字'));
         if (name === null) return null;
         const item = createPlaylist(name, seed);
         if (!item) {
@@ -29139,13 +32475,13 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         box.style.width = '170px';
         const rows = [
             ['重命名', async () => {
-                const next = await askPlaylistName('重命名片单', item.name);
+                const next = await askPlaylistName(t('重命名片单'), item.name);
                 if (next === null) return;
                 renamePlaylist(item.id, next);
                 paintPlaylistSection();
             }],
             ['删除片单', async () => {
-                if (!(await askPlaylistConfirm('删除片单', `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
+                if (!(await askPlaylistConfirm(t('删除片单'), `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
                 deletePlaylist(item.id);
                 paintPlaylistSection();
                 paintWall();
@@ -29207,7 +32543,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const list = codes.map(code => String(code || '').toUpperCase()).filter(Boolean);
         if (!list.length) return;
         const box = el('div', 'fs-pl-picker');
-        box.appendChild(el('h4', '', `加入 ${list.length} 部到`));
+        box.appendChild(el('h4', '', tv('加入 {0} 部到', [list.length])));
         const picked = new Set();
         const rows = [];
         const paintRows = () => {
@@ -29233,17 +32569,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         let created = null;
         const newRow = el('div', 'fs-pl-picker-new');
         newRow.appendChild(icon('<path d="M12 5v14M5 12h14"/>'));
-        newRow.appendChild(el('span', '', '新建片单并加入'));
+        newRow.appendChild(el('span', '', t('新建片单并加入')));
         newRow.addEventListener('click', async () => {
             created = await promptCreatePlaylist(list);
             if (created) closePlaylistPicker();
         });
         box.appendChild(newRow);
         const foot = el('div', 'fs-pl-picker-foot');
-        const cancel = el('button', 'fs-pl-picker-cancel', '取消');
+        const cancel = el('button', 'fs-pl-picker-cancel', t('取消'));
         cancel.type = 'button';
         cancel.addEventListener('click', closePlaylistPicker);
-        const ok = el('button', 'fs-pl-picker-ok', '加入');
+        const ok = el('button', 'fs-pl-picker-ok', t('加入'));
         ok.type = 'button';
         ok.addEventListener('click', () => {
             if (!picked.size) {
@@ -29261,7 +32597,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     paintWall();
                 });
             }
-            pushLog(`＋ 已加入 ${total} 条记录到 ${picked.size} 个片单`);
+            pushLog(tv('＋ 已加入 {0} 条记录到 {1} 个片单', [total, picked.size]));
         });
         foot.append(cancel, ok);
         box.appendChild(foot);
@@ -29289,12 +32625,6 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         } catch (error) {
             debugLog(error, 'fs-playlist-export');
         }
-    }
-
-    function sitePlaylistCodeSet(item) {
-        const set = new Set();
-        for (const code of item.codes) set.add(String(code || '').toUpperCase());
-        return set;
     }
 
     function movieUrlOfCode(code) {
@@ -29471,7 +32801,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     async function autoPushPlaylist(item) {
         if (running) return;
         if (CURRENT_SITE !== 'missav') {
-            pushLog('⚠️ 只有 MissAV 有站点片单');
+            pushLog(t('⚠️ 只有 MissAV 有站点片单'));
             return;
         }
         let siteCodes = [];
@@ -29479,20 +32809,20 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             const html = await fetchSiteHtmlRaw(sitePlaylistUrl(item.siteId || ''));
             siteCodes = codesFromHtml(html);
         } catch (error) {
-            pushLog(`⚠️ 读取站点片单失败：${error.message}`);
+            pushLog(tv('⚠️ 读取站点片单失败：{0}', [error.message]));
             return;
         }
         const onSite = new Set(siteCodes);
         const todo = item.codes.filter(code => !onSite.has(String(code || '').toUpperCase()));
         if (!todo.length) {
-            pushLog(`✅ 「${item.name}」已是最新，站点已有 ${siteCodes.length} 部`);
+            pushLog(tv('✅ 「{0}」已是最新，站点已有 {1} 部', [item.name, siteCodes.length]));
             return;
         }
-        if (!window.confirm(`即将把「${item.name}」的 ${todo.length} 部影片加入站点片单：\n· 站点已有 ${siteCodes.length} 部，会自动跳过\n· 每部约 3 秒，可随时停止\n\n确定继续？`)) return;
+        if (!window.confirm(tv('即将把「{0}」的 {1} 部影片加入站点片单：\n· 站点已有 {2} 部，会自动跳过\n· 每部约 3 秒，可随时停止\n\n确定继续？', [item.name, todo.length, siteCodes.length]))) return;
 
-        await runCollectionTask('同步片单到站点', async token => {
-            pushLog(`📤 开始同步「${item.name}」：待加入 ${todo.length} 部`);
-            setProgress(0.02, '准备中…');
+        await runCollectionTask(t('同步片单到站点'), async token => {
+            pushLog(tv('📤 开始同步「{0}」：待加入 {1} 部', [item.name, todo.length]));
+            setProgress(0.02, t('准备中…'));
             let frame;
             let ok = 0;
             let fail = 0;
@@ -29505,17 +32835,17 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                     if (result.ok) ok++;
                     else {
                         fail++;
-                        if (fail <= 5) pushLog(`⚠️ ${code} 加入失败：${result.reason}`);
+                        if (fail <= 5) pushLog(tv('⚠️ {0} 加入失败：{1}', [code, result.reason]));
                     }
                     processed++;
                     setProgress(processed / todo.length, `同步 ${processed}/${todo.length}`);
                     if (processed % 5 === 0) {
-                        pushLog(`🧾 已处理 ${processed}/${todo.length} · 成功 ${ok}${fail ? ` · 失败 ${fail}` : ''}`);
+                        pushLog(tv('🧾 已处理 {0}/{1} · 成功 {2}{3}', [processed, todo.length, ok, fail ? ` · 失败 ${fail}` : '']));
                     }
                     if (!token.cancelled && processed < todo.length) await sleep(400);
                 }
                 const status = processed === todo.length ? '完成' : '已停止';
-                pushLog(`同步片单${status}：成功 ${ok} · 失败 ${fail} · 未处理 ${todo.length - processed}`);
+                pushLog(tv('同步片单{0}：成功 {1} · 失败 {2} · 未处理 {3}', [status, ok, fail, todo.length - processed]));
                 setProgress(processed / todo.length, `${status} · ${processed}/${todo.length}`);
             } finally {
                 frame?.remove();
@@ -29546,7 +32876,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const logo = icon(ICONS.logo);
         logo.classList.add('fs-brand-logo');
         const brandText = el('div', 'fs-brand-text');
-        const title = el('h1', 'fs-brand-title', '影片收藏大屏');
+        const title = el('h1', 'fs-brand-title', t('影片收藏大屏'));
         const badge = el('span', 'fs-brand-badge', 'COLLECTION WALL');
         brandText.append(title, badge);
         brand.append(logo, brandText);
@@ -29556,7 +32886,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         syncBtn.type = 'button';
         syncBtn.dataset.always = '1';
         syncBtn.appendChild(icon(ICONS.sync));
-        syncBtn.appendChild(el('span', '', '同步收藏'));
+        syncBtn.appendChild(el('span', '', t('同步收藏')));
         syncBtn.addEventListener('click', () => {
             if (running) return;
             runSync();
@@ -29565,7 +32895,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         enrichBtn.type = 'button';
         enrichBtn.dataset.always = '1';
         enrichBtn.appendChild(icon(ICONS.spark));
-        enrichBtn.appendChild(el('span', '', '深度补全'));
+        enrichBtn.appendChild(el('span', '', t('深度补全')));
         enrichBtn.addEventListener('click', () => {
             if (running) return;
             runEnrich();
@@ -29573,26 +32903,26 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         const exportBtn = el('button', 'fs-btn');
         exportBtn.type = 'button';
         exportBtn.appendChild(icon(ICONS.download));
-        exportBtn.appendChild(el('span', '', '导出'));
+        exportBtn.appendChild(el('span', '', t('导出')));
         exportBtn.addEventListener('click', exportJson);
         const closeBtn = el('button', 'fs-btn fs-btn-close');
         closeBtn.type = 'button';
         const clearItemsBtn = el('button', 'fs-btn fs-btn-ghost-danger');
         clearItemsBtn.type = 'button';
-        clearItemsBtn.title = '清空所有影片（详情缓存保留）';
+        clearItemsBtn.title = t('清空所有影片（详情缓存保留）');
         clearItemsBtn.appendChild(icon(ICONS.trash));
-        clearItemsBtn.appendChild(el('span', '', '清空所有影片'));
+        clearItemsBtn.appendChild(el('span', '', t('清空所有影片')));
         clearItemsBtn.addEventListener('click', clearAllItems);
         const clearMetaBtn = el('button', 'fs-btn fs-btn-ghost-danger');
         clearMetaBtn.type = 'button';
-        clearMetaBtn.title = '清空所有详情缓存（女优 / 题材 / 发行商）';
+        clearMetaBtn.title = t('清空所有详情缓存（女优 / 题材 / 发行商）');
         clearMetaBtn.appendChild(icon(ICONS.trash));
-        clearMetaBtn.appendChild(el('span', '', '清空所有详情'));
+        clearMetaBtn.appendChild(el('span', '', t('清空所有详情')));
         clearMetaBtn.addEventListener('click', clearAllDetails);
 
         const moduleBtn = el('button', 'fs-btn fs-module-btn');
         moduleBtn.type = 'button';
-        moduleBtn.title = '首页模块显示 / 隐藏';
+        moduleBtn.title = t('首页模块显示 / 隐藏');
         moduleBtn.appendChild(icon(ICONS.settings));
         const modulePanel = el('div', 'fs-module-panel');
         modulePanel.hidden = true;
@@ -29617,10 +32947,14 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         modulePanel.addEventListener('click', event => event.stopPropagation());
 
         closeBtn.appendChild(icon(ICONS.close));
-        closeBtn.appendChild(el('span', '', '关闭'));
+        closeBtn.appendChild(el('span', '', t('关闭')));
         closeBtn.addEventListener('click', closeDashboard);
         ui.actionButtons.push(syncBtn, enrichBtn, exportBtn, clearItemsBtn, clearMetaBtn);
-        actions.append(syncBtn, enrichBtn, exportBtn, clearItemsBtn, clearMetaBtn, moduleBtn, closeBtn);
+        const btnGroup = el('div', 'fs-btn-group');
+        btnGroup.append(enrichBtn, exportBtn, moduleBtn);
+        actions.append(syncBtn, btnGroup, closeBtn);
+        modulePanel.append(el('div', 'fs-module-sep'));
+        modulePanel.append(clearItemsBtn, clearMetaBtn);
         actions.appendChild(modulePanel);
         header.append(brand, actions);
 
@@ -29653,8 +32987,8 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 
         const footer = el('div', 'fs-footer');
         footer.append(
-            el('div', '', `只统计 ${SITE_INFO[CURRENT_SITE].label} 的收藏，数据只保存在本机（GM 存储），不会上传`),
-            el('div', '', '另一个站点请到它自己的页面打开本大屏，两份数据互不影响')
+            el('div', '', tv('只统计 {0} 的收藏，数据只保存在本机（GM 存储），不会上传', [SITE_INFO[CURRENT_SITE].label])),
+            el('div', '', t('另一个站点请到它自己的页面打开本大屏，两份数据互不影响'))
         );
         main.appendChild(footer);
 
@@ -29694,7 +33028,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function copyText(value) {
         const text = String(value || '').trim();
         if (!text) return;
-        const done = () => pushLog(`📋 已复制 ${text}`);
+        const done = () => pushLog(tv('📋 已复制 {0}', [text]));
         const fallback = () => {
             try {
                 const area = document.createElement('textarea');
@@ -29706,7 +33040,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
                 area.remove();
                 done();
             } catch (error) {
-                pushLog('⚠️ 复制失败，请手动选择');
+                pushLog(t('⚠️ 复制失败，请手动选择'));
             }
         };
         try {
@@ -29721,11 +33055,11 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     function openRandom() {
         const list = filteredItems();
         if (!list.length) {
-            pushLog('🎲 没有可随机的影片');
+            pushLog(t('🎲 没有可随机的影片'));
             return;
         }
         const item = list[Math.floor(Math.random() * list.length)];
-        pushLog(`🎲 随机一部：${item.code || item.title}`);
+        pushLog(tv('🎲 随机一部：{0}', [item.code || item.title]));
         openInNewTab(item.href);
     }
 
@@ -29813,7 +33147,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         }
         ui.open = true;
         ui.lastRender = null;
-        document.title = '影片收藏大屏 — 增强助手';
+        document.title = t('影片收藏大屏 — 增强助手');
         document.documentElement.classList.add('fs-mode');
         document.documentElement.style.background = '#090a0f';
         document.documentElement.style.colorScheme = 'dark';
@@ -29901,30 +33235,30 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
         if (running) return;
         const count = allItems().length;
         if (!count) {
-            pushLog('📭 当前站点没有影片可清空');
+            pushLog(t('📭 当前站点没有影片可清空'));
             return;
         }
         const label = SITE_INFO[CURRENT_SITE].label;
-        if (!window.confirm(`确定清空 ${label} 的全部 ${count} 部影片吗？\n只影响本站数据，详情缓存会保留（可单独清理）。`)) return;
+        if (!window.confirm(tv('确定清空 {0} 的全部 {1} 部影片吗？\n只影响本站数据，详情缓存会保留（可单独清理）。', [label, count]))) return;
         state.items = {};
         state.syncs = [];
         commitData();
-        setProgress(0, '影片已清空，可重新点「同步收藏」');
-        pushLog(`🗑 已清空 ${formatNumber(count)} 部影片`);
+        setProgress(0, t('影片已清空，可重新点「同步收藏」'));
+        pushLog(tv('🗑 已清空 {0} 部影片', [formatNumber(count)]));
     }
 
     function clearAllDetails() {
         if (running) return;
         const count = Object.keys(state.enriched).length;
         if (!count) {
-            pushLog('📭 当前站点没有详情缓存可清空');
+            pushLog(t('📭 当前站点没有详情缓存可清空'));
             return;
         }
-        if (!window.confirm(`确定清空 ${count} 条详情缓存（女优 / 题材 / 发行商）吗？\n影片列表不受影响，清空后需重新点「深度补全」。`)) return;
+        if (!window.confirm(tv('确定清空 {0} 条详情缓存（女优 / 题材 / 发行商）吗？\n影片列表不受影响，清空后需重新点「深度补全」。', [count]))) return;
         state.enriched = {};
         commitData();
-        setProgress(0, '详情缓存已清空，可重新点「深度补全」');
-        pushLog(`🗑 已清空 ${formatNumber(count)} 条详情缓存`);
+        setProgress(0, t('详情缓存已清空，可重新点「深度补全」'));
+        pushLog(tv('🗑 已清空 {0} 条详情缓存', [formatNumber(count)]));
     }
 
     function exportJson() {
@@ -29935,7 +33269,7 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
             playlists: playlistsExportPayload()
         };
         download(`影片收藏-${stamp()}.json`, JSON.stringify(payload, null, 2));
-        pushLog(`💾 已导出 JSON：${allItems().length} 部`);
+        pushLog(tv('💾 已导出 JSON：{0} 部', [allItems().length]));
     }
 
     function boot() {
