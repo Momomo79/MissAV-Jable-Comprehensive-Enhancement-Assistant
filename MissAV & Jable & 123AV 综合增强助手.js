@@ -4616,9 +4616,7 @@
         '.fs-pl-tip b'
     ].join(', ');
 
-    scheduleAutoTranslate();
-
-        function i18nFill(template, values) {
+    function i18nFill(template, values) {
         return template.replace(/\{(\d+)\}/g, (whole, index) => {
             const value = values[Number(index)];
             return value === undefined ? whole : value;
@@ -4740,6 +4738,116 @@
     const I18N_ATTR_LIST = ['title', 'aria-label', 'placeholder', 'alt'];
 
     const I18N_LAST_OUT = new WeakMap();
+    const I18N_LAST_LANG = new WeakMap();
+    const I18N_ATTR_LAST = new WeakMap();
+    const I18N_REVERSE_CACHE = Object.create(null);
+    let autoTranslateCtrl = null;
+
+    function getReverseTable(lang) {
+        if (!lang || lang === 'zh' || !I18N[lang]) return null;
+        if (I18N_REVERSE_CACHE[lang]) return I18N_REVERSE_CACHE[lang];
+        const table = I18N[lang];
+        const rev = Object.create(null);
+        for (const key of Object.keys(table)) {
+            const val = table[key];
+            if (!val || !/[A-Za-z\u3040-\u30ff\u4e00-\u9fff]/.test(val.replace(/\{\d+\}/g, ''))) continue;
+            if (Object.prototype.hasOwnProperty.call(table, val)) {
+                rev[val] = val;
+                continue;
+            }
+            if (!(val in rev)) {
+                rev[val] = key;
+            } else {
+                const prev = rev[val];
+                const prevPunct = /[:：,，.。!！?？]$/.test(prev);
+                const curPunct = /[:：,，.。!！?？]$/.test(key);
+                if (prevPunct && !curPunct) rev[val] = key;
+            }
+        }
+        I18N_REVERSE_CACHE[lang] = rev;
+        return rev;
+    }
+
+    function reverseLookup(raw, lang) {
+        const rev = getReverseTable(lang);
+        if (!rev) return null;
+        const text = String(raw);
+        const trimmed = text.trim();
+        if (!trimmed) return null;
+        if (Object.prototype.hasOwnProperty.call(rev, trimmed)) {
+            return text.replace(trimmed, rev[trimmed]);
+        }
+        if (/\d/.test(trimmed)) {
+            const { normalized, nums } = i18nNormalize(trimmed);
+            if (Object.prototype.hasOwnProperty.call(rev, normalized)) {
+                return text.replace(trimmed, i18nFill(rev[normalized], nums));
+            }
+        }
+        const prefixed = /^([^\u4e00-\u9fffA-Za-z0-9]+)(.+)$/.exec(trimmed);
+        if (prefixed) {
+            const rest = prefixed[2].trim();
+            if (Object.prototype.hasOwnProperty.call(rev, rest)) {
+                return text.replace(trimmed, prefixed[1] + rev[rest]);
+            }
+            if (/\d/.test(rest)) {
+                const { normalized, nums } = i18nNormalize(rest);
+                if (Object.prototype.hasOwnProperty.call(rev, normalized)) {
+                    return text.replace(trimmed, prefixed[1] + i18nFill(rev[normalized], nums));
+                }
+            }
+        }
+        const noTail = trimmed.replace(/[\s:：,，.。!！?？、]+$/, '');
+        if (noTail && noTail !== trimmed && Object.prototype.hasOwnProperty.call(rev, noTail)) {
+            return text.replace(trimmed, rev[noTail] + trimmed.slice(noTail.length));
+        }
+        const withCount = /^(.+?)\s*[(（]\s*\d+\s*[)）]$/.exec(trimmed);
+        if (withCount) {
+            const base = withCount[1].trim();
+            if (Object.prototype.hasOwnProperty.call(rev, base)) {
+                return text.replace(trimmed, rev[base] + trimmed.slice(base.length));
+            }
+        }
+        const unwrapped = /^([【\[（(「『])(.+?)([】\]）)」』])$/.exec(trimmed);
+        if (unwrapped) {
+            const inner = unwrapped[2].trim();
+            if (Object.prototype.hasOwnProperty.call(rev, inner)) {
+                return text.replace(trimmed, unwrapped[1] + rev[inner] + unwrapped[3]);
+            }
+        }
+        if (/[·|｜]|\s\/\s/.test(text)) {
+            const pieces = text.split(/(\s*[·|｜]\s*|\s\/\s)/);
+            let touched = false;
+            const mapped = pieces.map((piece) => {
+                if (!piece.trim() || /^(\s*[·|｜]\s*|\s\/\s)$/.test(piece)) return piece;
+                const hit = reverseLookup(piece, lang);
+                if (hit !== null && hit !== piece) {
+                    touched = true;
+                    return hit;
+                }
+                return piece;
+            }).join('');
+            if (touched) return mapped;
+        }
+        return null;
+    }
+
+    function resolveSourceText(raw, hintLang) {
+        const text = String(raw || '');
+        const trimmed = text.trim();
+        if (!trimmed) return null;
+        const langs = [];
+        if (hintLang && hintLang !== 'zh') langs.push(hintLang);
+        for (const l of LANGS) if (l !== 'zh' && !langs.includes(l)) langs.push(l);
+        const isKnownZhKey = Object.prototype.hasOwnProperty.call(I18N.en, trimmed);
+        if (!isKnownZhKey) {
+            for (const l of langs) {
+                const recovered = reverseLookup(text, l);
+                if (recovered !== null) return recovered;
+            }
+        }
+        if (/[\u4e00-\u9fff]/.test(text)) return text;
+        return null;
+    }
 
     function i18nIsSkipped(parent) {
         if (!parent) return true;
@@ -4749,47 +4857,72 @@
         return false;
     }
 
-    function i18nNode(node) {
+    function i18nNode(node, hintLang) {
         const current = node.nodeValue;
         if (!current) return;
         let source = I18N_ORIGINALS.get(node);
+        const lastOut = I18N_LAST_OUT.get(node);
+        const lastLang = I18N_LAST_LANG.get(node);
         if (source === undefined) {
-            if (!/[\u4e00-\u9fff]/.test(current)) return;
-            source = current;
+            source = resolveSourceText(current, hintLang || currentLang);
+            if (source === null) return;
             I18N_ORIGINALS.set(node, source);
-        } else if (I18N_LAST_OUT.get(node) === current) {
-            return;
+        } else if (lastOut === current) {
+            if (lastLang === currentLang) return;
+        } else {
+            const updated = resolveSourceText(current, hintLang || currentLang);
+            if (updated !== null) {
+                source = updated;
+                I18N_ORIGINALS.set(node, source);
+            } else {
+                return;
+            }
         }
         const next = translateValue(source);
         if (next !== current) node.nodeValue = next;
         I18N_LAST_OUT.set(node, next);
+        I18N_LAST_LANG.set(node, currentLang);
     }
 
-    function i18nAttrs(node) {
+    function i18nAttrs(node, hintLang) {
         if (!node.hasAttribute || node.hasAttribute(I18N_SKIP_ATTR)) return;
         for (const attr of I18N_ATTR_LIST) {
             if (!node.hasAttribute(attr)) continue;
             const current = node.getAttribute(attr);
             if (!current) continue;
             let bag = I18N_ATTR_ORIGINALS.get(node);
-            if (!bag) {
-                bag = Object.create(null);
-                I18N_ATTR_ORIGINALS.set(node, bag);
-            }
-            if (!(attr in bag)) {
-                if (!/[\u4e00-\u9fff]/.test(current)) continue;
-                bag[attr] = current;
+            let lastBag = I18N_ATTR_LAST.get(node);
+            const prev = lastBag ? lastBag[attr] : null;
+            if (!bag || !(attr in bag)) {
+                const source = resolveSourceText(current, hintLang || currentLang);
+                if (source === null) continue;
+                if (!bag) {
+                    bag = Object.create(null);
+                    I18N_ATTR_ORIGINALS.set(node, bag);
+                }
+                bag[attr] = source;
+            } else if (prev && prev.out === current) {
+                if (prev.lang === currentLang) continue;
+            } else {
+                const updated = resolveSourceText(current, hintLang || currentLang);
+                if (updated !== null) bag[attr] = updated;
+                else continue;
             }
             const next = translateValue(bag[attr]);
             if (next !== current) node.setAttribute(attr, next);
+            if (!lastBag) {
+                lastBag = Object.create(null);
+                I18N_ATTR_LAST.set(node, lastBag);
+            }
+            lastBag[attr] = { lang: currentLang, out: next };
         }
     }
 
-    function translateElement(root) {
+    function translateElement(root, hintLang) {
         if (!root || currentLang === 'zh') return;
         if (root.nodeType === 3) {
             if (i18nIsSkipped(root.parentElement)) return;
-            i18nNode(root);
+            i18nNode(root, hintLang);
             return;
         }
         if (root.nodeType !== 1 && root.nodeType !== 11) return;
@@ -4804,31 +4937,69 @@
                 return i18nIsSkipped(node.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
             }
         });
-        if (root.nodeType === 1) i18nAttrs(root);
+        if (root.nodeType === 1) i18nAttrs(root, hintLang);
         while (walker.nextNode()) {
             const node = walker.currentNode;
-            if (node.nodeType === 3) i18nNode(node);
-            else i18nAttrs(node);
+            if (node.nodeType === 3) i18nNode(node, hintLang);
+            else i18nAttrs(node, hintLang);
         }
     }
 
-    function restoreOriginals(root) {
+    function restoreOriginals(root, previousLang) {
         const scope = root || document;
         try {
             const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
             const nodes = [];
             while (walker.nextNode()) nodes.push(walker.currentNode);
             for (const node of nodes) {
-                const original = I18N_ORIGINALS.get(node);
-                if (original !== undefined && original !== node.nodeValue) node.nodeValue = original;
+                if (i18nIsSkipped(node.parentElement)) continue;
+                let original = I18N_ORIGINALS.get(node);
+                if (original === undefined && previousLang && previousLang !== 'zh' && node.nodeValue) {
+                    const recovered = reverseLookup(node.nodeValue, previousLang);
+                    if (recovered !== null) {
+                        original = recovered;
+                        I18N_ORIGINALS.set(node, original);
+                    }
+                }
+                if (original !== undefined) {
+                    if (original !== node.nodeValue) node.nodeValue = original;
+                    I18N_LAST_OUT.set(node, original);
+                    I18N_LAST_LANG.set(node, 'zh');
+                }
             }
         } catch (error) { }
         try {
-            const list = scope.querySelectorAll ? scope.querySelectorAll('*') : [];
+            const list = scope.querySelectorAll ? [scope, ...scope.querySelectorAll('*')] : [];
             for (const node of list) {
-                const bag = I18N_ATTR_ORIGINALS.get(node);
-                if (!bag) continue;
-                for (const attr of Object.keys(bag)) node.setAttribute(attr, bag[attr]);
+                if (!node || !node.hasAttribute || node.hasAttribute(I18N_SKIP_ATTR)) continue;
+                if (I18N_SKIP_TAGS.has(node.tagName)) continue;
+                if (I18N_SKIP_SELECTOR && node.matches && node.matches(I18N_SKIP_SELECTOR)) continue;
+                let bag = I18N_ATTR_ORIGINALS.get(node);
+                let lastBag = I18N_ATTR_LAST.get(node);
+                for (const attr of I18N_ATTR_LIST) {
+                    if (!node.hasAttribute(attr)) continue;
+                    let orig = bag && attr in bag ? bag[attr] : undefined;
+                    if (orig === undefined && previousLang && previousLang !== 'zh') {
+                        const curVal = node.getAttribute(attr);
+                        const recovered = curVal ? reverseLookup(curVal, previousLang) : null;
+                        if (recovered !== null) {
+                            if (!bag) {
+                                bag = Object.create(null);
+                                I18N_ATTR_ORIGINALS.set(node, bag);
+                            }
+                            bag[attr] = recovered;
+                            orig = recovered;
+                        }
+                    }
+                    if (orig !== undefined) {
+                        if (node.getAttribute(attr) !== orig) node.setAttribute(attr, orig);
+                        if (!lastBag) {
+                            lastBag = Object.create(null);
+                            I18N_ATTR_LAST.set(node, lastBag);
+                        }
+                        lastBag[attr] = { lang: 'zh', out: orig };
+                    }
+                }
             }
         } catch (error) { }
     }
@@ -4870,109 +5041,146 @@
         return roots;
     }
 
-    function applyLanguage() {
+    function applyLanguage(hintLang) {
         try {
             const roots = collectOwnRoots();
-            for (const root of roots) if (root) translateElement(root);
+            for (const root of roots) if (root) translateElement(root, hintLang);
             refreshTabLabels();
         } catch (error) { }
     }
 
+    function stopAutoTranslate() {
+        if (!autoTranslateCtrl) return;
+        autoTranslateCtrl.stop();
+        autoTranslateCtrl = null;
+    }
+
     function scheduleAutoTranslate() {
-        if (currentLang === 'zh') return;
+        if (currentLang === 'zh') {
+            stopAutoTranslate();
+            return;
+        }
+        if (autoTranslateCtrl) return;
         let queued = false;
         let pending = false;
+        let stopped = false;
+        let observer = null;
+        let shadowObserver = null;
+        let shadowHost = null;
+        let bodyWatcher = null;
+        let fastTimer = 0;
+        let fastStop = 0;
         const run = () => {
-            if (queued) return;
+            if (stopped || queued || currentLang === 'zh') return;
             queued = true;
             pending = false;
             requestAnimationFrame(() => {
                 queued = false;
+                if (stopped || currentLang === 'zh') return;
                 applyLanguage();
             });
         };
         const markDirty = () => {
-            if (queued) return;
+            if (stopped || queued || currentLang === 'zh') return;
             pending = true;
             requestAnimationFrame(() => {
-                if (!pending) return;
+                if (!pending || stopped || currentLang === 'zh') return;
                 pending = false;
                 applyLanguage();
             });
         };
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', run, { once: true });
-        } else {
+        const attachShadow = () => {
+            if (stopped) return;
+            const host = document.getElementById('fav-screen-root');
+            if (!host || !host.shadowRoot) {
+                if (shadowObserver) shadowObserver.disconnect();
+                shadowObserver = null;
+                shadowHost = null;
+                return;
+            }
+            if (shadowHost === host.shadowRoot) return;
+            if (shadowObserver) shadowObserver.disconnect();
+            shadowHost = host.shadowRoot;
+            shadowObserver = new MutationObserver(markDirty);
+            shadowObserver.observe(shadowHost, { childList: true, subtree: true, characterData: true });
             run();
-        }
-        const fastTimer = setInterval(run, 600);
-        setTimeout(() => clearInterval(fastTimer), 12000);
-        const slowTimer = setInterval(() => {
-            if (document.hidden || queued) return;
-            run();
-        }, 2500);
-        try {
-            const observer = new MutationObserver((records) => {
-                let hit = false;
-                for (const rec of records) {
-                    for (const node of rec.addedNodes) {
-                        if (node.nodeType !== 1 && node.nodeType !== 11) continue;
-                        if (node.nodeType === 1 && !node.matches(I18N_OWN_ROOTS) && !node.closest(I18N_OWN_ROOTS)) continue;
-                        translateElement(node);
-                        hit = true;
+        };
+        const startObserving = () => {
+            if (stopped || observer || !document.body) return;
+            try {
+                observer = new MutationObserver((records) => {
+                    if (stopped || currentLang === 'zh') return;
+                    let hit = false;
+                    for (const rec of records) {
+                        if (rec.type === 'characterData') {
+                            const parent = rec.target && rec.target.parentElement;
+                            if (parent && parent.closest && parent.closest(I18N_OWN_ROOTS)) {
+                                markDirty();
+                                return;
+                            }
+                            continue;
+                        }
+                        for (const node of rec.addedNodes) {
+                            if (node.nodeType !== 1 && node.nodeType !== 11) continue;
+                            if (node.nodeType === 1 && (node.id === 'fav-screen-root' || (node.querySelector && node.querySelector('#fav-screen-root')))) {
+                                attachShadow();
+                            }
+                            if (node.nodeType === 1 && !node.matches(I18N_OWN_ROOTS) && !node.closest(I18N_OWN_ROOTS)) continue;
+                            translateElement(node);
+                            hit = true;
+                        }
                     }
-                }
-                if (hit) {
-                    refreshTabLabels();
-                    return;
-                }
-                for (const rec of records) {
-                    const target = rec.target;
-                    if (!target) continue;
-                    const el = target.nodeType === 1 ? target : target.parentElement;
-                    if (el && el.closest(I18N_OWN_ROOTS)) {
-                        markDirty();
+                    if (hit) {
+                        refreshTabLabels();
                         return;
                     }
-                }
-            });
-            observer.observe(document.body, { childList: true, subtree: true });
-            let shadowObserver = null;
-            let shadowHost = null;
-            const attachShadow = () => {
-                const host = document.getElementById('fav-screen-root');
-                if (!host || !host.shadowRoot) {
-                    shadowObserver = null;
-                    shadowHost = null;
-                    return;
-                }
-                if (shadowHost === host.shadowRoot) return;
-                if (shadowObserver) shadowObserver.disconnect();
-                shadowHost = host.shadowRoot;
-                shadowObserver = new MutationObserver(markDirty);
-                shadowObserver.observe(shadowHost, { childList: true, subtree: true });
+                    for (const rec of records) {
+                        const target = rec.target;
+                        if (!target) continue;
+                        const el = target.nodeType === 1 ? target : target.parentElement;
+                        if (el && el.closest && el.closest(I18N_OWN_ROOTS)) {
+                            markDirty();
+                            return;
+                        }
+                    }
+                });
+                observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+                attachShadow();
+            } catch (error) { }
+        };
+        if (document.readyState === 'loading') {
+            bodyWatcher = () => {
+                bodyWatcher = null;
+                startObserving();
                 run();
             };
+            document.addEventListener('DOMContentLoaded', bodyWatcher, { once: true });
+        } else {
+            startObserving();
+            run();
+        }
+        fastTimer = setInterval(() => {
+            startObserving();
             attachShadow();
-            const shadowTimer = setInterval(attachShadow, 1500);
-            const shadowStop = setInterval(() => {
-                if (shadowHost) {
-                    clearInterval(shadowTimer);
-                    clearInterval(shadowStop);
-                }
-            }, 1500);
-            setTimeout(() => {
-                clearInterval(shadowTimer);
-                clearInterval(shadowStop);
-            }, 60000);
-            document.addEventListener('av-lang-change', (event) => {
-                if (event.detail && event.detail.to === 'zh') {
-                    observer.disconnect();
-                    if (shadowObserver) shadowObserver.disconnect();
-                    clearInterval(slowTimer);
-                }
-            });
-        } catch (error) { }
+            run();
+        }, 600);
+        fastStop = setTimeout(() => {
+            clearInterval(fastTimer);
+            fastTimer = 0;
+        }, 8000);
+        autoTranslateCtrl = {
+            stop() {
+                stopped = true;
+                if (fastTimer) clearInterval(fastTimer);
+                if (fastStop) clearTimeout(fastStop);
+                if (bodyWatcher) document.removeEventListener('DOMContentLoaded', bodyWatcher);
+                if (observer) observer.disconnect();
+                if (shadowObserver) shadowObserver.disconnect();
+                observer = null;
+                shadowObserver = null;
+                shadowHost = null;
+            }
+        };
     }
 
     function setLanguage(lang) {
@@ -4981,9 +5189,10 @@
         currentLang = lang;
         store.set(LANG_KEY, lang);
         if (lang === 'zh') {
-            for (const node of document.querySelectorAll(I18N_OWN_ROOTS)) restoreOriginals(node);
+            stopAutoTranslate();
+            for (const node of document.querySelectorAll(I18N_OWN_ROOTS)) restoreOriginals(node, previous);
             const host = document.getElementById('fav-screen-root');
-            if (host && host.shadowRoot) restoreOriginals(host.shadowRoot);
+            if (host && host.shadowRoot) restoreOriginals(host.shadowRoot, previous);
             refreshTabLabels();
             document.documentElement.setAttribute('lang', 'zh-Hans');
             try {
@@ -4991,12 +5200,15 @@
             } catch (error) { }
             return;
         }
-        applyLanguage();
+        applyLanguage(previous);
+        scheduleAutoTranslate();
         document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'ja');
         try {
             document.dispatchEvent(new CustomEvent('av-lang-change', { detail: { from: previous, to: lang } }));
         } catch (error) { }
     }
+
+    scheduleAutoTranslate();
 
     const CREDENTIAL_PREFIX = 'avCred:';
     function credentialXor(text) {
