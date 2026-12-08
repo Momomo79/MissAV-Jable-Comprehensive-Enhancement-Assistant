@@ -315,7 +315,7 @@
 
 1. 在浏览器扩展商店安装 **Tampermonkey**（Violentmonkey 亦可）。
 
-2. 打开[项目主页](https://github.com/Momomo79/MissAV-Jable-Comprehensive-Enhancement-Assistant)，点脚本的 **Raw / 安装** 链接，扩展会自动弹出安装页，确认即可。
+2. 打开[项目主页](https://sleazyfork.org/zh-CN/scripts/595477-missav-jable-123av-%E7%BB%BC%E5%90%88%E5%A2%9E%E5%BC%BA%E5%8A%A9%E6%89%8B-%E8%A7%82%E5%BD%B1%E8%A1%8C%E4%B8%BA%E6%95%B0%E6%8D%AE-%E5%BD%B1%E7%89%87%E6%94%B6%E8%97%8F-%E5%A5%B3%E4%BC%98%E6%94%B6%E8%97%8F%E5%A4%A7%E5%B1%8F-%E8%BF%9B%E5%BA%A6%E6%9D%A1%E5%85%B3%E9%94%AE%E5%B8%A7%E9%A2%84%E8%A7%88-%E5%A4%9A%E6%BA%90%E5%AD%97%E5%B9%95%E5%8A%A0%E8%BD%BD-%E5%81%8F%E7%A7%BB-%E5%AD%97%E5%8F%B7%E9%AB%98%E5%BA%A6)，点脚本的 **Raw / 安装** 链接，扩展会自动弹出安装页，确认即可。
 
 3. 打开任意支持站点，页面出现「综合增强助手」浮动面板。**按住标题可拖动**，点齿轮折叠；折叠后是一条小胶囊，点它还原。
 
