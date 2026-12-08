@@ -2210,6 +2210,10 @@
         "导入 JSON": "Import JSON",
         "导入失败：{0}": "Import failed: {0}",
         "导出 JSON": "Export JSON",
+        "导出链接": "Export links",
+        "导出已选影片的链接（每行一条 .txt，包含无番号影片）": "Export links of selected videos (.txt, one per line, including uncoded videos)",
+        "⚠️ 选中的影片没有可导出的链接": "⚠️ Selected videos have no exportable links",
+        "🔗 已导出 {0} 条影片链接": "🔗 Exported {0} video links",
         "少": "Less",
         "屏幕常亮": "Keep screen awake",
         "展开 / 收起日志": "Expand / collapse log",
@@ -3524,6 +3528,10 @@
         "导入 JSON": "JSON を読み込む",
         "导入失败：{0}": "読み込み失敗：{0}",
         "导出 JSON": "JSON を書き出す",
+        "导出链接": "リンクを書き出す",
+        "导出已选影片的链接（每行一条 .txt，包含无番号影片）": "選択した作品のリンクを書き出す（1行1件の .txt、品番なし作品を含む）",
+        "⚠️ 选中的影片没有可导出的链接": "⚠️ 選択した作品に書き出せるリンクがありません",
+        "🔗 已导出 {0} 条影片链接": "🔗 作品リンクを {0} 件書き出しました",
         "少": "少",
         "屏幕常亮": "画面を常時点灯",
         "展开 / 收起日志": "ログを展開 / 折りたたむ",
@@ -30267,10 +30275,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             updateSelectBar();
             pushLog(tv('－ 已从片单移出 {0} 部', [removed]));
         });
+        const exportLinks = el('button', 'fs-btn fs-btn-mini', t('导出链接'));
+        exportLinks.type = 'button';
+        exportLinks.dataset.role = 'exportLinks';
+        exportLinks.title = t('导出已选影片的链接（每行一条 .txt，包含无番号影片）');
+        exportLinks.addEventListener('click', exportSelectedLinks);
         const exit = el('button', 'fs-btn fs-btn-mini', t('退出'));
         exit.type = 'button';
         exit.addEventListener('click', () => setSelectMode(false));
-        bar.append(count, all, invert, toList, pullOut, go, drop, exit);
+        bar.append(count, all, invert, toList, pullOut, exportLinks, go, drop, exit);
         return bar;
     }
 
@@ -30288,6 +30301,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         bar.hidden = false;
         const count = bar.querySelector('[data-role="count"]');
         if (count) count.textContent = ui.selected.size ? `已选 ${ui.selected.size} 部` : '未选择';
+        const exportLinks = bar.querySelector('[data-role="exportLinks"]');
+        if (exportLinks) exportLinks.disabled = !ui.selected.size;
         const go = bar.querySelector('[data-role="go"]');
         if (go) go.disabled = !ui.selected.size || running;
     }
@@ -30450,6 +30465,34 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         const peek = String((candidates[0] && candidates[0].outerHTML) || '').replace(/\s+/g, ' ').slice(0, 150);
         return { ok: false, reason: `点击后状态未变化（按钮：${peek}）` };
+    }
+
+    function selectedExportLinks() {
+        const seen = new Set();
+        const links = [];
+        for (const id of ui.selected) {
+            const item = state.items[id];
+            if (!item) continue;
+            const raw = String(item.href || '').trim();
+            const path = String(item.path || '').trim();
+            const url = /^https?:\/\//i.test(raw)
+                ? raw
+                : (raw.startsWith('/') ? `${siteOrigin()}${raw}` : (raw || (path ? `${siteOrigin()}${path.startsWith('/') ? '' : '/'}${path}` : '')));
+            if (!url || seen.has(url)) continue;
+            seen.add(url);
+            links.push(url);
+        }
+        return links;
+    }
+
+    function exportSelectedLinks() {
+        const links = selectedExportLinks();
+        if (!links.length) {
+            pushLog(t('⚠️ 选中的影片没有可导出的链接'));
+            return;
+        }
+        download(`影片链接-${stamp()}.txt`, `${links.join('\n')}\n`, 'text/plain;charset=utf-8');
+        pushLog(tv('🔗 已导出 {0} 条影片链接', [links.length]));
     }
 
     function dropSelectedLocal() {
