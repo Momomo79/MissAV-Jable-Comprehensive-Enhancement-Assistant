@@ -2069,6 +2069,10 @@
         "没有匹配的影片": "No matching videos",
         "还没有收藏数据": "No favorites yet",
         "读取站点片单": "Load site playlists",
+        "智能增量读取站点片单（自动发现新片单、跳过未变化片单）；按住 Shift 点击可强制全量重读": "Smart incremental fetch of site playlists (discovers new playlists, skips unchanged); Shift+click to force full reload",
+        "刷新本片单": "Refresh playlist",
+        "仅重新读取当前站点片单的全部页（不影响其他片单）": "Reload all pages of this site playlist only (other playlists untouched)",
+        "刷新此片单": "Refresh this playlist",
         "同步到站点": "Sync to site",
         "返回总览": "Back to overview",
         "我的片单": "My playlists",
@@ -2521,6 +2525,21 @@
         "📥 已读取片单「{0}」：{1} 部": "📥 Loaded playlist \"{0}\": {1} videos",
         "📥 当前站点没有片单功能": "📥 This site has no playlist feature",
         "📥 正在读取站点片单…": "📥 Loading site playlists…",
+        "ℹ️ 检测到站点限流/验证（{0}），已自动降速为串行模式": "ℹ️ Site rate limit/challenge detected ({0}); switched to serial mode",
+        "⏳ 站点片单正在同步中，请稍候…": "⏳ Site playlists are already syncing, please wait…",
+        "🔄 正在全量刷新片单「{0}」…": "🔄 Refreshing all pages of playlist \"{0}\"…",
+        "✅ 已刷新片单「{0}」：{1} 部": "✅ Refreshed playlist \"{0}\": {1} videos",
+        "✅ 已刷新片单「{0}」：{1} 部（已达 {2} 页上限）": "✅ Refreshed playlist \"{0}\": {1} videos (reached {2}-page limit)",
+        "⚠️ 片单「{0}」刷新失败：{1}": "⚠️ Failed to refresh playlist \"{0}\": {1}",
+        "📥 正在全量读取站点片单…": "📥 Loading all site playlists (full)…",
+        "📥 正在智能读取站点片单…": "📥 Loading site playlists (smart)…",
+        "📥 共识别到 {0} 个片单，开始并发全量读取…": "📥 Found {0} playlists, starting concurrent full fetch…",
+        "📥 共识别到 {0} 个片单，开始智能增量读取…": "📥 Found {0} playlists, starting smart incremental fetch…",
+        "✏️ 片单已重命名为「{0}」：{1} 部": "✏️ Playlist renamed to \"{0}\": {1} videos",
+        "⚡ 增量更新片单「{0}」：+{1} 部（共 {2} 部）": "⚡ Incrementally updated \"{0}\": +{1} videos ({2} total)",
+        "📥 已读取片单「{0}」：{1} 部（已达 {2} 页上限）": "📥 Loaded playlist \"{0}\": {1} videos (reached {2}-page limit)",
+        "✅ 站点片单同步完成：更新 {0} 个 · 无变化跳过 {1} 个": "✅ Site playlists synced: {0} updated · {1} unchanged skipped",
+        "✅ 站点片单同步完成：更新 {0} 个 · 无变化跳过 {1} 个 · 失败 {2} 个": "✅ Site playlists synced: {0} updated · {1} unchanged skipped · {2} failed",
         "📥 第 {0} 页：{1}": "📥 Page {0}: {1}",
         "📭 当前站点没有影片可清空": "📭 No videos to clear on this site",
         "📭 当前站点没有详情缓存可清空": "📭 No detail cache to clear on this site",
@@ -3387,6 +3406,10 @@
         "没有匹配的影片": "一致する作品がありません",
         "还没有收藏数据": "お気に入りがまだありません",
         "读取站点片单": "サイトのプレイリストを読む",
+        "智能增量读取站点片单（自动发现新片单、跳过未变化片单）；按住 Shift 点击可强制全量重读": "サイトのプレイリストをスマート差分読み込み（新規を自動検出・変更なしをスキップ）。Shift+クリックで強制全件再読込",
+        "刷新本片单": "このプレイリストを更新",
+        "仅重新读取当前站点片单的全部页（不影响其他片单）": "このサイトプレイリストの全ページのみ再読込（他のプレイリストには影響しません）",
+        "刷新此片单": "このプレイリストを更新",
         "同步到站点": "サイトへ同期",
         "返回总览": "一覧に戻る",
         "我的片单": "マイプレイリスト",
@@ -3839,6 +3862,21 @@
         "📥 已读取片单「{0}」：{1} 部": "📥 プレイリスト「{0}」を読み込み：{1} 本",
         "📥 当前站点没有片单功能": "📥 このサイトにはプレイリスト機能がありません",
         "📥 正在读取站点片单…": "📥 サイトのプレイリストを読み込み中…",
+        "ℹ️ 检测到站点限流/验证（{0}），已自动降速为串行模式": "ℹ️ サイトの制限・認証を検出（{0}）、直列モードに自動切替しました",
+        "⏳ 站点片单正在同步中，请稍候…": "⏳ サイトのプレイリストを同期中です。しばらくお待ちください…",
+        "🔄 正在全量刷新片单「{0}」…": "🔄 プレイリスト「{0}」を全件更新中…",
+        "✅ 已刷新片单「{0}」：{1} 部": "✅ プレイリスト「{0}」を更新しました：{1} 本",
+        "✅ 已刷新片单「{0}」：{1} 部（已达 {2} 页上限）": "✅ プレイリスト「{0}」を更新しました：{1} 本（上限 {2} ページに到達）",
+        "⚠️ 片单「{0}」刷新失败：{1}": "⚠️ プレイリスト「{0}」の更新に失敗：{1}",
+        "📥 正在全量读取站点片单…": "📥 サイトのプレイリストを全件読み込み中…",
+        "📥 正在智能读取站点片单…": "📥 サイトのプレイリストをスマート読み込み中…",
+        "📥 共识别到 {0} 个片单，开始并发全量读取…": "📥 {0} 件のプレイリストを検出、並列全件読み込みを開始…",
+        "📥 共识别到 {0} 个片单，开始智能增量读取…": "📥 {0} 件のプレイリストを検出、スマート差分読み込みを開始…",
+        "✏️ 片单已重命名为「{0}」：{1} 部": "✏️ プレイリスト名が「{0}」に変更されました：{1} 本",
+        "⚡ 增量更新片单「{0}」：+{1} 部（共 {2} 部）": "⚡ プレイリスト「{0}」を差分更新：+{1} 本（合計 {2} 本）",
+        "📥 已读取片单「{0}」：{1} 部（已达 {2} 页上限）": "📥 プレイリスト「{0}」を読み込み：{1} 本（上限 {2} ページに到達）",
+        "✅ 站点片单同步完成：更新 {0} 个 · 无变化跳过 {1} 个": "✅ サイトのプレイリスト同期完了：更新 {0} 件 · 変更なしスキップ {1} 件",
+        "✅ 站点片单同步完成：更新 {0} 个 · 无变化跳过 {1} 个 · 失败 {2} 个": "✅ サイトのプレイリスト同期完了：更新 {0} 件 · 変更なしスキップ {1} 件 · 失敗 {2} 件",
         "📥 第 {0} 页：{1}": "📥 {0} ページ目：{1}",
         "📭 当前站点没有影片可清空": "📭 このサイトに消去できる作品はありません",
         "📭 当前站点没有详情缓存可清空": "📭 このサイトに消去できる詳細キャッシュはありません",
@@ -32124,7 +32162,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             siteId: String(item.siteId || ''),
             coverFrom: String(item.coverFrom || ''),
             createdAt: Number(item.createdAt) || Date.now(),
-            updatedAt: Number(item.updatedAt) || Date.now()
+            updatedAt: Number(item.updatedAt) || Date.now(),
+            siteMeta: item.siteMeta && typeof item.siteMeta === 'object' ? {
+                maxPage: Number(item.siteMeta.maxPage) || 0,
+                page1Sig: String(item.siteMeta.page1Sig || ''),
+                truncated: Boolean(item.siteMeta.truncated),
+                syncedAt: Number(item.siteMeta.syncedAt) || 0
+            } : null
         }));
         return playlistMemo;
     }
@@ -32379,6 +32423,68 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     const SITE_HTML_TTL = 60000;
     const siteHtmlCache = new Map();
+    const SITE_PLAYLIST_CONCURRENCY = 4;
+    const SITE_PLAYLIST_INDEX_MAX_PAGES = 40;
+    const SITE_PLAYLIST_ITEM_MAX_PAGES = 200;
+    let siteThrottle = { concurrency: SITE_PLAYLIST_CONCURRENCY, delayMs: 0, warned: false };
+    let siteActiveReqs = 0;
+    const siteWaiters = [];
+
+    function resetSiteThrottle() {
+        siteThrottle = { concurrency: SITE_PLAYLIST_CONCURRENCY, delayMs: 0, warned: false };
+    }
+
+    function windDownSiteThrottle(reason) {
+        siteThrottle.concurrency = 1;
+        siteThrottle.delayMs = Math.max(siteThrottle.delayMs, 260);
+        if (!siteThrottle.warned) {
+            siteThrottle.warned = true;
+            pushLog(tv('ℹ️ 检测到站点限流/验证（{0}），已自动降速为串行模式', [reason]));
+        }
+    }
+
+    function acquireSiteSlot() {
+        if (siteActiveReqs < siteThrottle.concurrency) {
+            siteActiveReqs += 1;
+            return Promise.resolve();
+        }
+        return new Promise(resolve => {
+            siteWaiters.push(() => {
+                siteActiveReqs += 1;
+                resolve();
+            });
+        });
+    }
+
+    function releaseSiteSlot() {
+        siteActiveReqs = Math.max(0, siteActiveReqs - 1);
+        while (siteWaiters.length && siteActiveReqs < siteThrottle.concurrency) {
+            const next = siteWaiters.shift();
+            next();
+        }
+    }
+
+    async function runAdaptivePool(items, worker) {
+        const list = Array.isArray(items) ? items : [];
+        const results = new Array(list.length);
+        let cursor = 0;
+        let failed = false;
+        const count = Math.max(1, Math.min(siteThrottle.concurrency, list.length));
+        const runners = Array.from({ length: count }, (_, workerIndex) => (async () => {
+            while (!failed && cursor < list.length) {
+                if (workerIndex > 0 && workerIndex >= siteThrottle.concurrency) break;
+                const idx = cursor++;
+                try {
+                    results[idx] = await worker(list[idx], idx);
+                } catch (error) {
+                    failed = true;
+                    throw error;
+                }
+            }
+        })());
+        await Promise.all(runners);
+        return results;
+    }
 
     function cachedSiteHtml(path) {
         const hit = siteHtmlCache.get(String(path));
@@ -32391,7 +32497,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
 
     function cacheSiteHtml(path, html) {
-        if (siteHtmlCache.size > 20) siteHtmlCache.clear();
+        if (siteHtmlCache.size > 40) siteHtmlCache.clear();
         siteHtmlCache.set(String(path), { at: Date.now(), html });
     }
 
@@ -32401,19 +32507,33 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const cached = cachedSiteHtml(key);
             if (cached) return cached;
         }
+        await acquireSiteSlot();
         try {
-            const html = await fetchSiteHtmlRaw(key);
-            cacheSiteHtml(key, html);
-            return html;
-        } catch (error) {
-            const message = String((error && error.message) || '');
-            if (/40[13]|403|401|验证|challenge/i.test(message)) {
-                pushLog(tv('ℹ️ 直接请求被拒（{0}），改用页面加载方式重试…', [message]));
-                const html = await fetchSiteHtmlViaFrame(key);
+            if (siteThrottle.delayMs > 0) await sleep(siteThrottle.delayMs);
+            try {
+                const html = await fetchSiteHtmlRaw(key);
                 cacheSiteHtml(key, html);
                 return html;
+            } catch (error) {
+                const message = String((error && error.message) || '');
+                if (/429|503/.test(message)) {
+                    windDownSiteThrottle(message);
+                    await sleep(1200);
+                    const html = await fetchSiteHtmlRaw(key);
+                    cacheSiteHtml(key, html);
+                    return html;
+                }
+                if (/40[13]|403|401|验证|challenge/i.test(message)) {
+                    windDownSiteThrottle(message);
+                    pushLog(tv('ℹ️ 直接请求被拒（{0}），改用页面加载方式重试…', [message]));
+                    const html = await fetchSiteHtmlViaFrame(key);
+                    cacheSiteHtml(key, html);
+                    return html;
+                }
+                throw error;
             }
-            throw error;
+        } finally {
+            releaseSiteSlot();
         }
     }
 
@@ -32526,7 +32646,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return fallback || '站点片单';
     }
 
-    function upsertSitePlaylist(slug, name, codes) {
+    function upsertSitePlaylist(slug, name, codes, siteMeta) {
         const list = loadPlaylists();
         let item = list.find(entry => entry.source === 'site' && entry.siteId === slug);
         if (!item) {
@@ -32538,13 +32658,22 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 siteId: slug,
                 coverFrom: '',
                 createdAt: Date.now(),
-                updatedAt: Date.now()
+                updatedAt: Date.now(),
+                siteMeta: null
             };
             list.unshift(item);
         }
         item.name = name || item.name;
         item.codes = codes.slice();
         item.updatedAt = Date.now();
+        if (siteMeta && typeof siteMeta === 'object') {
+            item.siteMeta = {
+                maxPage: Number(siteMeta.maxPage) || 0,
+                page1Sig: String(siteMeta.page1Sig || ''),
+                truncated: Boolean(siteMeta.truncated),
+                syncedAt: Number(siteMeta.syncedAt) || Date.now()
+            };
+        }
         savePlaylists();
         return item;
     }
@@ -32562,50 +32691,345 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return removed;
     }
 
+    function playlistDeclaredMaxPage(html, basePath) {
+        const text = String(html || '');
+        if (!text) return 0;
+        let max = 0;
+        const re = /href=["']([^"']*[?&]page=(\d+)[^"']*)["']/gi;
+        let match = re.exec(text);
+        while (match) {
+            const href = match[1];
+            const num = Number.parseInt(match[2], 10) || 0;
+            if (num > max && (!basePath || href.includes(basePath))) {
+                max = num;
+            }
+            match = re.exec(text);
+        }
+        if (!max) {
+            const anyRe = /[?&]page=(\d+)/gi;
+            match = anyRe.exec(text);
+            while (match) {
+                const num = Number.parseInt(match[1], 10) || 0;
+                if (num > max) max = num;
+                match = anyRe.exec(text);
+            }
+        }
+        return max;
+    }
+
+    function appendUniqueOrdered(target, seen, items) {
+        let added = 0;
+        for (const item of items) {
+            if (!item || seen.has(item)) continue;
+            seen.add(item);
+            target.push(item);
+            added += 1;
+        }
+        return added;
+    }
+
+    async function fetchAllPlaylistSlugs(force) {
+        const index = sitePlaylistsIndexPath();
+        const slugs = [];
+        const seen = new Set();
+        const maxPages = SITE_PLAYLIST_INDEX_MAX_PAGES;
+        const p1Html = await fetchSiteHtmlSmart(index, Boolean(force));
+        const p1Found = sitePlaylistSlugs(p1Html);
+        const p1Added = appendUniqueOrdered(slugs, seen, p1Found);
+        let declaredMax = playlistDeclaredMaxPage(p1Html, index);
+        if (!p1Added || (declaredMax <= 1 && p1Found.length < 12)) return slugs;
+
+        if (declaredMax >= 2) {
+            let nextPage = 2;
+            while (nextPage <= Math.min(declaredMax, maxPages)) {
+                const end = Math.min(declaredMax, maxPages);
+                const pages = [];
+                for (let p = nextPage; p <= end; p++) pages.push(p);
+                const htmls = await runAdaptivePool(pages, p => fetchSiteHtmlSmart(`${index}?page=${p}`, Boolean(force)));
+                let stopped = false;
+                for (let i = 0; i < htmls.length; i++) {
+                    const html = htmls[i];
+                    const pageNum = pages[i];
+                    const pageMax = playlistDeclaredMaxPage(html, index);
+                    if (pageMax > declaredMax) declaredMax = pageMax;
+                    const found = sitePlaylistSlugs(html);
+                    const added = appendUniqueOrdered(slugs, seen, found);
+                    if (!added || (found.length < 12 && declaredMax <= pageNum)) {
+                        stopped = true;
+                        break;
+                    }
+                }
+                nextPage = end + 1;
+                if (stopped) break;
+            }
+            return slugs;
+        }
+
+        for (let page = 2; page <= maxPages; page++) {
+            const html = await fetchSiteHtmlSmart(`${index}?page=${page}`, Boolean(force));
+            const found = sitePlaylistSlugs(html);
+            const added = appendUniqueOrdered(slugs, seen, found);
+            if (!added || found.length < 12) break;
+        }
+        return slugs;
+    }
+
+    async function fetchAllPlaylistCodes(slug, force, options) {
+        const opts = options || {};
+        const base = sitePlaylistUrl(slug);
+        const maxPages = SITE_PLAYLIST_ITEM_MAX_PAGES;
+        const p1Html = await fetchSiteHtmlSmart(base, Boolean(force));
+        const name = sitePlaylistName(p1Html, slug) || slug;
+        const p1Found = codesFromHtml(p1Html);
+        const p1Sig = p1Found.join(',');
+        let declaredMax = playlistDeclaredMaxPage(p1Html, base);
+        const effectiveMax = declaredMax || (p1Found.length < 12 ? 1 : 0);
+
+        const prev = opts.existing;
+        const prevMeta = prev && prev.siteMeta;
+        const full = Boolean(opts.full);
+
+        if (!full && prev && prevMeta && prevMeta.page1Sig && !prevMeta.truncated) {
+            const samePageCount = declaredMax > 0 ? declaredMax === prevMeta.maxPage : prevMeta.maxPage === 1;
+            if (p1Sig === prevMeta.page1Sig && samePageCount) {
+                return {
+                    name,
+                    codes: prev.codes.slice(),
+                    mode: 'skipped',
+                    addedCount: 0,
+                    siteMeta: {
+                        maxPage: declaredMax || 1,
+                        page1Sig: p1Sig,
+                        truncated: false,
+                        syncedAt: Date.now()
+                    }
+                };
+            }
+
+            if (effectiveMax > 0 && prevMeta.maxPage > 0 && effectiveMax >= prevMeta.maxPage && prev.codes.length > 0) {
+                const prevSet = new Set(prev.codes);
+                const newlyFound = [];
+                const newlySeen = new Set();
+                let hitOverlap = false;
+                for (const code of p1Found) {
+                    if (prevSet.has(code)) {
+                        hitOverlap = true;
+                    } else if (!newlySeen.has(code)) {
+                        newlySeen.add(code);
+                        newlyFound.push(code);
+                    }
+                }
+                const incCap = Math.min(effectiveMax, maxPages, 12);
+                let incPage = 2;
+                while (!hitOverlap && incPage <= incCap) {
+                    const html = await fetchSiteHtmlSmart(`${base}?page=${incPage}`, Boolean(force));
+                    const pageMax = playlistDeclaredMaxPage(html, base);
+                    if (pageMax > declaredMax) declaredMax = pageMax;
+                    const found = codesFromHtml(html);
+                    if (!found.length) break;
+                    let pageFresh = 0;
+                    for (const code of found) {
+                        if (prevSet.has(code)) {
+                            hitOverlap = true;
+                        } else if (!newlySeen.has(code)) {
+                            newlySeen.add(code);
+                            newlyFound.push(code);
+                            pageFresh += 1;
+                        }
+                    }
+                    if (!pageFresh) break;
+                    incPage += 1;
+                }
+                if (hitOverlap && newlyFound.length > 0) {
+                    const merged = [];
+                    const mergedSeen = new Set();
+                    appendUniqueOrdered(merged, mergedSeen, newlyFound);
+                    appendUniqueOrdered(merged, mergedSeen, prev.codes);
+                    const finalMax = declaredMax || effectiveMax;
+                    return {
+                        name,
+                        codes: merged,
+                        mode: 'incremental',
+                        addedCount: newlyFound.length,
+                        siteMeta: {
+                            maxPage: finalMax,
+                            page1Sig: p1Sig,
+                            truncated: finalMax > maxPages,
+                            syncedAt: Date.now()
+                        }
+                    };
+                }
+            }
+        }
+
+        const codes = [];
+        const seen = new Set();
+        const p1Added = appendUniqueOrdered(codes, seen, p1Found);
+        let lastPageFetched = 1;
+        let hitCap = false;
+
+        if (p1Added && (declaredMax >= 2 || (declaredMax === 0 && p1Found.length >= 12))) {
+            if (declaredMax >= 2) {
+                let nextPage = 2;
+                while (nextPage <= Math.min(declaredMax, maxPages)) {
+                    const end = Math.min(declaredMax, maxPages);
+                    const pages = [];
+                    for (let p = nextPage; p <= end; p++) pages.push(p);
+                    const htmls = await runAdaptivePool(pages, p => fetchSiteHtmlSmart(`${base}?page=${p}`, Boolean(force)));
+                    let stopped = false;
+                    for (let i = 0; i < htmls.length; i++) {
+                        const html = htmls[i];
+                        const pageNum = pages[i];
+                        const pageMax = playlistDeclaredMaxPage(html, base);
+                        if (pageMax > declaredMax) declaredMax = pageMax;
+                        const found = codesFromHtml(html);
+                        const added = appendUniqueOrdered(codes, seen, found);
+                        if (added > 0) lastPageFetched = pageNum;
+                        if (!added || (found.length < 12 && declaredMax <= pageNum)) {
+                            stopped = true;
+                            break;
+                        }
+                    }
+                    nextPage = end + 1;
+                    if (stopped) break;
+                }
+                if (declaredMax > maxPages) hitCap = true;
+            } else {
+                for (let p = 2; p <= maxPages; p++) {
+                    const html = await fetchSiteHtmlSmart(`${base}?page=${p}`, Boolean(force));
+                    const pageMax = playlistDeclaredMaxPage(html, base);
+                    if (pageMax > declaredMax) declaredMax = pageMax;
+                    const found = codesFromHtml(html);
+                    const added = appendUniqueOrdered(codes, seen, found);
+                    if (added > 0) lastPageFetched = p;
+                    if (!added || (found.length < 12 && declaredMax <= p)) break;
+                    if (p === maxPages) hitCap = true;
+                }
+            }
+        }
+
+        const finalMaxPage = Math.max(declaredMax || 0, lastPageFetched);
+        return {
+            name,
+            codes,
+            mode: 'full',
+            addedCount: codes.length,
+            siteMeta: {
+                maxPage: finalMaxPage,
+                page1Sig: p1Sig,
+                truncated: hitCap,
+                syncedAt: Date.now()
+            }
+        };
+    }
+
+    async function syncSingleSitePlaylist(item) {
+        if (CURRENT_SITE !== 'missav') {
+            pushLog(t('📥 当前站点没有片单功能'));
+            return false;
+        }
+        if (!item || item.source !== 'site' || !item.siteId) return false;
+        if (siteSyncState.running) {
+            pushLog(t('⏳ 站点片单正在同步中，请稍候…'));
+            return false;
+        }
+        siteSyncState.running = true;
+        resetSiteThrottle();
+        pushLog(tv('🔄 正在全量刷新片单「{0}」…', [item.name]));
+        try {
+            const loaded = await fetchAllPlaylistCodes(item.siteId, true, { existing: item, full: true });
+            upsertSitePlaylist(item.siteId, loaded.name, loaded.codes, loaded.siteMeta);
+            paintPlaylistSection();
+            paintWall();
+            if (loaded.siteMeta && loaded.siteMeta.truncated) {
+                pushLog(tv('✅ 已刷新片单「{0}」：{1} 部（已达 {2} 页上限）', [loaded.name, loaded.codes.length, SITE_PLAYLIST_ITEM_MAX_PAGES]));
+            } else {
+                pushLog(tv('✅ 已刷新片单「{0}」：{1} 部', [loaded.name, loaded.codes.length]));
+            }
+            return true;
+        } catch (error) {
+            const message = String((error && error.message) || t('未知错误'));
+            pushLog(tv('⚠️ 片单「{0}」刷新失败：{1}', [item.name, message]));
+            pushLog(`👉 ${t(siteSyncAdvice(message))}`);
+            return false;
+        } finally {
+            siteSyncState.running = false;
+        }
+    }
+
     async function syncSitePlaylists(options) {
         const opts = options || {};
         if (CURRENT_SITE !== 'missav') {
             pushLog(t('📥 当前站点没有片单功能'));
-            return { imported: 0 };
+            return { imported: 0, skipped: 0 };
         }
-        if (siteSyncState.running) return { imported: 0 };
+        if (siteSyncState.running) return { imported: 0, skipped: 0 };
         siteSyncState.running = true;
         siteSyncState.tried = true;
-        pushLog(t('📥 正在读取站点片单…'));
+        resetSiteThrottle();
+        const full = Boolean(opts.full);
+        pushLog(t(full ? '📥 正在全量读取站点片单…' : '📥 正在智能读取站点片单…'));
         let imported = 0;
+        let skipped = 0;
+        let failed = 0;
         try {
-            const indexHtml = await fetchSiteHtmlSmart(sitePlaylistsIndexPath(), Boolean(opts.force));
-            const slugs = sitePlaylistSlugs(indexHtml);
+            const slugs = await fetchAllPlaylistSlugs(Boolean(opts.force));
             if (!slugs.length) {
                 pushLog(t('⚠️ 未识别到站点片单（确认已登录且有片单）'));
-                return { imported: 0 };
+                return { imported: 0, skipped: 0 };
             }
-            for (const slug of slugs) {
+            const existingBySlug = new Map();
+            for (const entry of loadPlaylists()) {
+                if (entry.source === 'site' && entry.siteId) existingBySlug.set(entry.siteId, entry);
+            }
+            pushLog(tv(full ? '📥 共识别到 {0} 个片单，开始并发全量读取…' : '📥 共识别到 {0} 个片单，开始智能增量读取…', [slugs.length]));
+            await runAdaptivePool(slugs, async slug => {
                 try {
-                    const html = await fetchSiteHtmlSmart(sitePlaylistUrl(slug), Boolean(opts.force));
-                    const codes = codesFromHtml(html);
-                    const name = sitePlaylistName(html, slug);
-                    upsertSitePlaylist(slug, name, codes);
-                    imported += 1;
-                    pushLog(tv('📥 已读取片单「{0}」：{1} 部', [name, codes.length]));
+                    const existing = existingBySlug.get(slug) || null;
+                    const loaded = await fetchAllPlaylistCodes(slug, Boolean(opts.force), { existing, full });
+                    if (loaded.mode === 'skipped' && existing) {
+                        if (loaded.name && loaded.name !== existing.name) {
+                            upsertSitePlaylist(slug, loaded.name, loaded.codes, loaded.siteMeta);
+                            pushLog(tv('✏️ 片单已重命名为「{0}」：{1} 部', [loaded.name, loaded.codes.length]));
+                        } else {
+                            existing.siteMeta = loaded.siteMeta;
+                        }
+                        skipped += 1;
+                    } else {
+                        upsertSitePlaylist(slug, loaded.name, loaded.codes, loaded.siteMeta);
+                        imported += 1;
+                        if (loaded.mode === 'incremental') {
+                            pushLog(tv('⚡ 增量更新片单「{0}」：+{1} 部（共 {2} 部）', [loaded.name, loaded.addedCount, loaded.codes.length]));
+                        } else if (loaded.siteMeta && loaded.siteMeta.truncated) {
+                            pushLog(tv('📥 已读取片单「{0}」：{1} 部（已达 {2} 页上限）', [loaded.name, loaded.codes.length, SITE_PLAYLIST_ITEM_MAX_PAGES]));
+                        } else {
+                            pushLog(tv('📥 已读取片单「{0}」：{1} 部', [loaded.name, loaded.codes.length]));
+                        }
+                    }
                 } catch (error) {
+                    failed += 1;
                     pushLog(tv('⚠️ 片单 {0} 读取失败：{1}', [slug, error.message]));
-                    pushLog(`👉 ${siteSyncAdvice(error && error.message)}`);
+                    pushLog(`👉 ${t(siteSyncAdvice(error && error.message))}`);
                 }
-            }
+            });
             const dropped = pruneStaleSitePlaylists(slugs);
             if (dropped > 0) pushLog(tv('🧹 已移除 {0} 个失效站点片单', [dropped]));
+            if (skipped > 0 && imported === 0 && dropped === 0) savePlaylists();
             paintPlaylistSection();
             paintWall();
-            pushLog(tv('✅ 站点片单读取完成：{0} 个', [imported]));
+            if (failed) {
+                pushLog(tv('✅ 站点片单同步完成：更新 {0} 个 · 无变化跳过 {1} 个 · 失败 {2} 个', [imported, skipped, failed]));
+            } else {
+                pushLog(tv('✅ 站点片单同步完成：更新 {0} 个 · 无变化跳过 {1} 个', [imported, skipped]));
+            }
         } catch (error) {
-            const message = String((error && error.message) || '未知错误');
+            const message = String((error && error.message) || t('未知错误'));
             pushLog(tv('⚠️ 站点片单读取失败：{0}', [message]));
-            pushLog(`👉 ${siteSyncAdvice(message)}`);
+            pushLog(`👉 ${t(siteSyncAdvice(message))}`);
         } finally {
             siteSyncState.running = false;
         }
-        return { imported };
+        return { imported, skipped };
     }
 
     function maybeAutoSyncSitePlaylists() {
@@ -32802,8 +33226,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (CURRENT_SITE === 'missav') {
             const syncSiteBtn = el('button', 'fs-pl-act', t('读取站点片单'));
             syncSiteBtn.type = 'button';
-            syncSiteBtn.title = t('从站点拉取「我的片单」，导入为站点片单');
-            syncSiteBtn.addEventListener('click', () => { syncSitePlaylists({ force: true }); });
+            syncSiteBtn.title = t('智能增量读取站点片单（自动发现新片单、跳过未变化片单）；按住 Shift 点击可强制全量重读');
+            syncSiteBtn.addEventListener('click', event => { syncSitePlaylists({ force: true, full: Boolean(event && event.shiftKey) }); });
             head.appendChild(syncSiteBtn);
         }
         const newBtn = el('button', 'fs-pl-new', t('＋ 新建片单'));
@@ -32947,6 +33371,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             deletePlaylist(item.id);
             backToPlaylistOverview();
         });
+        if (CURRENT_SITE === 'missav' && item.source === 'site' && item.siteId) {
+            const refreshBtn = el('button', 'fs-pl-act', t('刷新本片单'));
+            refreshBtn.type = 'button';
+            refreshBtn.title = t('仅重新读取当前站点片单的全部页（不影响其他片单）');
+            refreshBtn.addEventListener('click', () => { syncSingleSitePlaylist(item); });
+            actions.appendChild(refreshBtn);
+        }
         actions.append(renameBtn, syncBtn, backBtn, delBtn);
         main.appendChild(actions);
         wrap.append(cover, main);
@@ -32973,7 +33404,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         closePlaylistPicker();
         const box = el('div', 'fs-pl-picker');
         box.style.width = '170px';
-        const rows = [
+        const rows = [];
+        if (CURRENT_SITE === 'missav' && item.source === 'site' && item.siteId) {
+            rows.push([t('刷新此片单'), () => syncSingleSitePlaylist(item)]);
+        }
+        rows.push(
             ['重命名', async () => {
                 const next = await askPlaylistName(t('重命名片单'), item.name);
                 if (next === null) return;
@@ -32986,7 +33421,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 paintPlaylistSection();
                 paintWall();
             }]
-        ];
+        );
         for (const [label, run] of rows) {
             const row = el('div', label === '删除片单' ? 'fs-pl-picker-row is-danger' : 'fs-pl-picker-row');
             row.appendChild(el('span', 'fs-pl-picker-name', label));
