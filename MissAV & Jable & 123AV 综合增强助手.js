@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      2.2.0
+// @version      2.2.1
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -3234,7 +3234,17 @@
         "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV favorites are fetched from /me/collection with ?page=N; sign-in required",
         "{0} 讨论": "{0} reviews",
         "{0} 影单": "{0} lists",
-        "🏷️ 已自动补全识别 {0} 部历史影片番号": "Auto-recognized codes for {0} saved titles"
+        "🏷️ 已自动补全识别 {0} 部历史影片番号": "Auto-recognized codes for {0} saved titles",
+        "≥ {0} 分钟": "≥ {0} min",
+        "检查 {0} 个关注，暂无新片": "Checked {0} follows, no new releases",
+        "已关注本页 {0} 个对象": "Followed {0} items on this page",
+        "已取消关注 {0} 个": "Unfollowed {0} items",
+        "{0} 个关注，{1} 个待首次检查": "{0} follows, {1} pending first check",
+        "{0} 个关注": "{0} follows",
+        "⭐ 已追番：{0}": "⭐ Following: {0}",
+        "🗑 已取消追番：{0}": "🗑 Unfollowed: {0}",
+        "取消追番 {0}": "Unfollow {0}",
+        "追番 {0}，有新片时提醒": "Follow {0} to get new release alerts"
         },
         ja: {
         "播放": "再生",
@@ -4571,7 +4581,17 @@
         "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV のお気に入りは /me/collection から ?page=N で取得します。ログインが必要です",
         "{0} 讨论": "{0} レビュー",
         "{0} 影单": "{0} リスト",
-        "🏷️ 已自动补全识别 {0} 部历史影片番号": "過去の作品 {0} 件の品番を自動補完しました"
+        "🏷️ 已自动补全识别 {0} 部历史影片番号": "過去の作品 {0} 件の品番を自動補完しました",
+        "≥ {0} 分钟": "≥ {0} 分",
+        "检查 {0} 个关注，暂无新片": "{0} 件をフォロー確認、新作はありません",
+        "已关注本页 {0} 个对象": "このページの {0} 件をフォローしました",
+        "已取消关注 {0} 个": "{0} 件のフォローを解除しました",
+        "{0} 个关注，{1} 个待首次检查": "{0} 件フォロー中、{1} 件が初回確認待ち",
+        "{0} 个关注": "{0} 件フォロー中",
+        "⭐ 已追番：{0}": "⭐ フォロー中：{0}",
+        "🗑 已取消追番：{0}": "🗑 フォロー解除：{0}",
+        "取消追番 {0}": "フォロー解除 {0}",
+        "追番 {0}，有新片时提醒": "{0} をフォローして新作通知を受け取る"
         }
     };
     let currentLang = (() => {
@@ -4606,7 +4626,8 @@
         '.custom-control-panel', '.custom-quick-controls', '.custom-ui-layer',
         '#fav-screen-root', '.av-cockpit-page', '.av-analytics-page', '.av-actress-page',
         '.av-info-section',
-        '.lightbox-layer', '.av-sheet', '.avx-follow-input'
+        '.lightbox-layer', '.av-sheet', '.avx-follow-input',
+        '.av-filter-bar', '.av-filter-host'
     ].join(', ');
 
     const I18N_SKIP_SELECTOR = [
@@ -8079,14 +8100,12 @@
     display: block; max-width: 100%; min-width: 0; white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; line-height: 1.15;
 }
-/* 非中文语种的页签名更长，收紧字号与字距并把左右内边距压到 0，保证 7 个页签始终一排 */
 html[lang="en"] :where(.avx2) .avx-tab,
 html[lang="ja"] :where(.avx2) .avx-tab {
     font-size: 9.5px; letter-spacing: -.01em; padding-left: 1px; padding-right: 1px;
 }
 html[lang="en"] :where(.avx2) .avx-tab svg,
 html[lang="ja"] :where(.avx2) .avx-tab svg { width: 14px; height: 14px; }
-/* 极窄面板（340）下再收一档，避免 Subtitles / フィルター 被省略号截断 */
 html[lang="en"] .custom-control-panel[style*="width: 340px"] :where(.avx2) .avx-tab,
 html[lang="ja"] .custom-control-panel[style*="width: 340px"] :where(.avx2) .avx-tab { font-size: 9px; }
 :where(.avx2) .avx-tab svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: .16s; }
@@ -8772,7 +8791,6 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
 }
 .avx2 .avx-note.av-sub-hint { font-size: 11px; line-height: 1.55; }
 .avx2 .avx-note + .avx-btns { margin-top: 2px; }
-/* 语言卡片说明：小字改为可换行的两行排版，行距与字重都放宽 */
 .avx2 .avx-note.avx-lang-hint {
     margin: 2px 0 0;
     padding: 8px 11px 10px;
@@ -8788,7 +8806,6 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     display: block;
     margin-bottom: 4px;
 }
-/* 语言芯片：加大点击区、字重与选中态描边，与设置项对齐 */
 .avx2 .avx-card > .avx-chips.avx-chips--lang {
     gap: 6px; padding: 10px 11px 12px;
     display: flex; flex-wrap: nowrap;
@@ -8806,7 +8823,6 @@ html.av-theater-mode .custom-subtitle { max-width: 88% !important; }
     overflow: hidden;
     text-overflow: ellipsis;
 }
-/* 语言自称按语种收字：英文 Simplified Chinese 用更短的自称，避免挤压换行 */
 html[lang="en"] .avx2 .avx-chips--lang .avx-chip,
 html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     font-size: 11.5px;
@@ -9754,7 +9770,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         if (hint) {
             const pending = list.filter(item => !item.checkedAt).length;
-            hint.textContent = pending ? `${list.length} 个关注，${pending} 个待首次检查` : `${list.length} 个关注`;
+            hint.textContent = pending ? tv('{0} 个关注，{1} 个待首次检查', [list.length, pending]) : tv('{0} 个关注', [list.length]);
         }
     }
     function followPageNameEl() {
@@ -9771,14 +9787,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return /^https?:/i.test(src) ? src : '';
     }
     const FOLLOW_LIST_PAGE_RE = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:my(?:[-_]?(?:list|page|favorites?|collection|bookmarks?))?|saved|favorites?|collections?|tracking|follow(?:ing|ers)?|import|history|playlist|lists?|subscriptions?|bookmarks?|videos?|movies?|new|hot|trending|popular|ranking|search)(?:\/|$)/i;
-    // 这些词既是列表页名，也是详情页前一段（/actresses/<slug>），只有单独结尾时才算列表页
     const FOLLOW_LIST_BARE_RE = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:actress(?:es)?|models?|genres?|makers?|labels?|tags?|series|avstars?)\/?$/i;
 
     function followIsListPage() {
         try {
             const path = String(location.pathname || '').toLowerCase();
             if (FOLLOW_LIST_PAGE_RE.test(path) || FOLLOW_LIST_BARE_RE.test(path)) return true;
-            // 标题型列表页：h1 是「我的… / 匯入… / 影片流」这类汇总标题
             const h = document.querySelector('h1');
             const text = h ? String(h.textContent || '').replace(/\s+/g, '') : '';
             return /^(?:我的|匯入|导入|影片流|所有|全部)/.test(text);
@@ -9793,7 +9807,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const nameEl = followPageNameEl();
         let hit = classifyFollowTarget(location.pathname);
         if (!hit || !FOLLOW_PERSON.has(hit.kind)) {
-            // 只有「单人档案」的强信号才算女优页：有头像，且不是一页多卡片
             const cardCount = document.querySelectorAll('.ahero, .actress-card, [class*="actress-card"], [class*="actress-list"] > *').length;
             const looksActress = Boolean(nameEl) && cardCount <= 1 &&
                 /(關注者|关注者|追蹤者|追踪者)/.test(String(document.body ? document.body.textContent : '').slice(0, 4000));
@@ -9899,7 +9912,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const has = Boolean(followOfActressName(item.name));
             button.textContent = has ? '已追番' : '追番';
             button.classList.toggle('is-on', has);
-            button.title = has ? `取消追番 ${item.name}` : `追番 ${item.name}，有新片时提醒`;
+            button.title = has ? tv('取消追番 {0}', [item.name]) : tv('追番 {0}，有新片时提醒', [item.name]);
             button.setAttribute('aria-pressed', has ? 'true' : 'false');
         };
         sync();
@@ -9992,7 +10005,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             btn.title = on ? '点击取消追番' : '关注这位女优，有新片时提醒';
             refreshFollowBadges();
             renderFollowList();
-            log(on ? `⭐ 已追番：${entry.name}` : `🗑 已取消追番：${entry.name}`);
+            log(on ? tv('⭐ 已追番：{0}', [entry.name]) : tv('🗑 已取消追番：{0}', [entry.name]));
         });
         const actionAnchor = followPageActionAnchor(entry);
         if (actionAnchor && actionAnchor.parentElement) actionAnchor.insertAdjacentElement('afterend', btn);
@@ -10056,7 +10069,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }
             renderFollowList();
             refreshFollowBadges();
-            say(added ? `已关注本页 ${added} 个对象` : '本页对象都已在关注列表里', added ? 'ok' : 'error');
+            say(added ? tv('已关注本页 {0} 个对象', [added]) : t('本页对象都已在关注列表里'), added ? 'ok' : 'error');
         });
         checkBtn.addEventListener('click', async () => {
             if (followChecking) return say(t('正在检查中…'));
@@ -10064,7 +10077,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const res = await runFollowCheck(true);
             if (res.discovered > 0) say(tv('检查 {0} 个关注，发现 {1} 部新片', [res.checked, res.discovered]), 'ok');
             else if (!res.checked) say(t('没有可检查的关注'), 'error');
-            else say(`检查 ${res.checked} 个关注，暂无新片`, 'ok');
+            else say(tv('检查 {0} 个关注，暂无新片', [res.checked]), 'ok');
         });
         pickBtn.addEventListener('click', () => {
             followSelectMode = !followSelectMode;
@@ -10078,7 +10091,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             followPicked.clear();
             renderFollowList();
             refreshFollowBadges();
-            say(`已取消关注 ${removed} 个`, 'ok');
+            say(tv('已取消关注 {0} 个', [removed]), 'ok');
         });
         renderFollowList();
         refreshFollowBadges();
@@ -12366,7 +12379,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         av123Bridge.embedBound = true;
         window.addEventListener('message', av123BridgeOnEmbedMessage, false);
         av123BridgeBindVideo(state.video);
-        // 123AV 全屏时全屏元素在跨域帧内，外层快捷条被遮住，改由帧内临时渲染一条
         const syncEmbedQuick = () => {
             if (!av123Bridge.remoteDriven) return;
             if (av123EmbedFullscreen()) {
@@ -13145,7 +13157,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const text = cue ? cue.text : '';
         if (!force && text === state.activeCueText && el.textContent === text) return;
         state.activeCueText = text;
-        // 全屏 / 切集后可能残留旧节点，先并回唯一实例并清掉多余字幕层
         pruneSubtitleLayers(el);
         avxWriteText(el, text);
         avxWriteStyle(el, 'display', text ? 'block' : 'none');
@@ -13223,9 +13234,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         };
         window.addEventListener('scroll', schedule, { passive: true, capture: true });
         window.addEventListener('resize', schedule, { passive: true });
-        // 全屏切换后 videoRect 需要等一帧才稳定，连打两拍确保几何落在正确位置
         const onFullscreen = () => {
-            // 全屏会把字幕层提到新的顶层容器，旧层留在原处停在上句，必须先收掉
             if (state.subtitleEl) pruneSubtitleLayers(state.subtitleEl);
             syncSubtitleGeometry(true);
             requestAnimationFrame(() => {
@@ -13333,7 +13342,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.subtitleSource = '';
         state.activeCueText = '';
         state.cueCursor = -1;
-        // 所有字幕层都要清，否则全屏切换留下的旧层会停在上一次的字幕上
         for (const node of document.querySelectorAll('.custom-subtitle')) {
             node.textContent = '';
             node.style.display = 'none';
@@ -20212,7 +20220,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (alive && state.subtitleEl.parentElement === container) {
             container.appendChild(state.subtitleEl);
         } else {
-            // 容器变了（典型是进出全屏）：旧层必须一起收掉，否则旧字幕会停在最后一句
             for (const stale of document.querySelectorAll('.custom-subtitle')) {
                 if (stale === state.subtitleEl && alive) continue;
                 stale.textContent = '';
@@ -21049,7 +21056,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const CARD_SELECTOR = ACTIVE_SELECTORS.card;
     const CARD_INNER_SELECTOR = ACTIVE_SELECTORS.cardInner;
     const CARD_CHROME_SELECTOR = ACTIVE_SELECTORS.cardChrome;
-    const DURATION_OPTIONS = [[0, '全部时长'], [300, '≥ 5 分钟'], [600, '≥ 10 分钟'], [1200, '≥ 20 分钟'], [1800, '≥ 30 分钟'], [3600, '≥ 60 分钟']];
+    const DURATION_VALUES = [0, 300, 600, 1200, 1800, 3600];
+    function durationLabel(seconds) {
+        const sec = Number(seconds) || 0;
+        return sec > 0 ? tv('≥ {0} 分钟', [sec / 60]) : t('全部时长');
+    }
+    function durationOptions() {
+        return DURATION_VALUES.map(sec => [sec, durationLabel(sec)]);
+    }
     let watchedCache = null;
     let historyStorageReady = false;
     function historyHasGmStorage() {
@@ -22206,11 +22220,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         const toggle = parts.toggle;
         if (toggle) {
-            const label = settings.filterEnabled ? '过滤: 开' : '过滤: 关';
+            const label = settings.filterEnabled ? t('过滤: 开') : t('过滤: 关');
             const last = toggle.lastChild;
             if (last && last.nodeType === 3 && last.nodeValue !== label) last.nodeValue = label;
             toggle.classList.toggle('is-on', settings.filterEnabled);
-            toggle.title = settings.filterEnabled ? '过滤已开启，点击可快速暂停过滤' : '过滤已暂停，点击开启';
+            toggle.title = settings.filterEnabled ? t('过滤已开启，点击可快速暂停过滤') : t('过滤已暂停，点击开启');
             toggle.disabled = state.filterStats.total === 0;
         }
         const watched = parts.watched;
@@ -22233,8 +22247,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             select.disabled = !settings.filterEnabled;
             const label = parts.selectLabel;
             if (label) {
-                const current = DURATION_OPTIONS.find(item => Number(item[0]) === Number(settings.filterMinDuration));
-                const text = current ? current[1] : '全部时长';
+                const text = durationLabel(settings.filterMinDuration);
                 if (label.textContent !== text) label.textContent = text;
             }
             if (parts.selectWrap) parts.selectWrap.classList.toggle('is-on', settings.filterEnabled && settings.filterMinDuration > 0);
@@ -22546,7 +22559,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const select = document.createElement('select');
         select.className = 'av-fb-select';
         select.setAttribute('aria-label', t('按时长过滤'));
-        for (const [value, label] of DURATION_OPTIONS) {
+        for (const [value, label] of durationOptions()) {
             const option = document.createElement('option');
             option.value = String(value);
             option.textContent = label;
@@ -22605,7 +22618,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             store.set('filterBarVisible', false);
             syncFilterBar();
             syncFilterPanel();
-            log('过滤条已隐藏，可在面板「内容过滤与屏蔽」中重新显示');
+            log(t('过滤条已隐藏，可在面板「内容过滤与屏蔽」中重新显示'));
         });
         bar.append(toggle, selectWrap, watched, blacklist, stats, cockpit, hide);
         host.appendChild(bar);
