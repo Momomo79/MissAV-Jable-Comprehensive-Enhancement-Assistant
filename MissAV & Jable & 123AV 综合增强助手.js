@@ -3234,8 +3234,8 @@
         "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV favorites are fetched from /me/collection with ?page=N; sign-in required",
         "{0} 讨论": "{0} reviews",
         "{0} 影单": "{0} lists",
-        "🏷️ 已自动补全识别 {0} 部历史影片番号": "Auto-recognized codes for {0} saved titles",
-        "≥ {0} 分钟": "≥ {0} min",
+        "🏷️ 已自动补全识别 {0} 部历史影片番号": "Auto-recognized codes for {0} saved titles",
+        "≥ {0} 分钟": "≥ {0} min",
         "检查 {0} 个关注，暂无新片": "Checked {0} follows, no new releases",
         "已关注本页 {0} 个对象": "Followed {0} items on this page",
         "已取消关注 {0} 个": "Unfollowed {0} items",
@@ -4581,8 +4581,8 @@
         "123AV 收藏从 /me/collection 按 ?page=N 抓取，需先登录": "123AV のお気に入りは /me/collection から ?page=N で取得します。ログインが必要です",
         "{0} 讨论": "{0} レビュー",
         "{0} 影单": "{0} リスト",
-        "🏷️ 已自动补全识别 {0} 部历史影片番号": "過去の作品 {0} 件の品番を自動補完しました",
-        "≥ {0} 分钟": "≥ {0} 分",
+        "🏷️ 已自动补全识别 {0} 部历史影片番号": "過去の作品 {0} 件の品番を自動補完しました",
+        "≥ {0} 分钟": "≥ {0} 分",
         "检查 {0} 个关注，暂无新片": "{0} 件をフォロー確認、新作はありません",
         "已关注本页 {0} 个对象": "このページの {0} 件をフォローしました",
         "已取消关注 {0} 个": "{0} 件のフォローを解除しました",
@@ -4627,7 +4627,7 @@
         '#fav-screen-root', '.av-cockpit-page', '.av-analytics-page', '.av-actress-page',
         '.av-info-section',
         '.lightbox-layer', '.av-sheet', '.avx-follow-input',
-        '.av-filter-bar', '.av-filter-host'
+        '.av-filter-host', '.av-follow-page-btn'
     ].join(', ');
 
     const I18N_SKIP_SELECTOR = [
@@ -9249,10 +9249,19 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return { loginPanel, filterPanel, mobilePanel };
     }
     const FOLLOW_KINDS = ['actress', 'actor', 'director', 'genre', 'maker', 'label', 'series', 'tag'];
-    const FOLLOW_KIND_LABEL = {
-        actress: t('女演员'), actor: t('男演员'), director: t('导演'), genre: t('题材'),
-        maker: t('发行商'), label: t('厂牌'), series: t('系列'), tag: t('标签')
-    };
+    function followKindLabel(kind) {
+        switch (kind) {
+            case 'actress': return t('女演员');
+            case 'actor': return t('男演员');
+            case 'director': return t('导演');
+            case 'genre': return t('题材');
+            case 'maker': return t('发行商');
+            case 'label': return t('厂牌');
+            case 'series': return t('系列');
+            case 'tag': return t('标签');
+            default: return kind || '';
+        }
+    }
     const FOLLOW_SEGMENT_KIND = {
         actresses: 'actress', actress: 'actress', models: 'actress',
         actors: 'actor', actor: 'actor', 'male-actors': 'actor', 'male-actor': 'actor',
@@ -9436,7 +9445,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const list = followList();
         if (list.some(item => item.id === hit.id)) return { ok: false, message: '已经在关注列表里了' };
         followToggle({ id: hit.id, kind: hit.kind, name: hit.name, path: hit.path, cover: '' });
-        return { ok: true, message: '已关注：' + hit.name + '（' + FOLLOW_KIND_LABEL[hit.kind] + '）' };
+        return { ok: true, message: '已关注：' + hit.name + '（' + followKindLabel(hit.kind) + '）' };
     }
     function followUnreadTotal() {
         return followList().reduce((sum, item) => sum + item.fresh.length, 0);
@@ -9741,7 +9750,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             meta.className = 'avx-follow-meta';
             const kind = document.createElement('span');
             kind.className = 'avx-follow-kind is-' + group;
-            kind.textContent = FOLLOW_KIND_LABEL[entry.kind] || entry.kind;
+            kind.textContent = followKindLabel(entry.kind);
             meta.appendChild(kind);
             if (entry.fresh.length) {
                 const fresh = document.createElement('span');
@@ -9910,11 +9919,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         button.className = 'av-actress-follow-toggle';
         const sync = () => {
             const has = Boolean(followOfActressName(item.name));
-            button.textContent = has ? '已追番' : '追番';
+            button.textContent = has ? t('已追番') : t('追番');
             button.classList.toggle('is-on', has);
             button.title = has ? tv('取消追番 {0}', [item.name]) : tv('追番 {0}，有新片时提醒', [item.name]);
             button.setAttribute('aria-pressed', has ? 'true' : 'false');
         };
+        button._syncFollowLang = sync;
         sync();
         button.addEventListener('click', event => {
             event.preventDefault();
@@ -9938,7 +9948,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const has = actressFavHas(SITE_TAG, entry.name);
             button.classList.toggle('is-on', has);
             button.textContent = has ? '♥' : '♡';
-            button.title = has ? '已在女优收藏中，点击移除' : '收藏到女优收藏大屏';
+            button.title = has ? t('已在女优收藏中，点击移除') : t('收藏到女优收藏大屏');
         };
         sync();
         button.addEventListener('click', event => {
@@ -9985,7 +9995,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (existing) {
             if (existing.dataset.followId === entry.id) {
                 existing.classList.toggle('is-on', followed);
-                existing.textContent = followed ? '已追番' : '追番';
+                existing.textContent = followed ? t('已追番') : t('追番');
+                existing.title = followed ? t('点击取消追番') : t('关注这位女优，有新片时提醒');
                 return;
             }
             existing.remove();
@@ -9994,15 +10005,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         btn.type = 'button';
         btn.className = 'av-follow-page-btn' + (followed ? ' is-on' : '');
         btn.dataset.followId = entry.id;
-        btn.textContent = followed ? '已追番' : '追番';
-        btn.title = followed ? '点击取消追番' : '关注这位女优，有新片时提醒';
+        btn.textContent = followed ? t('已追番') : t('追番');
+        btn.title = followed ? t('点击取消追番') : t('关注这位女优，有新片时提醒');
         btn.addEventListener('click', event => {
             event.preventDefault();
             event.stopPropagation();
             const on = followToggle({ id: entry.id, kind: entry.kind, name: entry.name, path: entry.path, cover: entry.cover });
             btn.classList.toggle('is-on', on);
-            btn.textContent = on ? '已追番' : '追番';
-            btn.title = on ? '点击取消追番' : '关注这位女优，有新片时提醒';
+            btn.textContent = on ? t('已追番') : t('追番');
+            btn.title = on ? t('点击取消追番') : t('关注这位女优，有新片时提醒');
             refreshFollowBadges();
             renderFollowList();
             log(on ? tv('⭐ 已追番：{0}', [entry.name]) : tv('🗑 已取消追番：{0}', [entry.name]));
@@ -10105,6 +10116,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         injectFollowPageButton();
         markFollowRead(getPageVideoCode());
         setTimeout(() => refreshFollowBadges(), 400);
+        document.addEventListener('av-lang-change', () => {
+            injectFollowPageButton();
+            renderFollowList();
+            for (const btn of document.querySelectorAll('.av-actress-follow-toggle')) {
+                if (typeof btn._syncFollowLang === 'function') btn._syncFollowLang();
+            }
+        });
         if (typeof runtime !== 'undefined' && runtime && typeof runtime.on === 'function') {
             runtime.on(window, 'turbo:html-updated', () => {
                 setTimeout(() => {
@@ -22243,6 +22261,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         const select = parts.select;
         if (select) {
+            if (select.options) {
+                for (const opt of select.options) {
+                    const nextLabel = durationLabel(opt.value);
+                    if (opt.textContent !== nextLabel) opt.textContent = nextLabel;
+                }
+            }
             if (String(select.value) !== String(settings.filterMinDuration)) select.value = String(settings.filterMinDuration);
             select.disabled = !settings.filterEnabled;
             const label = parts.selectLabel;
@@ -23164,7 +23188,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         });
         observer.observe(document.body, { childList: true, subtree: true });
         state.filterObserver = observer;
-        pageLifecycle.push(() => observer.disconnect());
+        const onFilterLangChange = () => updateFilterBarStats();
+        document.addEventListener('av-lang-change', onFilterLangChange);
+        pageLifecycle.push(() => {
+            observer.disconnect();
+            document.removeEventListener('av-lang-change', onFilterLangChange);
+        });
     }
     const ANALYTICS_NORM_VERSION = 3;
     function analyticsNormStamp(list) {
