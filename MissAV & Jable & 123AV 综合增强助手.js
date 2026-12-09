@@ -11229,8 +11229,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const value = Number.parseFloat(style.getPropertyValue(prop)) || 0;
                 if (value <= 0) continue;
                 record.push([item, prop, item.style.getPropertyValue(prop), item.style.getPropertyPriority(prop)]);
-                item.style.setProperty(prop, '0px', 'important');
             }
+        }
+        for (const [item, prop] of record) {
+            item.style.setProperty(prop, '0px', 'important');
         }
         return record;
     }
@@ -22932,7 +22934,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 refreshFilters();
                 return;
             }
-            if (settings.filterBarVisible && (!state.filterBar || !state.filterBar.isConnected)) refreshFilters();
+            if (settings.filterBarVisible && (!state.filterBar || !state.filterBar.isConnected)
+                && !isSitePlaylistPage() && !(state.video && state.video.isConnected)) refreshFilters();
         });
         observer.observe(document.body, { childList: true, subtree: true });
         state.filterObserver = observer;
