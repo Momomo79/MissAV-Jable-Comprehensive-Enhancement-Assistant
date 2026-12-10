@@ -1,6 +1,6 @@
 # 🚀 MissAV & Jable & 123AV 综合增强助手
 
-![Version](https://img.shields.io/badge/version-2.2.2-blue.svg)
+![Version](https://img.shields.io/badge/version-2.3.0-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
@@ -186,7 +186,6 @@
 <a href="https://github.com/Momomo79/MissAV-Jable-Comprehensive-Enhancement-Assistant/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=Momomo79/MissAV-Jable-Comprehensive-Enhancement-Assistant" alt="Contributors" />
 </a>
-
 
 感谢所有提交 issue 与反馈的用户。
 
