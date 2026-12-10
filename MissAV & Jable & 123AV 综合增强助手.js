@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      2.2.2
+// @version      2.3.0
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -1089,7 +1089,7 @@
         const hashSlug = /^[0-9a-f]{16,}$/i.test(slug);
         if (site === 'jable') {
             if (slug && !hashSlug) return `https://jable.tv/models/${encodeURIComponent(slug)}/`;
-            return `https://jable.tv/search/${encodeURIComponent(name)}/`;
+            return `https://jable.tv/search/?q=${encodeURIComponent(name)}`;
         }
         if (site === '123av') {
             const prefix = avLocalePrefix();
@@ -2083,7 +2083,7 @@
         "只看片单内": "Playlist only",
         "清除筛选": "Clear filter",
         "已追番": "Following",
-        "关注本页": "Follow this page",
+        "关注本页": "Follow page",
         "取消关注": "Unfollow",
         "收藏女优": "Favorite actress",
         "全部已读": "Mark all read",
@@ -2178,7 +2178,7 @@
         "出生": "Birth",
         "切换到{0}视图": "Switch to {0} view",
         "切换站点互不影响": "Sites stay independent",
-        "删除选中": "Delete selected",
+        "删除选中": "Delete",
         "刷新列表": "Refresh list",
         "刷新档案": "Refresh profile",
         "刷新统计数据": "Refresh stats",
@@ -2289,7 +2289,7 @@
         "核心题材基因": "Core genre DNA",
         "桌面端隐藏": "Hide on desktop",
         "档案": "Profile",
-        "检查更新": "Check for updates",
+        "检查更新": "Check updates",
         "模块开关": "Module switches",
         "正在同步最新收藏…": "Syncing latest favorites…",
         "正在获取…": "Fetching…",
@@ -3244,7 +3244,19 @@
         "⭐ 已追番：{0}": "⭐ Following: {0}",
         "🗑 已取消追番：{0}": "🗑 Unfollowed: {0}",
         "取消追番 {0}": "Unfollow {0}",
-        "追番 {0}，有新片时提醒": "Follow {0} to get new release alerts"
+        "追番 {0}，有新片时提醒": "Follow {0} to get new release alerts",
+        "中文字幕": "Chinese subs",
+        "无码流出": "Uncensored",
+        "中字+无码": "Subs + uncensored",
+        "标准有码": "Standard",
+        "按标签过滤": "Filter by badge",
+        "搜本页番号/标题…": "Filter page code / title…",
+        "筛选当前页面影片": "Filter videos on this page",
+        "当前列表 {0} 部影片已被过滤规则全部隐藏": "All {0} videos on this page are hidden by the current filters",
+        "临时显示全部": "Show all temporarily",
+        "重置当前页筛选": "Reset page filters",
+        "已临时显示全部，点击恢复过滤": "Showing all temporarily — click to restore filtering",
+        "恢复过滤": "Restore filtering"
         },
         ja: {
         "播放": "再生",
@@ -4591,7 +4603,19 @@
         "⭐ 已追番：{0}": "⭐ フォロー中：{0}",
         "🗑 已取消追番：{0}": "🗑 フォロー解除：{0}",
         "取消追番 {0}": "フォロー解除 {0}",
-        "追番 {0}，有新片时提醒": "{0} をフォローして新作通知を受け取る"
+        "追番 {0}，有新片时提醒": "{0} をフォローして新作通知を受け取る",
+        "中文字幕": "中国語字幕",
+        "无码流出": "無修正流出",
+        "中字+无码": "字幕＋無修正",
+        "标准有码": "標準作品",
+        "按标签过滤": "バッジで絞り込む",
+        "搜本页番号/标题…": "ページ内の品番・タイトルを検索…",
+        "筛选当前页面影片": "このページの作品を絞り込む",
+        "当前列表 {0} 部影片已被过滤规则全部隐藏": "このページの {0} 件すべてがフィルターで非表示になりました",
+        "临时显示全部": "一時的にすべて表示",
+        "重置当前页筛选": "このページのフィルターをリセット",
+        "已临时显示全部，点击恢复过滤": "一時的にすべて表示中 — クリックでフィルターに戻る",
+        "恢复过滤": "フィルターに戻す"
         }
     };
     let currentLang = (() => {
@@ -4730,6 +4754,8 @@
         return raw;
     }
 
+    const TRANSLATE_CACHE = new Map();
+    const TRANSLATE_CACHE_MAX = 4000;
     function translateValue(raw) {
         if (!raw) return raw;
         if (currentLang === 'zh') return raw;
@@ -4738,10 +4764,14 @@
         const text = String(raw);
         if (!/[\u4e00-\u9fff]/.test(text)) return raw;
 
-        const direct = translateLookup(text, table);
-        if (direct !== raw) return direct;
+        const cacheKey = currentLang + '\u0000' + text;
+        if (TRANSLATE_CACHE.has(cacheKey)) return TRANSLATE_CACHE.get(cacheKey);
 
-        if (/[·|｜]|\s\/\s/.test(text)) {
+        let out = raw;
+        const direct = translateLookup(text, table);
+        if (direct !== raw) {
+            out = direct;
+        } else if (/[·|｜]|\s\/\s/.test(text)) {
             const pieces = text.split(/(\s*[·|｜]\s*|\s\/\s)/);
             let touched = false;
             const mapped = pieces.map((piece) => {
@@ -4750,10 +4780,12 @@
                 if (next !== piece) touched = true;
                 return next;
             }).join('');
-            if (touched) return mapped;
+            if (touched) out = mapped;
         }
 
-        return raw;
+        if (TRANSLATE_CACHE.size >= TRANSLATE_CACHE_MAX) TRANSLATE_CACHE.clear();
+        TRANSLATE_CACHE.set(cacheKey, out);
+        return out;
     }
 
     const I18N_ATTR_LIST = ['title', 'aria-label', 'placeholder', 'alt'];
@@ -4852,13 +4884,14 @@
         return null;
     }
 
+    const NON_ZH_LANGS = LANGS.filter((l) => l !== 'zh');
     function resolveSourceText(raw, hintLang) {
         const text = String(raw || '');
         const trimmed = text.trim();
         if (!trimmed) return null;
-        const langs = [];
-        if (hintLang && hintLang !== 'zh') langs.push(hintLang);
-        for (const l of LANGS) if (l !== 'zh' && !langs.includes(l)) langs.push(l);
+        const langs = hintLang && hintLang !== 'zh' && NON_ZH_LANGS.indexOf(hintLang) >= 0
+            ? [hintLang].concat(NON_ZH_LANGS.filter((l) => l !== hintLang))
+            : NON_ZH_LANGS;
         const isKnownZhKey = Object.prototype.hasOwnProperty.call(I18N.en, trimmed);
         if (!isKnownZhKey) {
             for (const l of langs) {
@@ -5055,8 +5088,11 @@
     }
 
     function collectOwnRoots() {
-        const roots = [];
-        for (const node of document.querySelectorAll(I18N_OWN_ROOTS)) roots.push(node);
+        const raw = [];
+        for (const node of document.querySelectorAll(I18N_OWN_ROOTS)) raw.push(node);
+        const roots = raw.length > 1
+            ? raw.filter((node) => !raw.some((other) => other !== node && other.contains(node)))
+            : raw;
         const host = document.getElementById('fav-screen-root');
         if (host && host.shadowRoot) roots.push(host.shadowRoot);
         return roots;
@@ -5211,9 +5247,7 @@
         store.set(LANG_KEY, lang);
         if (lang === 'zh') {
             stopAutoTranslate();
-            for (const node of document.querySelectorAll(I18N_OWN_ROOTS)) restoreOriginals(node, previous);
-            const host = document.getElementById('fav-screen-root');
-            if (host && host.shadowRoot) restoreOriginals(host.shadowRoot, previous);
+            for (const node of collectOwnRoots()) restoreOriginals(node, previous);
             refreshTabLabels();
             document.documentElement.setAttribute('lang', 'zh-Hans');
             try {
@@ -5365,6 +5399,7 @@
         filterPrefixes: store.getKeyName('filterPrefixes', ''),
         filterActressBlacklist: store.getKeyName('filterActressBlacklist', ''),
         filterDimMode: store.getBool('filterDimMode', false),
+        filterBadgeType: store.getKeyName('filterBadgeType', 'all'),
         filterTrackWatched: store.getBool('filterTrackWatched', true),
         filterBarVisible: store.getBool('filterBarVisible', true),
         filterPanelOpen: store.getBool('filterPanelOpen', false),
@@ -5538,6 +5573,8 @@
         mobilePanel: null,
         filterDepends: null,
         filterStats: { total: 0, filtered: 0, visible: 0 },
+        quickQuery: '',
+        filterBypassed: false,
         filterTimer: 0,
         filterObserver: null,
         domGen: 0,
@@ -7148,7 +7185,7 @@
             .avx-subtitle-picker.is-resizable .avx-subtitle-picker-grip { width: 26px; height: 26px; padding: 0 4px 4px 0; }
             .avx-subtitle-picker.is-resizable .avx-subtitle-picker-body { padding-bottom: 28px; }
             .avx-subtitle-picker { --ui-bg-opacity: .88; }
-            .av-fb-chip { min-height: 40px; padding: 7px 12px; }
+            .av-fb-chip { height: 40px !important; min-height: 40px !important; max-height: 40px !important; padding: 7px 12px; }
             .av-fb-chip.av-fb-hide { min-width: 40px; padding: 7px 0; justify-content: center; font-size: 16px; }
             .quick-btn { min-height: 40px; }
             .avx-loop-menu { max-width: calc(100vw - 12px); max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; }
@@ -9310,6 +9347,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             kind: item.kind,
             name: String(item.name || ''),
             path: String(item.path || ''),
+            site: String(item.site || ''),
+            origin: String(item.origin || ''),
             cover: String(item.cover || ''),
             fresh: Array.isArray(item.fresh) ? item.fresh.filter(Boolean).slice(0, 200) : [],
             seen: Array.isArray(item.seen) ? item.seen.filter(Boolean).slice(-FOLLOW_MAX_SEEN) : [],
@@ -9420,6 +9459,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             kind: candidate.kind,
             name: candidate.name,
             path: candidate.path,
+            site: typeof SITE_TAG === 'string' ? SITE_TAG : '',
+            origin: location.origin,
             cover: candidate.cover || '',
             fresh: [],
             seen: [],
@@ -9474,12 +9515,25 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         return [...out];
     }
+    const FOLLOW_SITE_ORIGIN = { missav: 'https://missav.ws', jable: 'https://jable.tv', '123av': 'https://123av.com' };
+    function followSiteTag(entry) {
+        if (entry && entry.site) return String(entry.site);
+        return typeof SITE_TAG === 'string' ? SITE_TAG : '';
+    }
+    const FOLLOW_DETAIL_SEGMENT = /\/(?:models|model|actress|actresses|stars|star|idols|idol|performers)\//i;
     function followEntryUrl(entry) {
-        let path = String(entry && entry.path ? entry.path : '');
-        if (/\/(?:models|actresses)\/[0-9a-f]{16,}/i.test(path)) {
-            path = actressSiteUrl({ site: typeof SITE_TAG === 'string' ? SITE_TAG : '', slug: '', name: entry.name });
+        const raw = String(entry && entry.path ? entry.path : '').trim();
+        if (raw && /^https?:/i.test(raw)) return raw;
+        const site = followSiteTag(entry);
+        const base = String((entry && entry.origin) || FOLLOW_SITE_ORIGIN[site] || location.origin).replace(/\/+$/, '');
+        if (raw) {
+            const rel = raw.startsWith('/') ? raw : '/' + raw;
+            if (FOLLOW_DETAIL_SEGMENT.test(rel)) {
+                const needSlash = site === 'jable';
+                return base + rel + (needSlash && !rel.endsWith('/') ? '/' : '');
+            }
         }
-        return /^https?:/i.test(path) ? path : location.origin + (path.startsWith('/') ? path : '/' + path);
+        return actressSiteUrl({ site, slug: String((entry && entry.slug) || ''), name: String((entry && entry.name) || '') });
     }
     async function followCheckOne(entry, force) {
         const html = await fetchHtml(followEntryUrl(entry), { timeout: 6000, skipProxy: true });
@@ -9609,7 +9663,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-tab { position: relative; }
 .avx-follow-dot--capsule { position: static; top: auto; right: auto; order: 99; margin-left: 2px; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 999px; box-shadow: none; font-size: 11px; }
 .avx-tab, .avx-capsule, .avx-tabs { overflow: visible; }
-.avx-follow-tools { display: flex; gap: 6px; align-items: center; }
+.avx-follow-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; }
 .avx-follow-input::placeholder { color: var(--muted); }
 .avx-follow-hint { font-size: 11px; color: var(--muted); margin: 6px 0 0; min-height: 14px; }
@@ -9640,7 +9694,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-follow-fav:hover { background: rgba(244,114,182,.18); color: #f472b6; }
 .avx-follow-fav.is-on { color: #f472b6; }
 .avx-follow-empty { padding: 18px 8px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
-.av-follow-page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin-left: 10px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
+.av-follow-page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin: 4px 4px 4px 12px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
 .av-follow-page-btn:hover { background: rgba(244,114,182,.26); }
 .av-follow-page-btn.is-on { background: #f472b6; border-color: #f472b6; color: #45142c; }
 .av-follow-page-btn svg { width: 13px; height: 13px; }
@@ -20389,7 +20443,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             display: inline-flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 6px;
+            gap: 8px 10px;
+            padding-block: 3px;
             max-width: 100%;
             box-sizing: border-box;
             padding: 0;
@@ -20401,12 +20456,21 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             box-shadow: none;
             pointer-events: auto;
         }
+        .av-filter-bar > * { align-self: center !important; margin-block: 0 !important; }
         .av-fb-chip {
             display: inline-flex;
             flex: 0 0 auto;
             align-items: center;
             gap: 5px;
-            height: 30px;
+            height: 30px !important;
+            min-height: 30px !important;
+            max-height: 30px !important;
+            line-height: 1 !important;
+            margin: 0 !important;
+            vertical-align: middle !important;
+            align-self: center !important;
+            appearance: none !important;
+            -webkit-appearance: none !important;
             padding: 4px 10px;
             border-radius: 6px;
             box-sizing: border-box;
@@ -20453,6 +20517,78 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         .av-fb-arrow svg { width: 9px; height: 9px; stroke-width: 1.5; }
         .av-fb-count { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; line-height: 1; letter-spacing: -.2px; }
         .av-fb-stat-label { flex: 0 0 auto; opacity: .78; font-size: 11px; line-height: 1; letter-spacing: .4px; }
+        .av-fb-empty {
+            flex: 1 0 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 2px;
+            padding: 9px 11px;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, .14);
+            background: rgba(255, 255, 255, .06);
+            color: #b9c2d0;
+            font-size: 11px;
+            line-height: 1.5;
+            box-sizing: border-box;
+        }
+        .av-fb-empty[hidden] { display: none !important; }
+        .av-fb-empty-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .av-fb-empty-btn {
+            height: 24px;
+            padding: 0 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(143, 178, 255, .4);
+            background: rgba(143, 178, 255, .16);
+            color: #e3ecff;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color .15s, border-color .15s;
+        }
+        .av-fb-empty-btn:hover { background: rgba(143, 178, 255, .3); border-color: rgba(143, 178, 255, .6); }
+        .av-fb-empty-btn[hidden] { display: none !important; }
+        .av-fb-tag-wrap { position: relative; padding-right: 17px; }
+        .av-fb-tag {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            appearance: none;
+            border: none;
+            background: none;
+            cursor: pointer;
+            color-scheme: dark;
+        }
+        .av-fb-tag option { color: #d8dee9; background-color: #1b1b21; font-size: 13px; }
+        .av-fb-search {
+            flex: 1 1 148px;
+            min-width: 132px;
+            max-width: 260px;
+            gap: 6px;
+            padding: 0 9px;
+            cursor: text;
+        }
+        .av-fb-search:focus-within { background: rgba(255,255,255,.18); border-color: rgba(143,178,255,.55); }
+        .av-fb-search-input {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 100%;
+            padding: 0;
+            border: none;
+            outline: none;
+            background: none;
+            color: inherit;
+            font-family: inherit;
+            font-size: 12px;
+        }
+        .av-fb-search-input::placeholder { color: rgba(216,222,233,.45); }
+        .av-fb-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
         .av-fb-fab { position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #50e3c2; box-shadow: 0 0 5px #50e3c2; }
         .av-fb-fab[hidden] { display: none; }
         .av-filter-bar .av-fb-blacklist { position: relative; }
@@ -20650,6 +20786,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             :has(> .av-filter-host) > .av-filter-host { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; margin: 6px 0 10px !important; }
             .av-filter-slot { display: block; width: 100%; }
             .av-filter-injected-header { row-gap: 8px; flex-wrap: wrap; }
+            .av-fb-empty { grid-column: 1 / -1; }
             .av-filter-bar { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; width: 100% !important; max-width: 100% !important; align-items: stretch !important; }
             .av-fb-chip { width: 100% !important; height: 36px !important; min-height: 36px !important; max-height: 36px !important; padding: 0 4px !important; gap: 4px !important; font-size: 12px !important; border-radius: 8px !important; justify-content: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
             .av-fb-chip.av-fb-toggle { order: 1; grid-column: span 2; }
@@ -21074,6 +21211,20 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const CARD_SELECTOR = ACTIVE_SELECTORS.card;
     const CARD_INNER_SELECTOR = ACTIVE_SELECTORS.cardInner;
     const CARD_CHROME_SELECTOR = ACTIVE_SELECTORS.cardChrome;
+    const BADGE_VALUES = ['all', 'chinese', 'uncensored', 'both', 'standard'];
+    function badgeOptionLabel(mode) {
+        if (mode === 'chinese') return t('中文字幕');
+        if (mode === 'uncensored') return t('无码流出');
+        if (mode === 'both') return t('中字+无码');
+        if (mode === 'standard') return t('标准有码');
+        return t('全部');
+    }
+    function badgeOptions() {
+        return BADGE_VALUES.map((mode) => [mode, badgeOptionLabel(mode)]);
+    }
+    function badgeCurrentLabel() {
+        return badgeOptionLabel(settings.filterBadgeType || 'all');
+    }
     const DURATION_VALUES = [0, 300, 600, 1200, 1800, 3600];
     function durationLabel(seconds) {
         const sec = Number(seconds) || 0;
@@ -21937,6 +22088,68 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return avxMemoWrite(cardCodeHrefCache, cacheKey, resolveCardCodeFromHref(href, baseHref));
     }
     const cardParseCache = new WeakMap();
+    const BADGE_CN_HREF_RE = /-chinese-subtitle\b|-ch\b/i;
+    const BADGE_UC_HREF_RE = /-uncensored-leak(?:ed)?\b|-uncensored\b|-leak\b/i;
+    const BADGE_CN_TEXT_RE = /中文字幕|雙語字幕|双语字幕|中字|中国語字幕/i;
+    const BADGE_UC_TEXT_RE = /无码流出|無碼流出|无码破解|無碼破解|無修正流出|無修正|モザイク破壊/i;
+    const BADGE_CN_LABEL_RE = /^(Chinese subtitle|Chinese subtitles|中文字幕|中文|雙語字幕|双语字幕|中字|中国語字幕)$/i;
+    const BADGE_CN_BADGE_RE = /chinese|中文|中字|字幕|中国語|雙語|双语/i;
+    const BADGE_UC_LABEL_RE = /^(Uncensored|Uncensored leak|无码流出|無碼流出|无码破解|無碼破解|无码|無碼|流出|無修正流出|無修正|モザイク破壊)$/i;
+    const BADGE_UC_BADGE_RE = /uncensored|无码|無碼|流出|破解|無修正|モザイク/i;
+
+    function badgeIsHidden(el) {
+        if (!el || !el.isConnected) return true;
+        if (el.hidden) return true;
+        if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return true;
+        const cls = typeof el.className === 'string' ? el.className : '';
+        return /(?:^|\s)(?:hidden|is-hidden|d-none|sr-only)(?:\s|$)/.test(cls);
+    }
+
+    function detectCardBadges(card, code, title, href) {
+        let chinese = BADGE_CN_HREF_RE.test(code) || BADGE_CN_HREF_RE.test(href || '') || BADGE_CN_TEXT_RE.test(title);
+        let uncensored = BADGE_UC_HREF_RE.test(code) || BADGE_UC_HREF_RE.test(href || '') || BADGE_UC_TEXT_RE.test(title);
+        if (chinese && uncensored) return { chinese, uncensored };
+        for (const anchor of card.querySelectorAll('a[href]')) {
+            const link = anchor.getAttribute('href') || '';
+            if (!chinese && BADGE_CN_HREF_RE.test(link)) chinese = true;
+            if (!uncensored && BADGE_UC_HREF_RE.test(link)) uncensored = true;
+            if (chinese && uncensored) return { chinese, uncensored };
+        }
+        for (const node of card.querySelectorAll('span, a, em, strong, i, b')) {
+            if (badgeIsHidden(node)) continue;
+            const text = (node.textContent || '').trim();
+            if (!text || text.length > 24) continue;
+            if (!chinese && (BADGE_CN_LABEL_RE.test(text) || BADGE_CN_BADGE_RE.test(text))) chinese = true;
+            if (!uncensored && (BADGE_UC_LABEL_RE.test(text) || BADGE_UC_BADGE_RE.test(text))) uncensored = true;
+            if (chinese && uncensored) break;
+            const cls = typeof node.className === 'string' ? node.className : '';
+            if (!chinese && /bg-red|text-red|badge-sub|sub-badge/i.test(cls) && /chinese|中文|字幕|中字|中国語/i.test(text)) chinese = true;
+            if (!uncensored && /bg-blue|text-blue|badge-uncensored|leak/i.test(cls) && /uncensored|无码|無碼|流出|破解|無修正|モザイク/i.test(text)) uncensored = true;
+        }
+        return { chinese, uncensored };
+    }
+
+    function cardMatchesQuery(meta) {
+        const raw = String(state.quickQuery || '').trim().toLowerCase();
+        if (!raw) return true;
+        const tokens = raw.split(/\s+/).filter(Boolean);
+        if (!tokens.length) return true;
+        const hay = meta.hay || (String(meta.code || '') + ' ' + String(meta.title || '')).toLowerCase();
+        return tokens.every((token) => hay.includes(token));
+    }
+
+    function cardMatchesBadge(meta) {
+        const mode = settings.filterBadgeType || 'all';
+        if (mode === 'all') return true;
+        const cn = Boolean(meta.hasChineseSub);
+        const uc = Boolean(meta.hasUncensoredLeak);
+        if (mode === 'chinese') return cn;
+        if (mode === 'uncensored') return uc;
+        if (mode === 'both') return cn && uc;
+        if (mode === 'standard') return !cn && !uc;
+        return true;
+    }
+
     function parseCard(card) {
         if (!(card instanceof HTMLElement)) return null;
         const firstHref = card.querySelector('a[href]')?.getAttribute('href') || '';
@@ -21944,10 +22157,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const cached = cardParseCache.get(card);
         if (cached && cached.signature === signature) {
             if (!cached.code) return null;
-            return { el: card, code: cached.code, title: cached.title, duration: cached.duration, isWatched: watchedSet().has(cached.code) };
+            return {
+                el: card, code: cached.code, title: cached.title, duration: cached.duration,
+                isWatched: watchedSet().has(cached.code),
+                hasChineseSub: Boolean(cached.cn), hasUncensoredLeak: Boolean(cached.uc),
+                hay: cached.hay || ''
+            };
         }
         if (card.querySelectorAll(CARD_INNER_SELECTOR).length > 2) {
-            cardParseCache.set(card, { signature, code: '', title: '', duration: 0 });
+            cardParseCache.set(card, { signature, code: '', title: '', duration: 0, cn: false, uc: false });
             return null;
         }
         let code = '';
@@ -21992,8 +22210,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 }
             }
         }
-        cardParseCache.set(card, { signature, code, title, duration });
-        return { el: card, code, title, duration, isWatched: watchedSet().has(code) };
+        const badges = detectCardBadges(card, code, title, firstHref);
+        const hay = (code + ' ' + title).toLowerCase();
+        cardParseCache.set(card, { signature, code, title, duration, cn: badges.chinese, uc: badges.uncensored, hay });
+        return {
+            el: card, code, title, duration, isWatched: watchedSet().has(code),
+            hasChineseSub: badges.chinese, hasUncensoredLeak: badges.uncensored, hay
+        };
     }
     const shellCache = new WeakMap();
     const chromeCache = new WeakMap();
@@ -22177,6 +22400,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     function evaluateCard(meta) {
         if (!settings.filterEnabled) return false;
+        if (state.filterBypassed) return false;
+        if (!cardMatchesQuery(meta)) return true;
+        if (!cardMatchesBadge(meta)) return true;
         if (settings.filterMinDuration > 0 && meta.duration > 0 && meta.duration < settings.filterMinDuration) return true;
         if (settings.filterHideWatched && meta.isWatched) return true;
         if (settings.filterEnableBlacklist && matchesBlacklist(meta)) return true;
@@ -22198,8 +22424,26 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.filterStats = { total: cards.length, filtered, visible: cards.length - filtered };
         syncFilterBar();
         updateFilterBarStats();
+        syncFilterEmptyBanner();
         return state.filterStats;
     }
+    function syncFilterEmptyBanner() {
+        const parts = filterBarParts();
+        if (!parts || !parts.empty) return;
+        const total = state.filterStats.total;
+        const show = total > 0 && (state.filterStats.visible === 0 || state.filterBypassed);
+        const banner = parts.empty;
+        banner.hidden = !show;
+        if (!show) return;
+        const label = state.filterBypassed
+            ? t('已临时显示全部，点击恢复过滤')
+            : tv('当前列表 {0} 部影片已被过滤规则全部隐藏', [total]);
+        if (parts.emptyText && parts.emptyText.textContent !== label) parts.emptyText.textContent = label;
+        const revealLabel = state.filterBypassed ? t('恢复过滤') : t('临时显示全部');
+        if (parts.emptyReveal && parts.emptyReveal.textContent !== revealLabel) parts.emptyReveal.textContent = revealLabel;
+        if (parts.emptyReset && parts.emptyReset.hidden !== state.filterBypassed) parts.emptyReset.hidden = state.filterBypassed;
+    }
+
     function refreshFilters() {
         if (state.filterTimer) return;
         state.filterTimer = setTimeout(() => {
@@ -22222,7 +22466,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             fab: bar.querySelector('.av-fb-fab'),
             select: bar.querySelector('.av-fb-select'),
             selectLabel: bar.querySelector('.av-fb-select-label'),
-            selectWrap: bar.querySelector('.av-fb-select-wrap')
+            selectWrap: bar.querySelector('.av-fb-select-wrap'),
+            tag: bar.querySelector('.av-fb-tag'),
+            tagLabel: bar.querySelector('.av-fb-tag-label'),
+            tagWrap: bar.querySelector('.av-fb-tag-wrap'),
+            search: bar.querySelector('.av-fb-search-input'),
+            empty: bar.querySelector('.av-fb-empty'),
+            emptyText: bar.querySelector('.av-fb-empty-text'),
+            emptyReveal: bar.querySelector('.av-fb-empty-btn'),
+            emptyReset: bar.querySelectorAll('.av-fb-empty-btn')[1] || null
         };
         state.filterBarParts = parts;
         return parts;
@@ -22275,6 +22527,23 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 if (label.textContent !== text) label.textContent = text;
             }
             if (parts.selectWrap) parts.selectWrap.classList.toggle('is-on', settings.filterEnabled && settings.filterMinDuration > 0);
+        }
+        const tag = parts.tag;
+        if (tag) {
+            const mode = settings.filterBadgeType || 'all';
+            if (tag.value !== mode) tag.value = mode;
+            tag.disabled = !settings.filterEnabled;
+            if (parts.tagLabel) {
+                const text = badgeCurrentLabel();
+                if (parts.tagLabel.textContent !== text) parts.tagLabel.textContent = text;
+            }
+            if (parts.tagWrap) parts.tagWrap.classList.toggle('is-on', settings.filterEnabled && mode !== 'all');
+        }
+        const search = parts.search;
+        if (search) {
+            search.disabled = !settings.filterEnabled;
+            if (search.placeholder !== t('搜本页番号/标题…')) search.placeholder = t('搜本页番号/标题…');
+            if (search.getAttribute('aria-label') !== t('筛选当前页面影片')) search.setAttribute('aria-label', t('筛选当前页面影片'));
         }
     }
     const FILTER_HEADER_SELECTOR = ACTIVE_SELECTORS.filterHeader;
@@ -22565,6 +22834,37 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         bar.className = 'av-filter-bar';
         bar.setAttribute('role', 'toolbar');
         bar.setAttribute('aria-label', t('视频内容筛选'));
+
+        const emptyBanner = document.createElement('div');
+        emptyBanner.className = 'av-fb-empty';
+        emptyBanner.setAttribute('role', 'status');
+        emptyBanner.hidden = true;
+        const emptyText = document.createElement('span');
+        emptyText.className = 'av-fb-empty-text';
+        const emptyActions = document.createElement('span');
+        emptyActions.className = 'av-fb-empty-actions';
+        const revealBtn = document.createElement('button');
+        revealBtn.type = 'button';
+        revealBtn.className = 'av-fb-empty-btn';
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'av-fb-empty-btn';
+        resetBtn.textContent = t('重置当前页筛选');
+        resetBtn.addEventListener('click', () => {
+            state.filterBypassed = false;
+            state.quickQuery = '';
+            settings.filterBadgeType = 'all';
+            settings.filterMinDuration = 0;
+            store.set('filterBadgeType', 'all');
+            store.set('filterMinDuration', 0);
+            applyFilters();
+        });
+        emptyActions.append(revealBtn, resetBtn);
+        emptyBanner.append(emptyText, emptyActions);
+        revealBtn.addEventListener('click', () => {
+            state.filterBypassed = !state.filterBypassed;
+            applyFilters();
+        });
         const toggle = createButton('', 'av-fb-chip av-fb-toggle');
         toggle.append(iconSvg('<path d="M13 2 4 14h7l-2 8 11-12h-7l2-8z"/>'), document.createTextNode(t('过滤: 开')));
         toggle.title = t('过滤已开启，点击可快速暂停过滤');
@@ -22575,6 +22875,31 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             updateFilterBarStats();
             refreshFilters();
         });
+        const tagWrap = document.createElement('div');
+        tagWrap.className = 'av-fb-chip av-fb-select-wrap av-fb-tag-wrap';
+        const tagIcon = iconSvg('<path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>');
+        const tagLabel = document.createElement('span');
+        tagLabel.className = 'av-fb-tag-label';
+        tagLabel.textContent = badgeCurrentLabel();
+        const tagSelect = document.createElement('select');
+        tagSelect.className = 'av-fb-tag';
+        tagSelect.setAttribute('aria-label', t('按标签过滤'));
+        for (const [value, label] of badgeOptions()) {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = label;
+            tagSelect.appendChild(option);
+        }
+        tagSelect.value = settings.filterBadgeType || 'all';
+        tagSelect.addEventListener('change', () => {
+            settings.filterBadgeType = tagSelect.value || 'all';
+            store.set('filterBadgeType', settings.filterBadgeType);
+            updateFilterBarStats();
+            refreshFilters();
+        });
+        tagWrap.append(tagIcon, tagLabel, tagSelect, iconSvg('<path d="m1 1 3 3 3-3"/>', '0 0 8 5'));
+        tagWrap.lastChild.classList.add('av-fb-arrow');
+
         const selectWrap = document.createElement('div');
         selectWrap.className = 'av-fb-chip av-fb-select-wrap';
         const selectIcon = iconSvg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3"/>');
@@ -22618,6 +22943,29 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             updateFilterBarStats();
             refreshFilters();
         });
+        const searchWrap = document.createElement('label');
+        searchWrap.className = 'av-fb-chip av-fb-search';
+        const searchIcon = iconSvg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>');
+        const searchInput = document.createElement('input');
+        searchInput.type = 'search';
+        searchInput.className = 'av-fb-search-input';
+        searchInput.setAttribute('aria-label', t('筛选当前页面影片'));
+        searchInput.placeholder = t('搜本页番号/标题…');
+        searchInput.value = state.quickQuery || '';
+        searchInput.addEventListener('input', () => {
+            state.quickQuery = searchInput.value || '';
+            refreshFilters();
+        });
+        searchInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && searchInput.value) {
+                event.stopPropagation();
+                searchInput.value = '';
+                state.quickQuery = '';
+                refreshFilters();
+            }
+        });
+        searchWrap.append(searchIcon, searchInput);
+
         const stats = document.createElement('span');
         stats.className = 'av-fb-chip av-fb-stat';
         const statsNum = document.createElement('span');
@@ -22635,16 +22983,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         cockpit.title = t('在新标签页打开观影行为数据大屏');
         cockpit.setAttribute('aria-label', t('数据大屏'));
         cockpit.append(iconSvg('<path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/>'), document.createTextNode(t('数据大屏')));
-        const hide = createButton('✕', 'av-fb-chip av-fb-hide');
-        hide.title = t('隐藏过滤条');
-        hide.addEventListener('click', () => {
-            settings.filterBarVisible = false;
-            store.set('filterBarVisible', false);
-            syncFilterBar();
-            syncFilterPanel();
-            log(t('过滤条已隐藏，可在面板「内容过滤与屏蔽」中重新显示'));
-        });
-        bar.append(toggle, selectWrap, watched, blacklist, stats, cockpit, hide);
+        bar.append(toggle, tagWrap, selectWrap, watched, blacklist, stats, cockpit, searchWrap, emptyBanner);
         host.appendChild(bar);
         state.filterBar = bar;
         updateFilterBarStats();
