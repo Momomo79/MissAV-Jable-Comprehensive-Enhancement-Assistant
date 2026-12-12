@@ -172,8 +172,27 @@
         return true;
     }
     const CF_TITLE_RE = /^(?:just a moment|attention required|one more step|please wait|verif(?:y|ying) you are human|checking your browser|ddos protection|请稍候|請稍候|只须片刻|只須片刻|正在验证|正在驗證|安全验证|安全驗證|人机验证|人機驗證|しばらくお待ちください)/i;
-    const CF_CHALLENGE_SEL = 'script[src*="/cdn-cgi/challenge-platform"]';
-    const CF_WIDGET_SEL = '.cf-turnstile, iframe[src*="challenges.cloudflare.com"], input[name="cf-turnstile-response"]';
+    const CF_CHALLENGE_SEL = 'script[src*="/cdn-cgi/challenge-platform"][src*="/orchestrate/"]';
+    const CF_WIDGET_SEL = '.cf-turnstile, iframe[src*="challenges.cloudflare.com"]';
+    function isChallengeWidgetVisible(node) {
+        if (!node) return false;
+        try {
+            if (node.closest && node.closest('[hidden], .hidden, [aria-hidden="true"]')) return false;
+            let cur = node;
+            while (cur && cur !== document.documentElement) {
+                if (cur.hidden) return false;
+                if (cur.style && (cur.style.display === 'none' || cur.style.visibility === 'hidden')) return false;
+                if (typeof getComputedStyle === 'function') {
+                    const cs = getComputedStyle(cur);
+                    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+                }
+                cur = cur.parentElement;
+            }
+            return true;
+        } catch (_) {
+            return true;
+        }
+    }
     let cfProbeAt = 0;
     let cfProbeHit = false;
     function avIsCfChallengePage(force) {
@@ -203,7 +222,11 @@
     function avHasChallengeWidget(force) {
         if (avIsCfChallengePage(force)) return true;
         try {
-            if (document.querySelector && document.querySelector(CF_WIDGET_SEL)) return true;
+            if (document.querySelectorAll) {
+                for (const node of document.querySelectorAll(CF_WIDGET_SEL)) {
+                    if (isChallengeWidgetVisible(node)) return true;
+                }
+            }
         } catch (_) {
         }
         return false;
@@ -13832,7 +13855,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const INFO_FETCH_BUDGET = 10000;
     const INFO_SECONDARY_DELAY = 1600;
     const HOST_FREEZE_CHALLENGE = 300000;
-    const CHALLENGE_HTML_RE = /<title>[^<]{0,80}(?:Just a moment|Attention Required|Checking your browser|Verif(?:y|ying) you are human|One more step|请稍候|請稍候|正在验证|正在驗證|安全验证|安全驗證|云加速|人机验证|人機驗證|しばらくお待ちください)[^<]{0,40}<\/title>|id=["'](?:challenge-form|challenge-stage|cf-challenge-running|cf-wrapper|turnstile-wrapper)["']|\/cdn-cgi\/challenge-platform|cf-browser-verification|driver-verify/i;
+    const CHALLENGE_HTML_RE = /<title>[^<]{0,80}(?:Just a moment|Attention Required|Checking your browser|Verif(?:y|ying) you are human|One more step|请稍候|請稍候|正在验证|正在驗證|安全验证|安全驗證|云加速|人机验证|人機驗證|しばらくお待ちください)[^<]{0,40}<\/title>|id=["'](?:challenge-form|challenge-stage|cf-challenge-running|cf-wrapper|turnstile-wrapper)["']|\/cdn-cgi\/challenge-platform\/[^"'\s<>]*\/orchestrate\/|cf-browser-verification|driver-verify/i;
     function isChallengeHtml(text) {
         if (!text) return false;
         return CHALLENGE_HTML_RE.test(String(text).slice(0, 8000));
