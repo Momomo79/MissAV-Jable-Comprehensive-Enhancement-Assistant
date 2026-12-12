@@ -171,7 +171,9 @@
         if (slug.length < 2) return false;
         return true;
     }
-    const CF_TITLE_RE = /^(?:just a moment|attention required|请稍候|正在验证|verifying you are human|checking your browser|ddos protection)/i;
+    const CF_TITLE_RE = /^(?:just a moment|attention required|one more step|please wait|verif(?:y|ying) you are human|checking your browser|ddos protection|请稍候|請稍候|只须片刻|只須片刻|正在验证|正在驗證|安全验证|安全驗證|人机验证|人機驗證|しばらくお待ちください)/i;
+    const CF_CHALLENGE_SEL = 'script[src*="/cdn-cgi/challenge-platform"]';
+    const CF_WIDGET_SEL = '.cf-turnstile, iframe[src*="challenges.cloudflare.com"], input[name="cf-turnstile-response"]';
     let cfProbeAt = 0;
     let cfProbeHit = false;
     function avIsCfChallengePage(force) {
@@ -184,17 +186,27 @@
                 if (document.getElementById('challenge-form')
                     || document.getElementById('challenge-stage')
                     || document.getElementById('cf-challenge-running')
-                    || document.getElementById('cf-wrapper')) return true;
+                    || document.getElementById('cf-wrapper')
+                    || document.getElementById('turnstile-wrapper')) return true;
                 const uw = typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : null;
                 if (uw && uw._cf_chl_opt) return true;
                 const body = document.body;
                 if (body && body.className && /cf-browser-verification|cf-im-under-attack/i.test(body.className)) return true;
                 if (CF_TITLE_RE.test(String(document.title || '').trim())) return true;
+                if (document.querySelector && document.querySelector(CF_CHALLENGE_SEL)) return true;
             } catch (_) {
             }
             return false;
         })();
         return cfProbeHit;
+    }
+    function avHasChallengeWidget(force) {
+        if (avIsCfChallengePage(force)) return true;
+        try {
+            if (document.querySelector && document.querySelector(CF_WIDGET_SEL)) return true;
+        } catch (_) {
+        }
+        return false;
     }
 
     const CF_SAFE = (() => {
@@ -5208,15 +5220,23 @@
         if (document.readyState === 'loading') {
             bodyWatcher = () => {
                 bodyWatcher = null;
+                if (avIsCfChallengePage(true)) {
+                    stopAutoTranslate();
+                    return;
+                }
                 startObserving();
                 run();
             };
             document.addEventListener('DOMContentLoaded', bodyWatcher, { once: true });
-        } else {
+        } else if (!avIsCfChallengePage(true)) {
             startObserving();
             run();
         }
         fastTimer = setInterval(() => {
+            if (avIsCfChallengePage(false)) {
+                stopAutoTranslate();
+                return;
+            }
             startObserving();
             attachShadow();
             run();
@@ -5777,30 +5797,42 @@
     const isPageHidden = () => originalHidden();
     const applyVisibilitySpoof = (win, on) => {
         const target = win?.document;
-        if (!target || target[VISIBILITY_PATCHED] === on) return false;
+        if (!target) return false;
+        if (on && target[VISIBILITY_PATCHED] === true) return false;
+        if (!on && !target[VISIBILITY_PATCHED]) return false;
         try {
-            if (on) readDescriptors(win);
-            protectInstance.hidden = on ? Object.getOwnPropertyDescriptor(target, 'hidden') : null;
-            protectInstance.visibilityState = on ? Object.getOwnPropertyDescriptor(target, 'visibilityState') : null;
-            visibilitySpoofStage = 'hidden';
-            Object.defineProperty(target, 'hidden', {
-                configurable: true,
-                enumerable: true,
-                get() {
-                    return on ? false : originalHidden();
-                }
-            });
-            visibilitySpoofStage = 'visibilityState';
-            Object.defineProperty(target, 'visibilityState', {
-                configurable: true,
-                enumerable: true,
-                get() {
-                    return on ? 'visible' : visibilityState();
-                }
-            });
-            Object.defineProperty(target, VISIBILITY_PATCHED, { value: on, configurable: true });
-            visibilitySpoofError = null;
-            visibilitySpoofStage = '';
+            if (on) {
+                readDescriptors(win);
+                protectInstance.hidden = Object.getOwnPropertyDescriptor(target, 'hidden') || null;
+                protectInstance.visibilityState = Object.getOwnPropertyDescriptor(target, 'visibilityState') || null;
+                visibilitySpoofStage = 'hidden';
+                Object.defineProperty(target, 'hidden', {
+                    configurable: true,
+                    enumerable: true,
+                    get() {
+                        return false;
+                    }
+                });
+                visibilitySpoofStage = 'visibilityState';
+                Object.defineProperty(target, 'visibilityState', {
+                    configurable: true,
+                    enumerable: true,
+                    get() {
+                        return 'visible';
+                    }
+                });
+                Object.defineProperty(target, VISIBILITY_PATCHED, { value: true, configurable: true });
+                visibilitySpoofError = null;
+                visibilitySpoofStage = '';
+                return true;
+            }
+            if (protectInstance.hidden) Object.defineProperty(target, 'hidden', protectInstance.hidden);
+            else delete target.hidden;
+            if (protectInstance.visibilityState) Object.defineProperty(target, 'visibilityState', protectInstance.visibilityState);
+            else delete target.visibilityState;
+            delete target[VISIBILITY_PATCHED];
+            protectInstance.hidden = null;
+            protectInstance.visibilityState = null;
             return true;
         } catch (error) {
             visibilitySpoofError = error;
@@ -5812,8 +5844,10 @@
         const target = win?.document;
         if (!target || typeof target.hasFocus !== 'function') return false;
         if (on) {
-            if (!protectInstance.hasFocus) protectInstance.hasFocus = target.hasFocus;
             if (target.hasFocus[VISIBILITY_PATCHED] === true) return false;
+            protectInstance.hasFocusOwn = Object.prototype.hasOwnProperty.call(target, 'hasFocus');
+            protectInstance.hasFocusDesc = protectInstance.hasFocusOwn ? Object.getOwnPropertyDescriptor(target, 'hasFocus') : null;
+            if (!protectInstance.hasFocus) protectInstance.hasFocus = target.hasFocus;
             const stub = function hasFocus() {
                 return true;
             };
@@ -5825,13 +5859,22 @@
             }
             return true;
         }
-        if (protectInstance.hasFocus) {
+        if (protectInstance.hasFocus || target.hasFocus?.[VISIBILITY_PATCHED] === true) {
             try {
-                target.hasFocus = protectInstance.hasFocus;
+                if (protectInstance.hasFocusOwn && protectInstance.hasFocusDesc) {
+                    Object.defineProperty(target, 'hasFocus', protectInstance.hasFocusDesc);
+                } else {
+                    delete target.hasFocus;
+                }
             } catch (error) {
+                try {
+                    if (protectInstance.hasFocus) target.hasFocus = protectInstance.hasFocus;
+                } catch (_) { }
                 debugLog(error);
             }
             protectInstance.hasFocus = null;
+            protectInstance.hasFocusOwn = false;
+            protectInstance.hasFocusDesc = null;
             return true;
         }
         return false;
@@ -5957,7 +6000,7 @@
     let visibilityGuardTimer = 0;
     function armVisibilityGuard() {
         if (visibilityGuardArmed) return false;
-        if (CF_SAFE || avIsCfChallengePage(true)) return false;
+        if (CF_SAFE || avHasChallengeWidget(true)) return false;
         visibilityGuardArmed = true;
         for (const type of VISIBILITY_BLOCK_TYPES) {
             window.addEventListener(type, blockVisibilityEvents, { capture: true, passive: false });
@@ -5966,7 +6009,10 @@
         ensureVisibilityGuard(true);
         if (!visibilityGuardTimer) {
             visibilityGuardTimer = runtime.every(6000, () => {
-                if (avIsCfChallengePage(false)) return;
+                if (avHasChallengeWidget(false)) {
+                    disarmVisibilityGuard();
+                    return;
+                }
                 ensureVisibilityGuard(false);
             }, 'visibility-guard');
         }
@@ -5990,25 +6036,8 @@
         return true;
     }
 
-    const armVisibilityGuardOnReady = () => {
-        try {
-            armVisibilityGuard();
-        } catch (error) {
-            debugLog(error, 'visibility-arm');
-        }
-    };
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', armVisibilityGuardOnReady, { once: true });
-        window.addEventListener('load', armVisibilityGuardOnReady, { once: true });
-    } else {
-        armVisibilityGuardOnReady();
-    }
-
-    runtime.every(1500, () => {
-        if (!avIsCfChallengePage(true)) return;
-        disarmVisibilityGuard();
-    }, 'cf-watchdog');
     const WINDOW_OPEN_PATCHED = Symbol.for('av-helper.windowOpenPatched');
+    const WINDOW_OPEN_ORIG = Symbol.for('av-helper.windowOpenOrig');
     function isCrossSiteWindow(target) {
 
         try {
@@ -6019,10 +6048,12 @@
     }
     function patchWindowOpen(target, allowSameSite = false) {
         if (!target || target[WINDOW_OPEN_PATCHED]) return;
-        if (CF_SAFE || avIsCfChallengePage(false)) return;
+        if (CF_SAFE || avHasChallengeWidget(false)) return;
+        const own = Object.prototype.hasOwnProperty.call(target, 'open');
+        const origDesc = own ? Object.getOwnPropertyDescriptor(target, 'open') : null;
         const original = target.open;
         try {
-            target.open = function guardedWindowOpen(url, name, features) {
+            const guardedWindowOpen = function guardedWindowOpen(url, name, features) {
                 const href = String(url ?? '');
                 if (!href || /^(?:javascript:|about:blank)/i.test(href)) return null;
                 let resolved = null;
@@ -6042,15 +6073,46 @@
                 }
                 return null;
             };
+            Object.defineProperty(guardedWindowOpen, WINDOW_OPEN_ORIG, { value: { own, origDesc, original }, configurable: true });
+            target.open = guardedWindowOpen;
             Object.defineProperty(target, WINDOW_OPEN_PATCHED, { value: true, configurable: true });
         } catch (error) {
             debugLog(error);
         }
     }
+    function unpatchWindowOpen(target) {
+        if (!target || !target[WINDOW_OPEN_PATCHED]) return false;
+        const saved = target.open && target.open[WINDOW_OPEN_ORIG];
+        try {
+            if (saved && saved.own && saved.origDesc) {
+                Object.defineProperty(target, 'open', saved.origDesc);
+            } else if (saved && typeof saved.original === 'function') {
+                try {
+                    if (!delete target.open) target.open = saved.original;
+                } catch (_) {
+                    target.open = saved.original;
+                }
+                if (typeof target.open !== 'function') target.open = saved.original;
+            }
+            delete target[WINDOW_OPEN_PATCHED];
+            return true;
+        } catch (error) {
+            debugLog(error);
+            return false;
+        }
+    }
+
+    runtime.every(1500, () => {
+        const win = typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : window;
+        if (!visibilityGuardArmed && !win[WINDOW_OPEN_PATCHED]) return;
+        if (!avHasChallengeWidget(true)) return;
+        disarmVisibilityGuard();
+        unpatchWindowOpen(win);
+    }, 'cf-watchdog');
 
     const armWindowOpenPatch = () => {
         try {
-            if (CF_SAFE || avIsCfChallengePage(true)) return;
+            if (CF_SAFE || avHasChallengeWidget(true)) return;
             patchWindowOpen(typeof unsafeWindow !== 'undefined' ? unsafeWindow : window);
         } catch (error) {
             debugLog(error, 'window-open-arm');
@@ -6325,7 +6387,7 @@
         });
     };
     trackFrameSlot(() => state.subtitleRAF);
-    if (visibilityGuardTimer) trackInterval(visibilityGuardTimer);
+    pageLifecycle.push(() => disarmVisibilityGuard());
     const trackObserver = (observer, target, options) => {
         if (!observer || !target) return observer;
         observer.observe(target, options);
@@ -9567,6 +9629,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     async function runFollowCheck(force) {
         if (followChecking) return { checked: 0, discovered: 0 };
+        if (avHasChallengeWidget(false)) return { checked: 0, discovered: 0, skipped: true };
         const list = followList();
         const now = Date.now();
         const due = list.filter(item => force || !item.checkedAt || now - item.checkedAt >= FOLLOW_CHECK_INTERVAL);
@@ -9587,6 +9650,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         let discovered = 0;
         try {
             for (const entry of due) {
+                if (avHasChallengeWidget(false)) break;
+                if (hostFrozenRemain(followEntryUrl(entry)) > 0) continue;
                 try {
                     const found = await followCheckOne(entry, force);
                     checked += 1;
@@ -10187,6 +10252,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }, { passive: true });
         }
         setTimeout(() => {
+            if (avHasChallengeWidget(false)) return;
             const res = runFollowCheck(false);
             if (res && typeof res.catch === 'function') res.catch(error => debugLog(error, 'follow-auto'));
         }, 6000);
@@ -13766,7 +13832,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const INFO_FETCH_BUDGET = 10000;
     const INFO_SECONDARY_DELAY = 1600;
     const HOST_FREEZE_CHALLENGE = 300000;
-    const CHALLENGE_HTML_RE = /<title>[^<]{0,80}(?:Just a moment|Attention Required|Checking your browser|Verify you are human|安全验证|云加速|人机验证)[^<]{0,40}<\/title>|id=["'](?:challenge-form|challenge-stage|cf-challenge-running|cf-wrapper)["']|cf-browser-verification|driver-verify/i;
+    const CHALLENGE_HTML_RE = /<title>[^<]{0,80}(?:Just a moment|Attention Required|Checking your browser|Verif(?:y|ying) you are human|One more step|请稍候|請稍候|正在验证|正在驗證|安全验证|安全驗證|云加速|人机验证|人機驗證|しばらくお待ちください)[^<]{0,40}<\/title>|id=["'](?:challenge-form|challenge-stage|cf-challenge-running|cf-wrapper|turnstile-wrapper)["']|\/cdn-cgi\/challenge-platform|cf-browser-verification|driver-verify/i;
     function isChallengeHtml(text) {
         if (!text) return false;
         return CHALLENGE_HTML_RE.test(String(text).slice(0, 8000));
@@ -13788,6 +13854,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     let followProbeFrame = null;
     function readViaFrame(url, timeout) {
         return new Promise(resolve => {
+            if (avHasChallengeWidget(false)) return resolve('');
             let target = null;
             try {
                 target = new URL(String(url || ''), location.href);
@@ -13795,6 +13862,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 return resolve('');
             }
             if (target.origin !== location.origin) return resolve('');
+            if (hostFrozenRemain(target.href) > 0) return resolve('');
             if (followProbeFrame) return resolve('');
             const frame = document.createElement('iframe');
             followProbeFrame = frame;
@@ -13825,7 +13893,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const href = doc.location && doc.location.href;
                 if (!href || href === 'about:blank') return;
                 const html = '<!doctype html>' + doc.documentElement.outerHTML;
-                if (isChallengeHtml(html)) return;
+                if (isChallengeHtml(html)) {
+                    freezeHost(target.href, HOST_FREEZE_CHALLENGE);
+                    finish('');
+                    return;
+                }
                 if (!doc.querySelector('a[href], h1, h2, .video-img-box, article, .card')) return;
                 finish(html);
             }, 180);
@@ -13835,9 +13907,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     async function sameOriginFetch(url, timeout) {
         try {
-            if (typeof fetch !== 'function') return '';
+            if (typeof fetch !== 'function') return { crossOrigin: true, status: 0, text: '', challenge: false };
             const target = new URL(String(url || ''), location.href);
-            if (target.origin !== location.origin) return '';
+            if (target.origin !== location.origin) return { crossOrigin: true, status: 0, text: '', challenge: false };
+            if (hostFrozenRemain(target.href) > 0) return { crossOrigin: false, status: 429, text: '', challenge: true };
             const limit = Math.max(600, Number(timeout) || 4500);
             const controller = typeof AbortController === 'function' ? new AbortController() : null;
             const timer = controller ? setTimeout(() => controller.abort(), limit) : 0;
@@ -13847,13 +13920,26 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     cache: 'no-store',
                     signal: controller ? controller.signal : undefined
                 });
-                if (!response || !response.ok) return '';
-                return await response.text();
+                const status = Number(response && response.status) || 0;
+                const cfMitigated = Boolean(response && response.headers && typeof response.headers.get === 'function' && /challenge/i.test(String(response.headers.get('cf-mitigated') || '')));
+                if (!response || !response.ok) {
+                    let body = '';
+                    if (response && (status === 403 || status === 429 || status === 503)) {
+                        try { body = await response.text(); } catch (_) { }
+                    }
+                    const challenge = cfMitigated || status === 403 || status === 429 || status === 503 || isChallengeHtml(body);
+                    return { crossOrigin: false, status, text: '', challenge };
+                }
+                const text = await response.text();
+                if (cfMitigated || isChallengeHtml(text)) {
+                    return { crossOrigin: false, status, text: '', challenge: true };
+                }
+                return { crossOrigin: false, status, text, challenge: false };
             } finally {
                 if (timer) clearTimeout(timer);
             }
         } catch (error) {
-            return '';
+            return { crossOrigin: false, status: 0, text: '', challenge: false };
         }
     }
     async function fetchHtml(url, { headers = null, timeout = 4500, skipProxy = false } = {}) {
@@ -13861,24 +13947,35 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const startedAt = Date.now();
         const budgetLeft = () => INFO_FETCH_BUDGET - (Date.now() - startedAt);
         const local = await sameOriginFetch(url, Math.max(600, Math.min(timeout, budgetLeft())));
-        if (local) {
-            if (!isChallengeHtml(local)) return local;
-            freezeHost(url, HOST_FREEZE_CHALLENGE);
-            return '';
+        if (!local.crossOrigin) {
+            if (local.text) return local.text;
+            if (local.challenge) {
+                freezeHost(url, HOST_FREEZE_CHALLENGE);
+                return '';
+            }
+            if (local.status >= 400 && local.status < 500) return '';
         }
         let directStatus = 0;
+        let directChallenged = false;
         try {
             const direct = await gmRaw(url, { headers: merged, timeout: Math.max(600, Math.min(timeout, budgetLeft())) });
             directStatus = Number(direct.status) || 0;
             if (directStatus >= 200 && directStatus < 300 && direct.responseText) {
                 if (!isChallengeHtml(direct.responseText)) return direct.responseText;
                 freezeHost(url, HOST_FREEZE_CHALLENGE);
+                directChallenged = true;
+            } else if (directStatus === 403 || directStatus === 429 || directStatus === 503 || isChallengeHtml(direct.responseText)) {
+                freezeHost(url, HOST_FREEZE_CHALLENGE);
+                directChallenged = true;
             }
         } catch (error) {
+            if (error && error.hostFrozen) directChallenged = true;
             debugLog(error, 'fetch-direct');
         }
-        const frameHtml = await readViaFrame(url, budgetLeft());
-        if (frameHtml) return frameHtml;
+        if (!directChallenged && hostFrozenRemain(url) <= 0) {
+            const frameHtml = await readViaFrame(url, budgetLeft());
+            if (frameHtml) return frameHtml;
+        }
         if (skipProxy) return '';
         if (directStatus >= 400 && directStatus < 500 && directStatus !== 403 && directStatus !== 429) return '';
         const remaining = budgetLeft();
@@ -20285,6 +20382,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.container = container;
         if (theaterState && theaterState.host !== container) setTheater(false, { silent: true });
         state.bound = true;
+        armVisibilityGuard();
         av123BridgeBindVideo(video);
         state.player = (typeof unsafeWindow !== 'undefined' && unsafeWindow.player) || video.plyr || video;
         sweepUiOrphans(container);
@@ -20373,6 +20471,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             debugLog('skip-init-on-cf-challenge', 'initPage');
             return;
         }
+        bindPageRuntime();
         if (IN_IFRAME) {
             av123BridgeEmbedInit();
             cleanAds();
@@ -23177,6 +23276,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }
             return Boolean(document.querySelector(ACTIVE_SELECTORS.loginMark));
         }
+        const isChallengeResponse = (response, text) => {
+            const status = Number(response && response.status) || 0;
+            const mitigated = Boolean(response && response.headers && typeof response.headers.get === 'function' && /challenge/i.test(String(response.headers.get('cf-mitigated') || '')));
+            return mitigated || status === 403 || status === 429 || status === 503 || isChallengeHtml(text);
+        };
         if (IS_123AV_SITE) {
             try {
                 const response = await fetch(`https://${location.hostname}/api/v1/auth/me`, {
@@ -23184,8 +23288,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     cache: 'no-store',
                     headers: { Accept: 'application/json', 'X-Locale': av123LocaleHeader() }
                 });
+                const text = await response.text();
+                if (isChallengeResponse(response, text)) {
+                    freezeHost(location.origin, HOST_FREEZE_CHALLENGE);
+                    return 'blocked';
+                }
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const data = await response.json();
+                const data = text ? JSON.parse(text) : null;
                 if (data && typeof data === 'object' && Object.prototype.hasOwnProperty.call(data, 'user')) return Boolean(data.user);
                 return Boolean(data && data.user);
             } catch (_) {
@@ -23194,8 +23303,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         try {
             const response = await fetch(`https://${location.hostname}/api/actresses/1016525/view`, { credentials: 'same-origin', cache: 'no-store' });
+            const text = await response.text();
+            if (isChallengeResponse(response, text)) {
+                freezeHost(location.origin, HOST_FREEZE_CHALLENGE);
+                return 'blocked';
+            }
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const data = await response.json();
+            const data = text ? JSON.parse(text) : null;
             if (data && typeof data === 'object' && Object.prototype.hasOwnProperty.call(data, 'user')) return Boolean(data.user);
             return Boolean(data && data.user);
         } catch (_) {
@@ -23262,6 +23376,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 body
             });
             const text = await response.text();
+            if (response.status === 403 || response.status === 429 || response.status === 503 || isChallengeHtml(text)) {
+                freezeHost(location.origin, HOST_FREEZE_CHALLENGE);
+                throw new Error(t('Cloudflare 验证拦截'));
+            }
             let data = null;
             try {
                 data = text ? JSON.parse(text) : null;
@@ -23278,7 +23396,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             setTimeout(() => location.reload(), manual ? 500 : 800);
         } catch (error) {
             store.set(loginStorageKey('loginTryAt'), Date.now());
-            if (await detectLogin()) {
+            if (hostFrozenRemain(location.origin) <= 0 && await detectLogin() === true) {
                 setLoginStatus(t('已登录'), 'ok');
                 log(`🔐 ${loginSiteName()} 已处于登录状态`);
                 return;
@@ -23293,6 +23411,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     async function autoLogin() {
         if (IN_IFRAME || isAnalyticsRoute()) return;
         if (IS_EMBED_HOST) return;
+        if (avHasChallengeWidget(false) || hostFrozenRemain(location.origin) > 0) return;
         if (!settings.autoLogin) {
             setLoginStatus(t('自动登录已关闭'));
             return;
@@ -23308,7 +23427,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         setLoginStatus(t('正在检测登录状态…'), 'busy');
         const logged = await detectLogin();
-        if (logged) {
+        if (logged === 'blocked') {
+            store.set(loginStorageKey('loginTryAt'), Date.now());
+            setLoginStatus(t('Cloudflare 验证拦截'), 'warn');
+            return;
+        }
+        if (logged === true) {
             setLoginStatus(t('已登录'), 'ok');
             log(`🔐 ${loginSiteName()} 已处于登录状态`);
             return;
@@ -27204,6 +27328,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             state.player = null;
             state.video = null;
             state.bound = false;
+            disarmVisibilityGuard();
             stopPlayerPoll();
             const routeUrl = lastUrl;
             playerInitTimer = runtime.after(600, () => {
@@ -27279,12 +27404,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             });
         }
     }
-    function bootstrapPage() {
-        if (document.readyState === 'loading') {
-            runtime.on(document, 'DOMContentLoaded', initPage, { once: true });
-        } else {
-            initPage();
-        }
+    let pageRuntimeBound = false;
+    function bindPageRuntime() {
+        if (pageRuntimeBound) return;
+        pageRuntimeBound = true;
         if (!isAnalyticsRoute() && !isActressRoute()) installSpaWatch();
         const onDelegatedPointer = event => {
             const type = event.type;
@@ -27327,6 +27450,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         runtime.on(document, 'keydown', event => {
             if (event.key === 'Escape' && state.infoSection) setInfoExpanded(false);
         });
+    }
+    function bootstrapPage() {
+        if (document.readyState === 'loading') {
+            runtime.on(document, 'DOMContentLoaded', initPage, { once: true });
+        } else {
+            initPage();
+        }
         runtime.on(window, 'pagehide', event => {
             if (event.persisted) return;
             state.adObserver?.disconnect();
