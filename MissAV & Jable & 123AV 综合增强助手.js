@@ -168,7 +168,7 @@
         const slug = rest[0].toLowerCase();
         if (!slug || JUNK_SEGMENTS.has(slug)) return false;
         if (/^(?:zh|en|ja|ko|cn|tw|pt|es)[-_](?:tw|cn|hk|us|gb|hans|hant|sg)$/i.test(slug)) return false;
-        if (/^(?:naughty|news|notice|announcement|blog|guide|tutorial|special)\b/i.test(slug)) return false;
+        if (/^(?:naughty(?:[-_]?\d+|\b)|(?:news|notice|announcement|blog|guide|tutorial|special)\b)/i.test(slug)) return false;
         if (/^(?:page|search|saved|actress|genre|maker|label|series|release|dmca|contact)$/.test(slug)) return false;
         if (slug.length < 2) return false;
         return true;
@@ -9813,6 +9813,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-follow-dot--capsule { position: static; top: auto; right: auto; order: 99; margin-left: 2px; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 999px; box-shadow: none; font-size: 11px; }
 .avx-tab, .avx-capsule, .avx-tabs { overflow: visible; }
 .avx-follow-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.avx-follow-actions > button { flex: 1 1 auto; justify-content: center; }
 .avx-follow-input,
 .avx2 input.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; }
 .avx-follow-input::placeholder { color: var(--muted); }
@@ -9843,7 +9844,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-follow-fav { width: 17px; height: 17px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 11px; line-height: 17px; cursor: pointer; }
 .avx-follow-fav:hover { background: rgba(244,114,182,.18); color: #f472b6; }
 .avx-follow-fav.is-on { color: #f472b6; }
-.avx-follow-empty { padding: 18px 8px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.avx-follow-empty { grid-column: 1 / -1; padding: 24px 12px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
 .av-follow-page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin: 4px 4px 4px 12px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
 .av-follow-page-btn:hover { background: rgba(244,114,182,.26); }
 .av-follow-page-btn.is-on { background: #f472b6; border-color: #f472b6; color: #45142c; }
@@ -10239,7 +10240,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const hint = document.createElement('p');
         hint.className = 'avx-follow-hint';
         const actions = document.createElement('div');
-        actions.className = 'avx-follow-tools';
+        actions.className = 'avx-follow-tools avx-follow-actions';
         const fromPageBtn = avxBtn(t('关注本页'), { small: true, variant: 'primary' });
         const checkBtn = avxBtn(t('检查更新'), { small: true });
         const pickBtn = avxBtn(t('批量'), { small: true, variant: 'ghost' });
@@ -28056,6 +28057,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const seen = new Set();
         const anchors = scope.querySelectorAll('a[href]');
         for (const anchor of anchors) {
+            if (anchor.closest && anchor.closest('nav, header, footer, .navbar, .header, .footer, .menu, .drawer, [role="navigation"]')) continue;
             const raw = anchor.getAttribute('href') || '';
             if (!raw || /^(?:#|javascript:|mailto:|tel:)/i.test(raw)) continue;
             const url = absUrl(raw, baseUrl || location.origin);
@@ -28517,7 +28519,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return run;
     }
 
-    function httpGet(url, timeout, extraHeaders) {
+    function httpGetMeta(url, timeout, extraHeaders) {
         const limit = timeout || 20000;
         const headers = Object.assign({
             Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -28532,18 +28534,33 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     withCredentials: true,
                     headers,
                     onload(response) {
-                        if (response.status >= 200 && response.status < 400) resolve(response.responseText || '');
-                        else reject(new Error(`HTTP ${response.status}`));
+                        if (response.status >= 200 && response.status < 400) {
+                            resolve({
+                                text: response.responseText || '',
+                                finalUrl: response.finalUrl || url,
+                                status: response.status
+                            });
+                        } else {
+                            reject(new Error(`HTTP ${response.status}`));
+                        }
                     },
                     onerror() { reject(new Error('网络错误')); },
                     ontimeout() { reject(new Error('请求超时')); }
                 });
             });
         }
-        return fetch(url, { credentials: 'include', headers }).then(response => {
+        return fetch(url, { credentials: 'include', headers }).then(async response => {
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return response.text();
+            return {
+                text: await response.text(),
+                finalUrl: response.url || url,
+                status: response.status
+            };
         });
+    }
+
+    function httpGet(url, timeout, extraHeaders) {
+        return httpGetMeta(url, timeout, extraHeaders).then(res => res.text);
     }
 
     function toDoc(html) {
@@ -28558,6 +28575,31 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!html) return true;
         const head = html.slice(0, 5000);
         return /Just a moment|cf-browser-verification|challenge-platform|Enable JavaScript and cookies|Attention Required/i.test(head);
+    }
+
+    const LOGIN_PATH_RE = /\/(?:login|log-in|sign[-_]?in|sessions\/new|auth\/login)(?:\/|$)/i;
+
+    function isLoginUrl(url) {
+        if (!url) return false;
+        try {
+            return LOGIN_PATH_RE.test(new URL(String(url), location.origin).pathname);
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function isLoginPageDoc(doc, finalUrl) {
+        if (isLoginUrl(finalUrl)) return true;
+        if (!doc || !doc.querySelector) return false;
+        const canonical = doc.querySelector('link[rel="canonical"], meta[property="og:url"]');
+        const canonicalHref = canonical && (canonical.getAttribute('href') || canonical.getAttribute('content') || '');
+        if (isLoginUrl(canonicalHref)) return true;
+        if (doc.querySelector('a[href*="/logout"], form[action*="/logout"]')) return false;
+        const loginForm = doc.querySelector('form[action*="/login"], form[action*="/signin"], form[action*="/sign-in"]');
+        if (loginForm && loginForm.querySelector('input[type="password"]')) return true;
+        const scope = listScope(doc, CURRENT_SITE) || doc.body;
+        if (scope && scope.querySelector('input[type="password"]') && !scope.querySelector('video, .video-img-box, .thumbnail img, #list_videos_my_favourite_videos')) return true;
+        return false;
     }
 
     function frameHost() {
@@ -28877,7 +28919,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
             if (!useFrame) {
                 try {
-                    const html = await httpGet(url);
+                    const res = await httpGetMeta(url);
+                    const html = res.text;
                     if (isBlockedHtml(html)) {
                         if (sameOrigin) {
                             log('⚠️ 直连被站点拦截，改用页内框架读取');
@@ -28888,14 +28931,24 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         }
                     } else {
                         doc = toDoc(html);
-                        const probe = collectCards(doc, 'missav', url);
-                        if (!probe.length && sameOrigin) {
-                            log('⚠️ 直连没有解析到卡片，改用页内框架读取');
-                            useFrame = true;
-                            doc = null;
-                        } else if (!probe.length) {
-                            log('⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页');
-                            break;
+                        if (isLoginPageDoc(doc, res.finalUrl)) {
+                            if (sameOrigin && typeof gmXhr === 'function') {
+                                useFrame = true;
+                                doc = null;
+                            } else {
+                                log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                                break;
+                            }
+                        } else {
+                            const probe = collectCards(doc, 'missav', res.finalUrl || url);
+                            if (!probe.length && sameOrigin) {
+                                log('⚠️ 直连没有解析到卡片，改用页内框架读取');
+                                useFrame = true;
+                                doc = null;
+                            } else if (!probe.length) {
+                                log('⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页');
+                                break;
+                            }
                         }
                     }
                 } catch (error) {
@@ -28916,10 +28969,18 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     log(`⚠️ 第 ${page} 页加载超时`);
                     break;
                 }
+                if (isLoginPageDoc(frameDoc(frame), frameUrl(frame))) {
+                    log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                    break;
+                }
                 doc = await waitForCards(frame, 'missav', 8000);
                 if (!doc) doc = frameDoc(frame);
                 if (!doc) {
                     log('⚠️ 无法读取框架内容，请确认脚本运行在 MissAV 站点上');
+                    break;
+                }
+                if (isLoginPageDoc(doc, frameUrl(frame))) {
+                    log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
                     break;
                 }
             }
@@ -29460,10 +29521,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         for (; page <= 200; page++) {
             if (token.cancelled) break;
             const url = `${base}?page=${page}`;
+            let res = null;
             let html = '';
             let doc = null;
             try {
-                html = await httpGet(url);
+                res = await httpGetMeta(url);
+                html = res.text;
             } catch (error) {
                 log(`⚠️ 123AV 第 ${page} 页读取失败：${error.message}`);
                 break;
@@ -29473,6 +29536,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 break;
             }
             doc = toDoc(html);
+            if (isLoginPageDoc(doc, res && res.finalUrl)) {
+                log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                break;
+            }
             let cards = collectCards(doc, '123av', url);
             let retried = 0;
             while (!cards.length && retried < 2) {
@@ -31160,6 +31227,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (go) go.disabled = !ui.selected.size || running;
     }
 
+    function hasClassToken(cls, token) {
+        if (!cls || !token) return false;
+        return (` ${String(cls).trim().replace(/\s+/g, ' ')} `).includes(` ${token} `);
+    }
+
     function findFavoriteCandidates(doc) {
         if (!doc || !doc.querySelectorAll) return [];
         const list = [];
@@ -31171,6 +31243,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         for (const node of doc.querySelectorAll('button, a, [role="button"]')) {
             const attrs = Array.from(node.attributes || []).map(attr => `${attr.name}=${attr.value}`).join(' ');
             const cls = typeof node.className === 'string' ? node.className : '';
+            if (/showDropdown/i.test(attrs)) continue;
             if (/toggleSave/i.test(attrs)) {
                 push(node, 12);
                 continue;
@@ -31181,15 +31254,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 push(node, favType === '0' ? 14 : 12);
                 continue;
             }
-            if (/\b(?:text-primary|text-nord4)\b/.test(cls) && (node.textContent || '').indexOf('收藏') >= 0) {
-                push(node, 11);
-                continue;
-            }
             if (/\bfav\b/.test(cls) && /data-fav/i.test(attrs)) {
                 push(node, 11);
                 continue;
             }
-            if (node.closest && node.closest('nav, header, .navbar, .header, .menu, .sidebar')) continue;
+            if (node.closest && node.closest('nav, header, footer, .navbar, .header, .footer, .menu, .sidebar, [role="navigation"]')) continue;
+            if ((hasClassToken(cls, 'text-primary') || hasClassToken(cls, 'text-nord4')) && (node.textContent || '').indexOf('收藏') >= 0) {
+                push(node, 11);
+                continue;
+            }
             const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
             const icon = Array.from(node.querySelectorAll('i, svg, use')).map(child => `${child.getAttribute('class') || ''} ${child.getAttribute('xlink:href') || ''} ${child.getAttribute('fill') || ''}`).join(' ');
             if (/bookmark/i.test(icon) && !/heart/i.test(icon)) continue;
@@ -31218,8 +31291,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (favType === '1' || favType === '2') return 'unknown';
             return /\bactive\b/.test(cls) ? 'on' : 'off';
         }
-        if (/\btext-primary\b/.test(cls)) return 'on';
-        if (/\btext-nord4\b/.test(cls)) return 'off';
+        if (hasClassToken(cls, 'text-primary')) return 'on';
+        if (hasClassToken(cls, 'text-nord4')) return 'off';
         const all = `${text} ${cls} ${node.getAttribute('aria-pressed') || ''} ${node.getAttribute('aria-label') || ''} ${node.getAttribute('title') || ''}`;
         if (/已收藏|取消收藏|移除收藏|已加入/.test(all)) return 'on';
         if (/\b(is-active|favorited|saved|liked|selected)\b/i.test(cls)) return 'on';
