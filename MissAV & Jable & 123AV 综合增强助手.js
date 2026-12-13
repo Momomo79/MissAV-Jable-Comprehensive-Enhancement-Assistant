@@ -26,7 +26,9 @@
 // @match        *://m.missav.ai/*
 // @match        *://m.missav.live/*
 // @grant        GM_xmlhttpRequest
+// @grant        GM.xmlHttpRequest
 // @grant        GM_addStyle
+// @grant        GM.addStyle
 // @grant        GM_openInTab
 // @grant        unsafeWindow
 // @grant        GM_getValue
@@ -166,7 +168,7 @@
         const slug = rest[0].toLowerCase();
         if (!slug || JUNK_SEGMENTS.has(slug)) return false;
         if (/^(?:zh|en|ja|ko|cn|tw|pt|es)[-_](?:tw|cn|hk|us|gb|hans|hant|sg)$/i.test(slug)) return false;
-        if (/^(?:naughty|news|notice|announcement|blog|guide|tutorial|special)\b/i.test(slug)) return false;
+        if (/^(?:naughty(?:[-_]?\d+|\b)|(?:news|notice|announcement|blog|guide|tutorial|special)\b)/i.test(slug)) return false;
         if (/^(?:page|search|saved|actress|genre|maker|label|series|release|dmca|contact)$/.test(slug)) return false;
         if (slug.length < 2) return false;
         return true;
@@ -1405,11 +1407,92 @@
     ].join(',');
     const PLAY_ENTRY_SELECTORS = ACTIVE_SELECTORS.playEntry.slice();
     const clamp = (value, min, max) => (value < min ? min : value > max ? max : value);
+    const gmApi = typeof GM === 'object' && GM ? GM : null;
+    const gmXhr = typeof GM_xmlhttpRequest === 'function'
+        ? GM_xmlhttpRequest
+        : (gmApi && typeof gmApi.xmlHttpRequest === 'function' ? gmApi.xmlHttpRequest.bind(gmApi) : null);
+    const injectedStyleNodes = [];
+    let styleReappendScheduled = false;
+    const reappendInjectedStyles = () => {
+        const head = document.head || document.documentElement;
+        if (!head) return;
+        for (const node of injectedStyleNodes) {
+            if (node) {
+                try { head.appendChild(node); } catch (_) { }
+            }
+        }
+    };
+    const injectStyle = css => {
+        const text = String(css || '');
+        if (!text) return null;
+        if (typeof GM_addStyle === 'function') return GM_addStyle(text);
+        const mountAuthorStyle = () => {
+            const target = document.head || document.documentElement;
+            if (!target) return null;
+            const style = document.createElement('style');
+            style.setAttribute('data-av-helper-style', '1');
+            style.textContent = text;
+            target.appendChild(style);
+            injectedStyleNodes.push(style);
+            if (document.readyState === 'loading' && !styleReappendScheduled) {
+                styleReappendScheduled = true;
+                document.addEventListener('DOMContentLoaded', reappendInjectedStyles, { once: true });
+            }
+            return style;
+        };
+        try {
+            const node = mountAuthorStyle();
+            if (node) return node;
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', mountAuthorStyle, { once: true });
+                return null;
+            }
+        } catch (_) {
+        }
+        if (gmApi && typeof gmApi.addStyle === 'function') {
+            try {
+                return gmApi.addStyle(text);
+            } catch (_) {
+            }
+        }
+        return null;
+    };
+    const openTabCompat = (url, options) => {
+        const target = String(url || '');
+        if (!target) return null;
+        if (typeof GM_openInTab === 'function') {
+            try {
+                return GM_openInTab(target, options || { active: true });
+            } catch (_) { }
+        }
+        if (gmApi && typeof gmApi.openInTab === 'function') {
+            try {
+                return gmApi.openInTab(target, options || { active: true });
+            } catch (_) { }
+        }
+        try {
+            const origRec = window.open && window.open[Symbol.for('av-helper.windowOpenOrig')];
+            const rawOpen = origRec && typeof origRec.original === 'function' ? origRec.original : window.open;
+            const opened = typeof rawOpen === 'function' ? rawOpen.call(window, target, '_blank', 'noopener,noreferrer') : null;
+            if (opened) return opened;
+        } catch (_) { }
+        try {
+            const anchor = document.createElement('a');
+            anchor.href = target;
+            anchor.target = '_blank';
+            anchor.rel = 'noopener noreferrer';
+            anchor.style.display = 'none';
+            (document.body || document.documentElement).appendChild(anchor);
+            anchor.click();
+            setTimeout(() => anchor.remove(), 600);
+        } catch (_) { }
+        return null;
+    };
     const styleQueue = [];
     const queueStyle = css => { styleQueue.push(String(css)); };
     const flushStyles = () => {
         if (!styleQueue.length) return;
-        GM_addStyle(styleQueue.join('\n'));
+        injectStyle(styleQueue.join('\n'));
         styleQueue.length = 0;
     };
     const runtime = (() => {
@@ -3291,7 +3374,13 @@
         "临时显示全部": "Show all temporarily",
         "重置当前页筛选": "Reset page filters",
         "已临时显示全部，点击恢复过滤": "Showing all temporarily — click to restore filtering",
-        "恢复过滤": "Restore filtering"
+        "恢复过滤": "Restore filtering",
+        "iOS 网页全屏": "iOS page fullscreen",
+        "接管全屏键，全屏下支持长按加速与外挂字幕": "Use page fullscreen on iOS so hold-to-speed and external subtitles keep working",
+        "系统全屏": "Native fullscreen",
+        "退出全屏": "Exit fullscreen",
+        "📺 已进入网页全屏": "📺 Entered page fullscreen",
+        "📺 已退出网页全屏": "📺 Exited page fullscreen"
         },
         ja: {
         "播放": "再生",
@@ -4650,7 +4739,13 @@
         "临时显示全部": "一時的にすべて表示",
         "重置当前页筛选": "このページのフィルターをリセット",
         "已临时显示全部，点击恢复过滤": "一時的にすべて表示中 — クリックでフィルターに戻る",
-        "恢复过滤": "フィルターに戻す"
+        "恢复过滤": "フィルターに戻す",
+        "iOS 网页全屏": "iOS ページ全画面",
+        "接管全屏键，全屏下支持长按加速与外挂字幕": "全画面ボタンをページ全画面に切り替え、長押し倍速や外部字幕を維持",
+        "系统全屏": "システム全画面",
+        "退出全屏": "全画面を終了",
+        "📺 已进入网页全屏": "📺 ページ全画面を開始しました",
+        "📺 已退出网页全屏": "📺 ページ全画面を終了しました"
         }
     };
     let currentLang = (() => {
@@ -5431,6 +5526,7 @@
         wakeLock: store.getBool('wakeLock', true),
         mediaSession: store.getBool('mediaSession', true),
         doubleTapSeek: store.getBool('doubleTapSeek', true),
+        iosWebFullscreen: store.getBool('iosWebFullscreen', true),
         autoInfo: store.getBool('autoInfo', true),
         infoHub: store.getBool('infoHub', true),
         quickBar: store.getBool('quickBar', true),
@@ -5491,6 +5587,7 @@
         store.set('wakeLock', settings.wakeLock);
         store.set('mediaSession', settings.mediaSession);
         store.set('doubleTapSeek', settings.doubleTapSeek);
+        store.set('iosWebFullscreen', settings.iosWebFullscreen);
         store.set('autoInfo', settings.autoInfo);
         store.set('filterEnabled', settings.filterEnabled);
         store.set('filterMinDuration', settings.filterMinDuration);
@@ -6271,7 +6368,7 @@
             if (isFakeAppNotice(node)) hideAdNode(node);
         }
     }
-    const OWN_UI_GUARD = '[data-av-helper], .av-analytics-page, .av-actress-page, .av-cockpit-page, .custom-control-panel, .custom-quick-controls, .av-panel';
+    const OWN_UI_GUARD = '[data-av-helper], .av-analytics-page, .av-actress-page, .av-cockpit-page, .custom-control-panel, .custom-quick-controls, .av-panel, .av-webfs-host, .av-webfs-bar';
     const AD_SIGNATURE_RE = /(?:^|[\s_-])(?:ad|ads|adv|advert|adserver|popup|popunder|sponsor|traffic|campaign)/i;
     const AD_SAFE_CLOSEST = '.plyr, .av-info-section, .av-panel, .av-quick, .av-cockpit, .av-ext-links, .av-hub-tabs';
     const AD_OVERLAY_TAG_RE = /^(?:DIV|ASIDE|SECTION|A|INS)$/;
@@ -6900,6 +6997,128 @@
         .avx-tap-hud-host { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 27; }
         .avx-tap-hud { display: none; align-items: center; justify-content: center; padding: 10px 20px; border-radius: 9999px; background: rgba(10,10,10,.82); border: 1px solid rgba(255,255,255,.16); color: #ededed; font: 600 15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; letter-spacing: .3px; box-shadow: 0 4px 20px rgba(0,0,0,.5); pointer-events: none; user-select: none; -webkit-user-select: none; }
         @keyframes avx-speed-hud-pulse { from { transform: scale(1); } to { transform: scale(1.03); } }
+        [data-av-hold-bound="1"], [data-av-hold-bound="1"] *:not(input):not(textarea),
+        .plyr, .plyr *:not(input):not(textarea),
+        .custom-quick-controls, .custom-quick-controls * {
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            -webkit-touch-callout: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html[data-av-hold-pending="1"], html[data-av-hold-pending="1"] *:not(input):not(textarea),
+        html[data-av-accelerating="1"], html[data-av-accelerating="1"] *:not(input):not(textarea) {
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            -webkit-touch-callout: none !important;
+        }
+        html.av-webfs-active, html.av-webfs-active body {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+        html.av-webfs-active .avx2.panel-collapsed { display: none !important; }
+        .av-webfs-ancestor {
+            position: static !important;
+            transform: none !important;
+            filter: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            perspective: none !important;
+            contain: none !important;
+            overflow: visible !important;
+            z-index: auto !important;
+            clip-path: none !important;
+            mask: none !important;
+            -webkit-mask: none !important;
+        }
+        .av-webfs-host {
+            position: fixed !important;
+            inset: 0 !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            background: #000 !important;
+            z-index: 2147483630 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            overflow: hidden !important;
+        }
+        .av-webfs-host .plyr__video-wrapper,
+        .av-webfs-host.plyr__video-wrapper {
+            position: relative !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            padding-bottom: 0 !important;
+            aspect-ratio: auto !important;
+            background: #000 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .av-webfs-host video {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: contain !important;
+        }
+        .av-webfs-host .plyr__controls {
+            padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+            padding-left: max(12px, env(safe-area-inset-left)) !important;
+            padding-right: max(12px, env(safe-area-inset-right)) !important;
+            z-index: 30 !important;
+        }
+        html.av-webfs-active .avx-speed-hud-host {
+            padding-top: max(20px, env(safe-area-inset-top)) !important;
+        }
+        .av-webfs-bar {
+            position: absolute !important;
+            top: max(12px, env(safe-area-inset-top)) !important;
+            right: max(14px, env(safe-area-inset-right)) !important;
+            z-index: 35 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            opacity: 1;
+            transition: opacity .22s ease !important;
+            pointer-events: auto !important;
+        }
+        .av-webfs-bar.is-dim {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        .av-webfs-btn {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 5px !important;
+            min-height: 34px !important;
+            padding: 0 12px !important;
+            border-radius: 999px !important;
+            border: 1px solid rgba(255,255,255,.22) !important;
+            background: rgba(15,18,28,.72) !important;
+            color: #f8fafc !important;
+            font: 600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+            box-shadow: 0 4px 16px rgba(0,0,0,.45) !important;
+            cursor: pointer !important;
+            white-space: nowrap !important;
+        }
+        .av-webfs-btn:active { transform: scale(.96); }
         .av-resume-toast { display: inline-flex; align-items: center; gap: 12px; padding: 10px 14px 10px 18px; border-radius: 9999px; background: rgba(10,10,10,.88); border: 1px solid rgba(255,255,255,.16); color: #ededed; box-shadow: 0 6px 24px rgba(0,0,0,.5); pointer-events: auto; user-select: none; -webkit-user-select: none; font: 500 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; }
         .av-resume-toast-text { white-space: nowrap; }
         .av-resume-toast-pos { color: #50e3c2; font-family: ui-monospace,Consolas,monospace; font-weight: 600; }
@@ -7399,24 +7618,64 @@
     function hideSpeedHud() {
         if (state.hudEl) state.hudEl.style.display = 'none';
     }
+    function clearTextSelection() {
+        try {
+            const sel = window.getSelection && window.getSelection();
+            if (sel && sel.rangeCount && typeof sel.removeAllRanges === 'function') sel.removeAllRanges();
+        } catch (error) {
+            debugLog(error);
+        }
+    }
     function cancelHold() {
         clearTimeout(state.holdTimer);
         state.holdTimer = 0;
+        state.holdPointerId = -1;
+        delete document.documentElement.dataset.avHoldPending;
         if (!state.holdingSpeed) return;
         state.holdingSpeed = false;
         hideSpeedHud();
         delete document.documentElement.dataset.avAccelerating;
+        clearTextSelection();
         const video = state.video;
         if (video?.isConnected) video.playbackRate = state.speedBeforeAccelerate;
         state.suppressClickUntil = performance.now() + HOLD_CLICK_SUPPRESS;
     }
-    const HOLD_GUARD = '.custom-quick-controls, .custom-control-panel, .custom-ui-layer, .custom-subtitle, .avx-speed-hud-host, .av-info-section, .lightbox-layer, .plyr__controls, button, input, select, textarea, a, [role="button"]';
+    const HOLD_GUARD = '.custom-quick-controls, .custom-control-panel, .custom-ui-layer, .custom-subtitle, .avx-speed-hud-host, .av-info-section, .lightbox-layer, .plyr__controls, .av-webfs-bar, button, input, select, textarea, a, [role="button"]';
+    let holdGlobalBound = false;
+    function bindHoldGlobalGuards() {
+        if (holdGlobalBound) return;
+        holdGlobalBound = true;
+        document.addEventListener('selectstart', event => {
+            if (state.holdingSpeed || state.holdTimer || document.documentElement.dataset.avHoldPending === '1') {
+                event.preventDefault();
+            }
+        }, true);
+        const endGlobal = event => {
+            if (event && event.pointerId !== undefined && state.holdPointerId !== -1 && event.pointerId !== state.holdPointerId) return;
+            if (state.holdingSpeed || state.holdTimer || document.documentElement.dataset.avHoldPending === '1') cancelHold();
+        };
+        window.addEventListener('pointerup', endGlobal, { passive: true });
+        window.addEventListener('pointercancel', endGlobal, { passive: true });
+        window.addEventListener('touchend', endGlobal, { passive: true });
+        window.addEventListener('touchcancel', endGlobal, { passive: true });
+        window.addEventListener('blur', endGlobal, { passive: true });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') endGlobal();
+        }, { passive: true });
+        document.addEventListener('click', event => {
+            if (performance.now() < state.suppressClickUntil && state.container?.contains?.(event.target)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+    }
     function setupHoldAccelerate(container) {
+        bindHoldGlobalGuards();
         if (container.dataset?.avHoldBound === '1') return;
         container.dataset.avHoldBound = '1';
         container.addEventListener('pointerdown', event => {
             if (!settings.holdAccelerate) return;
-            if (event.button !== 0) return;
+            if (event.button !== undefined && event.button !== 0) return;
             const video = state.video;
             if (!video || !video.isConnected || video.paused) return;
             if (event.target?.closest?.(HOLD_GUARD)) return;
@@ -7424,9 +7683,13 @@
             state.holdPointerId = event.pointerId;
             state.holdStartX = event.clientX;
             state.holdStartY = event.clientY;
+            document.documentElement.dataset.avHoldPending = '1';
             state.holdTimer = setTimeout(() => {
                 state.holdTimer = 0;
-                if (!state.video || state.video.paused) return;
+                if (!state.video || state.video.paused) {
+                    delete document.documentElement.dataset.avHoldPending;
+                    return;
+                }
                 if (event.pointerType === 'mouse') {
                     try {
                         container.setPointerCapture?.(event.pointerId);
@@ -7437,14 +7700,26 @@
                 state.holdingSpeed = true;
                 state.speedBeforeAccelerate = Number.isFinite(state.video.playbackRate) ? state.video.playbackRate : 1;
                 document.documentElement.dataset.avAccelerating = '1';
+                clearTextSelection();
                 state.video.playbackRate = settings.accelerationRate;
                 showSpeedHud();
             }, HOLD_DELAY);
         });
         container.addEventListener('pointermove', event => {
             if (event.pointerId !== state.holdPointerId) return;
-            if (Math.hypot(event.clientX - state.holdStartX, event.clientY - state.holdStartY) > HOLD_CANCEL_DISTANCE) cancelHold();
+            if (!state.holdingSpeed && Math.hypot(event.clientX - state.holdStartX, event.clientY - state.holdStartY) > HOLD_CANCEL_DISTANCE) cancelHold();
         }, { passive: true });
+        container.addEventListener('touchstart', event => {
+            if (event.touches && event.touches.length > 1) cancelHold();
+        }, { passive: true });
+        container.addEventListener('touchmove', event => {
+            if (state.holdingSpeed && event.cancelable) event.preventDefault();
+        }, { passive: false });
+        container.addEventListener('contextmenu', event => {
+            if (state.holdingSpeed || state.holdTimer || performance.now() < state.suppressClickUntil || (AV_PLATFORM.isMobile && settings.holdAccelerate && !event.target?.closest?.(HOLD_GUARD))) {
+                event.preventDefault();
+            }
+        });
         const endHoldPointer = event => {
             if (event.pointerId === state.holdPointerId) cancelHold();
             try {
@@ -7456,7 +7731,7 @@
         container.addEventListener('pointerup', endHoldPointer);
         container.addEventListener('pointercancel', endHoldPointer);
         container.addEventListener('pointerleave', event => {
-            if (event.pointerId === state.holdPointerId) cancelHold();
+            if (event.pointerType === 'mouse' && event.pointerId === state.holdPointerId) cancelHold();
         });
         container.addEventListener('click', event => {
             if (performance.now() < state.suppressClickUntil) {
@@ -7704,6 +7979,10 @@
             if (!AV_PLATFORM.isMobile) return;
             if (!settings.doubleTapSeek) return;
             if (event.button !== undefined && event.button !== 0) return;
+            if (state.holdingSpeed || performance.now() < state.suppressClickUntil) {
+                state.tapLastAt = 0;
+                return;
+            }
             const video = state.video;
             if (!video || !video.isConnected) return;
             if (event.target?.closest?.(HOLD_GUARD)) return;
@@ -7742,6 +8021,197 @@
         container.addEventListener('pointercancel', () => {
             state.tapLastAt = 0;
         }, { passive: true });
+    }
+    const WEBFS_CLASS = 'av-webfs-active';
+    const WEBFS_HOST_CLASS = 'av-webfs-host';
+    const WEBFS_ANCESTOR_CLASS = 'av-webfs-ancestor';
+    const WEBFS_BTN_SELECTOR = '[data-plyr="fullscreen"], .vjs-fullscreen-control, .jw-icon-fullscreen, button[class*="fullscreen" i], [role="button"][class*="fullscreen" i], button[aria-label*="fullscreen" i], button[aria-label*="全屏"]';
+    let webFullscreenState = null;
+    let webFullscreenBound = false;
+    function isIosDevice() {
+        const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        return /iPhone|iPad|iPod/i.test(ua) || Boolean(AV_PLATFORM.flags && AV_PLATFORM.flags.iPadOS);
+    }
+    function supportsNativeDomFullscreen() {
+        return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    }
+    function iosWebFullscreenEligible() {
+        return Boolean(AV_PLATFORM.isMobile && !IN_IFRAME && (isIosDevice() || !supportsNativeDomFullscreen()));
+    }
+    function iosWebFullscreenEnabled() {
+        return Boolean(settings.iosWebFullscreen && iosWebFullscreenEligible());
+    }
+    function webFullscreenActive() {
+        return Boolean(webFullscreenState && webFullscreenState.host && webFullscreenState.host.isConnected);
+    }
+    function webFullscreenHost(video) {
+        const target = video || state.video;
+        if (!target || !target.isConnected) return state.container?.isConnected ? state.container : null;
+        return (
+            target.closest('.plyr, .video-js, .artplayer, .dplayer, .jwplayer') ||
+            (state.container && state.container.isConnected ? state.container : null) ||
+            playerContainer(target)
+        );
+    }
+    function nativeVideoFullscreenSupported(video) {
+        return Boolean(video && (typeof video.webkitEnterFullscreen === 'function' || typeof video.webkitSetPresentationMode === 'function'));
+    }
+    function enterNativeFullscreen(video) {
+        if (!video) return false;
+        try {
+            if (typeof video.webkitEnterFullscreen === 'function') {
+                video.webkitEnterFullscreen();
+                return true;
+            }
+            if (typeof video.webkitSetPresentationMode === 'function') {
+                video.webkitSetPresentationMode('fullscreen');
+                return true;
+            }
+        } catch (error) {
+            debugLog(error, 'native-fs');
+        }
+        return false;
+    }
+    function scheduleWebFullscreenBarFade() {
+        const current = webFullscreenState;
+        if (!current || !current.bar) return;
+        clearTimeout(current.hideTimer);
+        current.hideTimer = 0;
+        current.bar.classList.remove('is-dim');
+        if (current.video && current.video.paused) return;
+        current.hideTimer = setTimeout(() => {
+            if (webFullscreenState !== current || !current.bar) return;
+            if (current.video && current.video.paused) return;
+            current.bar.classList.add('is-dim');
+        }, 3500);
+    }
+    function setWebFullscreen(on, options = {}) {
+        const want = Boolean(on);
+        const current = webFullscreenState;
+        if (!want) {
+            if (!current) return false;
+            clearTimeout(current.hideTimer);
+            if (current.host && current.wakeHandler) current.host.removeEventListener('pointerup', current.wakeHandler, true);
+            if (current.video && current.pauseHandler) current.video.removeEventListener('pause', current.pauseHandler);
+            if (current.video && current.playHandler) current.video.removeEventListener('play', current.playHandler);
+            if (current.resizeHandler) {
+                window.removeEventListener('resize', current.resizeHandler);
+                window.removeEventListener('orientationchange', current.resizeHandler);
+            }
+            if (current.bar) current.bar.remove();
+            if (current.host) current.host.classList.remove(WEBFS_HOST_CLASS);
+            for (const node of current.ancestors || []) {
+                if (node && node.classList) node.classList.remove(WEBFS_ANCESTOR_CLASS);
+            }
+            document.documentElement.classList.remove(WEBFS_CLASS);
+            webFullscreenState = null;
+            try {
+                document.dispatchEvent(new CustomEvent('av-webfs-change', { detail: { active: false } }));
+            } catch (_) {
+            }
+            syncFrameLayers();
+            syncSubtitleGeometry(true);
+            fitQuickControls();
+            if (!options.silent) log(t('📺 已退出网页全屏'));
+            return false;
+        }
+        if (current && current.host && current.host.isConnected) {
+            scheduleWebFullscreenBarFade();
+            return true;
+        }
+        const video = state.video;
+        const host = webFullscreenHost(video);
+        if (!host || !host.isConnected) return false;
+        if (theaterState) setTheater(false, { silent: true });
+        if (video) {
+            try {
+                video.playsInline = true;
+                video.setAttribute('playsinline', '');
+                video.setAttribute('webkit-playsinline', '');
+            } catch (_) {
+            }
+        }
+        const ancestors = [];
+        let parent = host.parentElement;
+        while (parent && parent !== document.body && parent !== document.documentElement) {
+            parent.classList.add(WEBFS_ANCESTOR_CLASS);
+            ancestors.push(parent);
+            parent = parent.parentElement;
+        }
+        host.classList.add(WEBFS_HOST_CLASS);
+        document.documentElement.classList.add(WEBFS_CLASS);
+        const bar = document.createElement('div');
+        bar.className = 'av-webfs-bar';
+        if (nativeVideoFullscreenSupported(video)) {
+            const nativeBtn = createButton(t('系统全屏'), 'av-webfs-btn');
+            nativeBtn.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                setWebFullscreen(false, { silent: true });
+                enterNativeFullscreen(video);
+            });
+            bar.appendChild(nativeBtn);
+        }
+        const exitBtn = createButton(`✕ ${t('退出全屏')}`, 'av-webfs-btn');
+        exitBtn.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            setWebFullscreen(false);
+        });
+        bar.appendChild(exitBtn);
+        host.appendChild(bar);
+        const wakeHandler = event => {
+            if (state.holdingSpeed || performance.now() < state.suppressClickUntil) return;
+            if (event && event.target?.closest?.('.av-webfs-bar')) return;
+            scheduleWebFullscreenBarFade();
+        };
+        const pauseHandler = () => scheduleWebFullscreenBarFade();
+        const playHandler = () => scheduleWebFullscreenBarFade();
+        const resizeHandler = () => {
+            syncFrameLayers();
+            syncSubtitleGeometry(true);
+            fitQuickControls();
+        };
+        host.addEventListener('pointerup', wakeHandler, { passive: true, capture: true });
+        if (video) {
+            video.addEventListener('pause', pauseHandler, { passive: true });
+            video.addEventListener('play', playHandler, { passive: true });
+        }
+        window.addEventListener('resize', resizeHandler, { passive: true });
+        window.addEventListener('orientationchange', resizeHandler, { passive: true });
+        webFullscreenState = { host, video, ancestors, bar, hideTimer: 0, wakeHandler, pauseHandler, playHandler, resizeHandler };
+        scheduleWebFullscreenBarFade();
+        try {
+            document.dispatchEvent(new CustomEvent('av-webfs-change', { detail: { active: true } }));
+        } catch (_) {
+        }
+        syncFrameLayers();
+        syncSubtitleGeometry(true);
+        fitQuickControls();
+        if (!options.silent) log(t('📺 已进入网页全屏'));
+        return true;
+    }
+    function setupIosWebFullscreen() {
+        if (webFullscreenBound) return;
+        webFullscreenBound = true;
+        document.addEventListener('click', event => {
+            if (!iosWebFullscreenEnabled()) return;
+            const el = event.target && event.target.nodeType === 1 ? event.target : event.target && event.target.parentElement;
+            const btn = el && el.closest ? el.closest(WEBFS_BTN_SELECTOR) : null;
+            if (!btn) return;
+            if (btn.closest('.av-webfs-bar, .custom-control-panel, .custom-ui-layer')) return;
+            const host = webFullscreenHost();
+            if (!host || !host.contains(btn)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            setWebFullscreen(!webFullscreenActive());
+        }, true);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && webFullscreenActive()) {
+                event.preventDefault();
+                setWebFullscreen(false);
+            }
+        }, true);
     }
     function createButton(text, className = '') {
         const button = document.createElement('button');
@@ -8279,12 +8749,13 @@ html[lang="ja"] .custom-control-panel[style*="width: 340px"] :where(.avx2) .avx-
 :where(.avx2) .avx-sl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; gap: 8px; }
 :where(.avx2) .avx-sl-h b { font-size: 12px; font-weight: 500; color: #dbe3f0; }
 :where(.avx2) .avx-sl-h .avx-unit { font-size: 11px; color: var(--muted); margin-left: 3px; }
-:where(.avx2) .avx-num {
+:where(.avx2) .avx-num,
+.avx2 input.avx-num {
     font-size: 11px; color: #cfdaef; font-variant-numeric: tabular-nums;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07);
     border-radius: 6px; padding: 2px 7px; min-width: 48px; text-align: center; flex: 0 0 auto;
 }
-:where(.avx2) input.avx-num {
+.avx2 input.avx-num {
     font-family: inherit; font-size: 11px; box-sizing: border-box; width: 64px; min-width: 52px;
     appearance: none; -webkit-appearance: none; cursor: text; line-height: 1.2;
 }
@@ -8986,7 +9457,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const uiVarsApplied = new WeakMap();
     function applyUiStyles() {
         if (!uiStylesApplied) {
-            GM_addStyle(UI_THEME_CSS);
+            injectStyle(UI_THEME_CSS);
             uiStylesApplied = true;
         }
         const mobile = AV_PLATFORM.isMobile;
@@ -9752,7 +10223,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-follow-dot--capsule { position: static; top: auto; right: auto; order: 99; margin-left: 2px; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 999px; box-shadow: none; font-size: 11px; }
 .avx-tab, .avx-capsule, .avx-tabs { overflow: visible; }
 .avx-follow-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; }
+.avx-follow-actions > button { flex: 1 1 auto; justify-content: center; }
+.avx-follow-input,
+.avx2 input.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; }
 .avx-follow-input::placeholder { color: var(--muted); }
 .avx-follow-hint { font-size: 11px; color: var(--muted); margin: 6px 0 0; min-height: 14px; }
 .avx-follow-hint.is-error { color: #f87171; }
@@ -9781,14 +10254,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-follow-fav { width: 17px; height: 17px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 11px; line-height: 17px; cursor: pointer; }
 .avx-follow-fav:hover { background: rgba(244,114,182,.18); color: #f472b6; }
 .avx-follow-fav.is-on { color: #f472b6; }
-.avx-follow-empty { padding: 18px 8px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.avx-follow-empty { grid-column: 1 / -1; padding: 24px 12px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
 .av-follow-page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin: 4px 4px 4px 12px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
 .av-follow-page-btn:hover { background: rgba(244,114,182,.26); }
 .av-follow-page-btn.is-on { background: #f472b6; border-color: #f472b6; color: #45142c; }
 .av-follow-page-btn svg { width: 13px; height: 13px; }
 `;
         try {
-            GM_addStyle(css);
+            injectStyle(css);
         } catch (error) {
             debugLog(error, 'follow-style');
         }
@@ -10177,7 +10650,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const hint = document.createElement('p');
         hint.className = 'avx-follow-hint';
         const actions = document.createElement('div');
-        actions.className = 'avx-follow-tools';
+        actions.className = 'avx-follow-tools avx-follow-actions';
         const fromPageBtn = avxBtn(t('关注本页'), { small: true, variant: 'primary' });
         const checkBtn = avxBtn(t('检查更新'), { small: true });
         const pickBtn = avxBtn(t('批量'), { small: true, variant: 'ghost' });
@@ -10808,6 +11281,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     });
     state.theaterSwitch = theaterRow.querySelector('.avx-sw');
     behaveCard.appendChild(theaterRow);
+    if (iosWebFullscreenEligible()) {
+        behaveCard.appendChild(avxSwitchRow(t('iOS 网页全屏'), t('接管全屏键，全屏下支持长按加速与外挂字幕'), settings.iosWebFullscreen, on => {
+            settings.iosWebFullscreen = on;
+            store.set('iosWebFullscreen', on);
+            if (!on && webFullscreenActive()) setWebFullscreen(false);
+        }));
+    }
 
     const sharpRow = avxEl('div', 'avx-chips');
     const sharpChips = [];
@@ -11491,7 +11971,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     function quickFullscreenRoot() {
         const root = document.fullscreenElement || document.webkitFullscreenElement;
-        return root && root !== document.documentElement ? root : null;
+        if (root && root !== document.documentElement) return root;
+        if (webFullscreenState && webFullscreenState.host && webFullscreenState.host.isConnected) return webFullscreenState.host;
+        return null;
     }
     function quickAnchorPlayer() {
         const root = quickFullscreenRoot();
@@ -12008,6 +12490,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         };
         runtime.on(document, 'fullscreenchange', sync);
         runtime.on(document, 'webkitfullscreenchange', sync);
+        runtime.on(document, 'av-webfs-change', sync);
     }
     function setupQuickAutoHide() {
         const { container, quick, video } = state;
@@ -13126,6 +13609,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             setTimeout(() => syncSubtitleGeometry(true), 320);
             return false;
         }
+        if (webFullscreenActive()) setWebFullscreen(false, { silent: true });
         const host = theaterVideoHost();
         if (!host) {
             syncTheaterSwitch(false);
@@ -13710,7 +14194,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             log(`❌ ${source.label} 失败: ${error.message}`);
             if (source.web && key !== 'xunlei') {
                 log(`🌐 已打开 ${source.label} 搜索页`);
-                GM_openInTab(subtitleSourceSearchUrl(source, code), { active: true });
+                openTabCompat(subtitleSourceSearchUrl(source, code), { active: true });
             }
         }
     }
@@ -13801,7 +14285,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (data !== null) options.data = data;
             if (responseType) options.responseType = responseType;
             if (anonymous) options.anonymous = true;
-            GM_xmlhttpRequest(options);
+            if (typeof gmXhr !== 'function') {
+                reject(Object.assign(new Error('网络错误'), { network: true }));
+                return;
+            }
+            gmXhr(options);
         });
     }
     function gmSend(url, options = {}) {
@@ -14604,7 +15092,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (item.external) {
                 acts.appendChild(makeAct(t('打开'), true, t('在新标签页打开字幕详情页'), () => {
                     closeSubtitlePicker();
-                    GM_openInTab(item.url, { active: true });
+                    openTabCompat(item.url, { active: true });
                 }));
             } else {
                 acts.appendChild(makeAct(t('应用'), true, t('加载这条字幕并立即显示'), () => loadRemoteSubtitle(item.url, item.name)));
@@ -14616,7 +15104,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 if (event.target && event.target.closest && event.target.closest('.avx-subtitle-picker-acts')) return;
                 if (item.external) {
                     closeSubtitlePicker();
-                    GM_openInTab(item.url, { active: true });
+                    openTabCompat(item.url, { active: true });
                     return;
                 }
                 loadRemoteSubtitle(item.url, item.name);
@@ -18516,7 +19004,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         const height = src.match(/(\d{3})\s*cm/i) || src.match(/身高\s*[:：]?\s*(\d{2,3})/);
         if (height && Number(height[1]) >= 120 && Number(height[1]) <= 210) fields.height = `${height[1]}cm`;
-        const tri = src.match(/(?<![\d/-])(\d{2,3})([A-K])?\s*-\s*(\d{2,3})\s*-\s*(\d{2,3})(?![\d/-])/);
+        const tri = src.match(/(?:^|[^\d/-])(\d{2,3})([A-K])?\s*-\s*(\d{2,3})\s*-\s*(\d{2,3})(?![\d/-])/);
         if (tri) {
             let bust = Number(tri[1]);
             let waist = Number(tri[3]);
@@ -20404,6 +20892,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.video = video;
         state.container = container;
         if (theaterState && theaterState.host !== container) setTheater(false, { silent: true });
+        if (webFullscreenState && webFullscreenState.host !== webFullscreenHost(video)) setWebFullscreen(false, { silent: true });
         state.bound = true;
         armVisibilityGuard();
         av123BridgeBindVideo(video);
@@ -20444,6 +20933,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         setupHoldAccelerate(container);
         setupDoubleTapSeek(container);
+        setupIosWebFullscreen();
         setupWakeLock(video);
         setupMediaSession(video);
         setupAutoMaxQuality(video);
@@ -21231,7 +21721,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function applyCockpitStyles() {
         if (cockpitCssApplied) return;
         cockpitCssApplied = true;
-        GM_addStyle(COCKPIT_CSS);
+        injectStyle(COCKPIT_CSS);
     }
 
     const WATCHED_KEY_BASE = 'watchedList';
@@ -27990,6 +28480,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const seen = new Set();
         const anchors = scope.querySelectorAll('a[href]');
         for (const anchor of anchors) {
+            if (anchor.closest && anchor.closest('nav, header, footer, .navbar, .header, .footer, .menu, .drawer, [role="navigation"]')) continue;
             const raw = anchor.getAttribute('href') || '';
             if (!raw || /^(?:#|javascript:|mailto:|tel:)/i.test(raw)) continue;
             const url = absUrl(raw, baseUrl || location.origin);
@@ -28451,33 +28942,48 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return run;
     }
 
-    function httpGet(url, timeout, extraHeaders) {
+    function httpGetMeta(url, timeout, extraHeaders) {
         const limit = timeout || 20000;
         const headers = Object.assign({
             Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.6'
         }, extraHeaders || {});
-        if (typeof GM_xmlhttpRequest === 'function') {
+        if (typeof gmXhr === 'function') {
             return new Promise((resolve, reject) => {
-                GM_xmlhttpRequest({
+                gmXhr({
                     method: 'GET',
                     url,
                     timeout: limit,
                     withCredentials: true,
                     headers,
                     onload(response) {
-                        if (response.status >= 200 && response.status < 400) resolve(response.responseText || '');
-                        else reject(new Error(`HTTP ${response.status}`));
+                        if (response.status >= 200 && response.status < 400) {
+                            resolve({
+                                text: response.responseText || '',
+                                finalUrl: response.finalUrl || url,
+                                status: response.status
+                            });
+                        } else {
+                            reject(new Error(`HTTP ${response.status}`));
+                        }
                     },
                     onerror() { reject(new Error('网络错误')); },
                     ontimeout() { reject(new Error('请求超时')); }
                 });
             });
         }
-        return fetch(url, { credentials: 'include', headers }).then(response => {
+        return fetch(url, { credentials: 'include', headers }).then(async response => {
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return response.text();
+            return {
+                text: await response.text(),
+                finalUrl: response.url || url,
+                status: response.status
+            };
         });
+    }
+
+    function httpGet(url, timeout, extraHeaders) {
+        return httpGetMeta(url, timeout, extraHeaders).then(res => res.text);
     }
 
     function toDoc(html) {
@@ -28492,6 +28998,31 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!html) return true;
         const head = html.slice(0, 5000);
         return /Just a moment|cf-browser-verification|challenge-platform|Enable JavaScript and cookies|Attention Required/i.test(head);
+    }
+
+    const LOGIN_PATH_RE = /\/(?:login|log-in|sign[-_]?in|sessions\/new|auth\/login)(?:\/|$)/i;
+
+    function isLoginUrl(url) {
+        if (!url) return false;
+        try {
+            return LOGIN_PATH_RE.test(new URL(String(url), location.origin).pathname);
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function isLoginPageDoc(doc, finalUrl) {
+        if (isLoginUrl(finalUrl)) return true;
+        if (!doc || !doc.querySelector) return false;
+        const canonical = doc.querySelector('link[rel="canonical"], meta[property="og:url"]');
+        const canonicalHref = canonical && (canonical.getAttribute('href') || canonical.getAttribute('content') || '');
+        if (isLoginUrl(canonicalHref)) return true;
+        if (doc.querySelector('a[href*="/logout"], form[action*="/logout"]')) return false;
+        const loginForm = doc.querySelector('form[action*="/login"], form[action*="/signin"], form[action*="/sign-in"]');
+        if (loginForm && loginForm.querySelector('input[type="password"]')) return true;
+        const scope = listScope(doc, CURRENT_SITE) || doc.body;
+        if (scope && scope.querySelector('input[type="password"]') && !scope.querySelector('video, .video-img-box, .thumbnail img, #list_videos_my_favourite_videos')) return true;
+        return false;
     }
 
     function frameHost() {
@@ -28811,7 +29342,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
             if (!useFrame) {
                 try {
-                    const html = await httpGet(url);
+                    const res = await httpGetMeta(url);
+                    const html = res.text;
                     if (isBlockedHtml(html)) {
                         if (sameOrigin) {
                             log('⚠️ 直连被站点拦截，改用页内框架读取');
@@ -28822,14 +29354,24 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         }
                     } else {
                         doc = toDoc(html);
-                        const probe = collectCards(doc, 'missav', url);
-                        if (!probe.length && sameOrigin) {
-                            log('⚠️ 直连没有解析到卡片，改用页内框架读取');
-                            useFrame = true;
-                            doc = null;
-                        } else if (!probe.length) {
-                            log('⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页');
-                            break;
+                        if (isLoginPageDoc(doc, res.finalUrl)) {
+                            if (sameOrigin && typeof gmXhr === 'function') {
+                                useFrame = true;
+                                doc = null;
+                            } else {
+                                log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                                break;
+                            }
+                        } else {
+                            const probe = collectCards(doc, 'missav', res.finalUrl || url);
+                            if (!probe.length && sameOrigin) {
+                                log('⚠️ 直连没有解析到卡片，改用页内框架读取');
+                                useFrame = true;
+                                doc = null;
+                            } else if (!probe.length) {
+                                log('⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页');
+                                break;
+                            }
                         }
                     }
                 } catch (error) {
@@ -28850,10 +29392,18 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     log(`⚠️ 第 ${page} 页加载超时`);
                     break;
                 }
+                if (isLoginPageDoc(frameDoc(frame), frameUrl(frame))) {
+                    log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                    break;
+                }
                 doc = await waitForCards(frame, 'missav', 8000);
                 if (!doc) doc = frameDoc(frame);
                 if (!doc) {
                     log('⚠️ 无法读取框架内容，请确认脚本运行在 MissAV 站点上');
+                    break;
+                }
+                if (isLoginPageDoc(doc, frameUrl(frame))) {
+                    log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
                     break;
                 }
             }
@@ -29394,10 +29944,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         for (; page <= 200; page++) {
             if (token.cancelled) break;
             const url = `${base}?page=${page}`;
+            let res = null;
             let html = '';
             let doc = null;
             try {
-                html = await httpGet(url);
+                res = await httpGetMeta(url);
+                html = res.text;
             } catch (error) {
                 log(`⚠️ 123AV 第 ${page} 页读取失败：${error.message}`);
                 break;
@@ -29407,6 +29959,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 break;
             }
             doc = toDoc(html);
+            if (isLoginPageDoc(doc, res && res.finalUrl)) {
+                log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                break;
+            }
             let cards = collectCards(doc, '123av', url);
             let retried = 0;
             while (!cards.length && retried < 2) {
@@ -31094,6 +31650,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (go) go.disabled = !ui.selected.size || running;
     }
 
+    function hasClassToken(cls, token) {
+        if (!cls || !token) return false;
+        return (` ${String(cls).trim().replace(/\s+/g, ' ')} `).includes(` ${token} `);
+    }
+
     function findFavoriteCandidates(doc) {
         if (!doc || !doc.querySelectorAll) return [];
         const list = [];
@@ -31105,6 +31666,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         for (const node of doc.querySelectorAll('button, a, [role="button"]')) {
             const attrs = Array.from(node.attributes || []).map(attr => `${attr.name}=${attr.value}`).join(' ');
             const cls = typeof node.className === 'string' ? node.className : '';
+            if (/showDropdown/i.test(attrs)) continue;
             if (/toggleSave/i.test(attrs)) {
                 push(node, 12);
                 continue;
@@ -31115,15 +31677,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 push(node, favType === '0' ? 14 : 12);
                 continue;
             }
-            if (/\b(?:text-primary|text-nord4)\b/.test(cls) && (node.textContent || '').indexOf('收藏') >= 0) {
-                push(node, 11);
-                continue;
-            }
             if (/\bfav\b/.test(cls) && /data-fav/i.test(attrs)) {
                 push(node, 11);
                 continue;
             }
-            if (node.closest && node.closest('nav, header, .navbar, .header, .menu, .sidebar')) continue;
+            if (node.closest && node.closest('nav, header, footer, .navbar, .header, .footer, .menu, .sidebar, [role="navigation"]')) continue;
+            if ((hasClassToken(cls, 'text-primary') || hasClassToken(cls, 'text-nord4')) && (node.textContent || '').indexOf('收藏') >= 0) {
+                push(node, 11);
+                continue;
+            }
             const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
             const icon = Array.from(node.querySelectorAll('i, svg, use')).map(child => `${child.getAttribute('class') || ''} ${child.getAttribute('xlink:href') || ''} ${child.getAttribute('fill') || ''}`).join(' ');
             if (/bookmark/i.test(icon) && !/heart/i.test(icon)) continue;
@@ -31152,8 +31714,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (favType === '1' || favType === '2') return 'unknown';
             return /\bactive\b/.test(cls) ? 'on' : 'off';
         }
-        if (/\btext-primary\b/.test(cls)) return 'on';
-        if (/\btext-nord4\b/.test(cls)) return 'off';
+        if (hasClassToken(cls, 'text-primary')) return 'on';
+        if (hasClassToken(cls, 'text-nord4')) return 'off';
         const all = `${text} ${cls} ${node.getAttribute('aria-pressed') || ''} ${node.getAttribute('aria-label') || ''} ${node.getAttribute('title') || ''}`;
         if (/已收藏|取消收藏|移除收藏|已加入/.test(all)) return 'on';
         if (/\b(is-active|favorited|saved|liked|selected)\b/i.test(cls)) return 'on';
@@ -32252,7 +32814,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
   border: 1px solid rgba(143,178,255,.34); white-space: nowrap;
 }
 .fs-header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; position: relative; }
-.fs-module-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; min-width: 168px; padding: 10px 12px; border-radius: 12px; background: #131a26; border: 1px solid rgba(148,163,184,.2); box-shadow: 0 18px 38px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 8px; }
+.fs-module-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; min-width: 180px; max-width: calc(100vw - 24px); padding: 10px 12px; border-radius: 12px; background: #131a26; border: 1px solid rgba(148,163,184,.2); box-shadow: 0 18px 38px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 8px; }
 .fs-module-panel[hidden] { display: none; }
 .fs-module-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); cursor: pointer; }
 .fs-module-row input { accent-color: #8fb2ff; width: 14px; height: 14px; cursor: pointer; }
@@ -32501,7 +33063,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .fs-poster-check svg { width: 14px; height: 14px; stroke-width: 2.4; }
 .fs-poster.is-selected { outline: 2px solid rgba(143,178,255,.85); outline-offset: -2px; }
 .fs-poster.is-selected .fs-poster-check { background: var(--acc); border-color: var(--acc); color: #0b1020; }
-.fs-select-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2147483200; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; background: rgba(13,16,23,.95); border: 1px solid rgba(148,163,184,.28); box-shadow: 0 16px 36px rgba(0,0,0,.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); max-width: calc(100vw - 24px); flex-wrap: wrap; }
+.fs-select-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2147483200; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 22px; background: rgba(13,16,23,.95); border: 1px solid rgba(148,163,184,.28); box-shadow: 0 16px 36px rgba(0,0,0,.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); max-width: calc(100vw - 24px); flex-wrap: wrap; box-sizing: border-box; }
 .fs-select-count { font-size: 12px; color: var(--sub); white-space: nowrap; }
 .fs-poster {
   display: flex; flex-direction: column; overflow: hidden;
@@ -32616,8 +33178,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
   .fs-brand-logo { width: 34px; height: 34px; border-radius: 10px; }
   .fs-brand-logo svg { width: 18px; height: 18px; }
   .fs-brand-badge { display: none; }
-  .fs-header-actions .fs-btn span:not(.fs-ico) { display: none; }
-  .fs-header-actions .fs-btn { padding: 9px 10px; }
+  .fs-header-actions > .fs-btn span:not(.fs-ico),
+  .fs-header-actions > .fs-btn-group > .fs-btn span:not(.fs-ico) { display: none; }
+  .fs-header-actions > .fs-btn,
+  .fs-header-actions > .fs-btn-group > .fs-btn { padding: 9px 10px; }
+  .fs-select-bar { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: none; width: auto; max-width: none; border-radius: 16px; padding: 10px 12px; gap: 6px; justify-content: flex-start; }
+  .fs-select-bar .fs-select-count { flex: 1 1 100%; font-size: 12px; padding: 0 2px 2px; }
+  .fs-select-bar .fs-btn-mini { flex: 1 1 auto; justify-content: center; padding: 7px 10px; min-height: 34px; }
   .fs-main { padding: 16px 14px 64px; }
   .fs-duo { grid-template-columns: minmax(0, 1fr); }
   .fs-composition { grid-template-columns: minmax(0, 1fr); }
@@ -32650,7 +33217,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 @media (max-width: 420px) {
   .fs-header { padding: 9px 10px; gap: 6px; }
   .fs-header-actions { gap: 4px; }
-  .fs-header-actions .fs-btn { padding: 8px 7px; }
+  .fs-header-actions > .fs-btn,
+  .fs-header-actions > .fs-btn-group > .fs-btn { padding: 8px 7px; }
   .fs-brand-logo { width: 30px; height: 30px; }
   .fs-kpi-grid { gap: 8px; }
 }
@@ -32658,7 +33226,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
   .fs-brand-text { display: none; }
   .fs-header { padding: 10px 12px; gap: 8px; }
   .fs-header-actions { gap: 6px; }
-  .fs-header-actions .fs-btn { padding: 9px 8px; }
+  .fs-header-actions > .fs-btn,
+  .fs-header-actions > .fs-btn-group > .fs-btn { padding: 9px 8px; }
   .fs-main { padding: 14px 12px calc(60px + env(safe-area-inset-bottom, 0px)); }
   .fs-card { padding: 14px; border-radius: 14px; margin-bottom: 12px; }
   .fs-card-head { margin-bottom: 11px; }
@@ -32733,7 +33302,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             '.fs-btn-group .fs-btn { min-height: 32px; padding: 6px 10px; border: 0; background: transparent; border-radius: 8px; }',
             '.fs-btn-group .fs-btn:hover { background: rgba(143,178,255,.12); }',
             '.fs-module-sep { height: 1px; margin: 6px 0; background: rgba(148,163,184,.16); }',
-            '.fs-module-panel .fs-btn { width: 100%; justify-content: flex-start; margin-top: 4px; }',
+            '.fs-module-panel .fs-btn { width: 100%; justify-content: flex-start; margin-top: 4px; padding: 8px 11px; }',
             '.fs-pl-unfiled { align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 12px; }',
             '.fs-pl-unfiled-label { font-size: 11px; color: var(--av-sub, #9db0c7); }',
             '.fs-pl-unfiled-num { display: flex; align-items: baseline; gap: 5px; }',
@@ -32755,7 +33324,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             '.fs-pl-more { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; padding: 0; }',
             '.fs-pl-time, .fs-pl-stat, .fs-count { color: var(--av-muted); }',
             '@media (max-width: 720px) {',
-            '  .fs-pl-more, .fs-icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }',
+            '  .fs-pl-more { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }',
+            '  .fs-icon-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }',
             '}',
             '@media (prefers-reduced-motion: reduce) {',
             '  .avx2, .avx2 > .avx-tabs, .avx2 > .avx-body, .avx2 > .avx-capsule, .avx2 .avx-pane { animation: none !important; transition: none !important; }',
@@ -32884,12 +33454,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 host.appendChild(style);
                 playlistStyleReady = style;
             } else {
-                GM_addStyle(css);
+                injectStyle(css);
                 playlistStyleReady = true;
             }
         } catch (error) {
             debugLog(error, 'fs-playlist-style');
-            GM_addStyle(css);
+            injectStyle(css);
             playlistStyleReady = true;
         }
     }
