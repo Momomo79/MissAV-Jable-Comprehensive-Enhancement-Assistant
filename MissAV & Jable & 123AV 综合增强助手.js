@@ -1388,35 +1388,51 @@
     const gmXhr = typeof GM_xmlhttpRequest === 'function'
         ? GM_xmlhttpRequest
         : (gmApi && typeof gmApi.xmlHttpRequest === 'function' ? gmApi.xmlHttpRequest.bind(gmApi) : null);
+    const injectedStyleNodes = [];
+    let styleReappendScheduled = false;
+    const reappendInjectedStyles = () => {
+        const head = document.head || document.documentElement;
+        if (!head) return;
+        for (const node of injectedStyleNodes) {
+            if (node) {
+                try { head.appendChild(node); } catch (_) { }
+            }
+        }
+    };
     const injectStyle = css => {
         const text = String(css || '');
         if (!text) return null;
         if (typeof GM_addStyle === 'function') return GM_addStyle(text);
-        const mountFallback = () => {
+        const mountAuthorStyle = () => {
             const target = document.head || document.documentElement;
             if (!target) return null;
             const style = document.createElement('style');
+            style.setAttribute('data-av-helper-style', '1');
             style.textContent = text;
             target.appendChild(style);
+            injectedStyleNodes.push(style);
+            if (document.readyState === 'loading' && !styleReappendScheduled) {
+                styleReappendScheduled = true;
+                document.addEventListener('DOMContentLoaded', reappendInjectedStyles, { once: true });
+            }
             return style;
         };
-        const mountDeferred = () => {
-            const node = mountFallback();
+        try {
+            const node = mountAuthorStyle();
             if (node) return node;
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', mountFallback, { once: true });
+                document.addEventListener('DOMContentLoaded', mountAuthorStyle, { once: true });
+                return null;
             }
-            return null;
-        };
+        } catch (_) {
+        }
         if (gmApi && typeof gmApi.addStyle === 'function') {
             try {
-                const res = gmApi.addStyle(text);
-                if (res && typeof res.catch === 'function') res.catch(() => mountDeferred());
-                return res;
+                return gmApi.addStyle(text);
             } catch (_) {
             }
         }
-        return mountDeferred();
+        return null;
     };
     const openTabCompat = (url, options) => {
         const target = String(url || '');
@@ -1432,7 +1448,9 @@
             } catch (_) { }
         }
         try {
-            const opened = window.open(target, '_blank', 'noopener,noreferrer');
+            const origRec = window.open && window.open[Symbol.for('av-helper.windowOpenOrig')];
+            const rawOpen = origRec && typeof origRec.original === 'function' ? origRec.original : window.open;
+            const opened = typeof rawOpen === 'function' ? rawOpen.call(window, target, '_blank', 'noopener,noreferrer') : null;
             if (opened) return opened;
         } catch (_) { }
         try {
@@ -8321,12 +8339,13 @@ html[lang="ja"] .custom-control-panel[style*="width: 340px"] :where(.avx2) .avx-
 :where(.avx2) .avx-sl-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; gap: 8px; }
 :where(.avx2) .avx-sl-h b { font-size: 12px; font-weight: 500; color: #dbe3f0; }
 :where(.avx2) .avx-sl-h .avx-unit { font-size: 11px; color: var(--muted); margin-left: 3px; }
-:where(.avx2) .avx-num {
+:where(.avx2) .avx-num,
+.avx2 input.avx-num {
     font-size: 11px; color: #cfdaef; font-variant-numeric: tabular-nums;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07);
     border-radius: 6px; padding: 2px 7px; min-width: 48px; text-align: center; flex: 0 0 auto;
 }
-:where(.avx2) input.avx-num {
+.avx2 input.avx-num {
     font-family: inherit; font-size: 11px; box-sizing: border-box; width: 64px; min-width: 52px;
     appearance: none; -webkit-appearance: none; cursor: text; line-height: 1.2;
 }
@@ -9794,7 +9813,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-follow-dot--capsule { position: static; top: auto; right: auto; order: 99; margin-left: 2px; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 999px; box-shadow: none; font-size: 11px; }
 .avx-tab, .avx-capsule, .avx-tabs { overflow: visible; }
 .avx-follow-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; }
+.avx-follow-input,
+.avx2 input.avx-follow-input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,.22); background: rgba(255,255,255,.04); color: var(--text); font-size: 12px; }
 .avx-follow-input::placeholder { color: var(--muted); }
 .avx-follow-hint { font-size: 11px; color: var(--muted); margin: 6px 0 0; min-height: 14px; }
 .avx-follow-hint.is-error { color: #f87171; }
