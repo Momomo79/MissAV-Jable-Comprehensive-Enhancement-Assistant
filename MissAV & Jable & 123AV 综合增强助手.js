@@ -3351,7 +3351,13 @@
         "临时显示全部": "Show all temporarily",
         "重置当前页筛选": "Reset page filters",
         "已临时显示全部，点击恢复过滤": "Showing all temporarily — click to restore filtering",
-        "恢复过滤": "Restore filtering"
+        "恢复过滤": "Restore filtering",
+        "iOS 网页全屏": "iOS page fullscreen",
+        "接管全屏键，全屏下支持长按加速与外挂字幕": "Use page fullscreen on iOS so hold-to-speed and external subtitles keep working",
+        "系统全屏": "Native fullscreen",
+        "退出全屏": "Exit fullscreen",
+        "📺 已进入网页全屏": "📺 Entered page fullscreen",
+        "📺 已退出网页全屏": "📺 Exited page fullscreen"
         },
         ja: {
         "播放": "再生",
@@ -4710,7 +4716,13 @@
         "临时显示全部": "一時的にすべて表示",
         "重置当前页筛选": "このページのフィルターをリセット",
         "已临时显示全部，点击恢复过滤": "一時的にすべて表示中 — クリックでフィルターに戻る",
-        "恢复过滤": "フィルターに戻す"
+        "恢复过滤": "フィルターに戻す",
+        "iOS 网页全屏": "iOS ページ全画面",
+        "接管全屏键，全屏下支持长按加速与外挂字幕": "全画面ボタンをページ全画面に切り替え、長押し倍速や外部字幕を維持",
+        "系统全屏": "システム全画面",
+        "退出全屏": "全画面を終了",
+        "📺 已进入网页全屏": "📺 ページ全画面を開始しました",
+        "📺 已退出网页全屏": "📺 ページ全画面を終了しました"
         }
     };
     let currentLang = (() => {
@@ -5491,6 +5503,7 @@
         wakeLock: store.getBool('wakeLock', true),
         mediaSession: store.getBool('mediaSession', true),
         doubleTapSeek: store.getBool('doubleTapSeek', true),
+        iosWebFullscreen: store.getBool('iosWebFullscreen', true),
         autoInfo: store.getBool('autoInfo', true),
         infoHub: store.getBool('infoHub', true),
         quickBar: store.getBool('quickBar', true),
@@ -5551,6 +5564,7 @@
         store.set('wakeLock', settings.wakeLock);
         store.set('mediaSession', settings.mediaSession);
         store.set('doubleTapSeek', settings.doubleTapSeek);
+        store.set('iosWebFullscreen', settings.iosWebFullscreen);
         store.set('autoInfo', settings.autoInfo);
         store.set('filterEnabled', settings.filterEnabled);
         store.set('filterMinDuration', settings.filterMinDuration);
@@ -6331,7 +6345,7 @@
             if (isFakeAppNotice(node)) hideAdNode(node);
         }
     }
-    const OWN_UI_GUARD = '[data-av-helper], .av-analytics-page, .av-actress-page, .av-cockpit-page, .custom-control-panel, .custom-quick-controls, .av-panel';
+    const OWN_UI_GUARD = '[data-av-helper], .av-analytics-page, .av-actress-page, .av-cockpit-page, .custom-control-panel, .custom-quick-controls, .av-panel, .av-webfs-host, .av-webfs-bar';
     const AD_SIGNATURE_RE = /(?:^|[\s_-])(?:ad|ads|adv|advert|adserver|popup|popunder|sponsor|traffic|campaign)/i;
     const AD_SAFE_CLOSEST = '.plyr, .av-info-section, .av-panel, .av-quick, .av-cockpit, .av-ext-links, .av-hub-tabs';
     const AD_OVERLAY_TAG_RE = /^(?:DIV|ASIDE|SECTION|A|INS)$/;
@@ -6960,6 +6974,128 @@
         .avx-tap-hud-host { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 27; }
         .avx-tap-hud { display: none; align-items: center; justify-content: center; padding: 10px 20px; border-radius: 9999px; background: rgba(10,10,10,.82); border: 1px solid rgba(255,255,255,.16); color: #ededed; font: 600 15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; letter-spacing: .3px; box-shadow: 0 4px 20px rgba(0,0,0,.5); pointer-events: none; user-select: none; -webkit-user-select: none; }
         @keyframes avx-speed-hud-pulse { from { transform: scale(1); } to { transform: scale(1.03); } }
+        [data-av-hold-bound="1"], [data-av-hold-bound="1"] *:not(input):not(textarea),
+        .plyr, .plyr *:not(input):not(textarea),
+        .custom-quick-controls, .custom-quick-controls * {
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            -webkit-touch-callout: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html[data-av-hold-pending="1"], html[data-av-hold-pending="1"] *:not(input):not(textarea),
+        html[data-av-accelerating="1"], html[data-av-accelerating="1"] *:not(input):not(textarea) {
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            -webkit-touch-callout: none !important;
+        }
+        html.av-webfs-active, html.av-webfs-active body {
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+        html.av-webfs-active .avx2.panel-collapsed { display: none !important; }
+        .av-webfs-ancestor {
+            position: static !important;
+            transform: none !important;
+            filter: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            perspective: none !important;
+            contain: none !important;
+            overflow: visible !important;
+            z-index: auto !important;
+            clip-path: none !important;
+            mask: none !important;
+            -webkit-mask: none !important;
+        }
+        .av-webfs-host {
+            position: fixed !important;
+            inset: 0 !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-width: none !important;
+            max-height: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            background: #000 !important;
+            z-index: 2147483630 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            overflow: hidden !important;
+        }
+        .av-webfs-host .plyr__video-wrapper,
+        .av-webfs-host.plyr__video-wrapper {
+            position: relative !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            padding-bottom: 0 !important;
+            aspect-ratio: auto !important;
+            background: #000 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .av-webfs-host video {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: contain !important;
+        }
+        .av-webfs-host .plyr__controls {
+            padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+            padding-left: max(12px, env(safe-area-inset-left)) !important;
+            padding-right: max(12px, env(safe-area-inset-right)) !important;
+            z-index: 30 !important;
+        }
+        html.av-webfs-active .avx-speed-hud-host {
+            padding-top: max(20px, env(safe-area-inset-top)) !important;
+        }
+        .av-webfs-bar {
+            position: absolute !important;
+            top: max(12px, env(safe-area-inset-top)) !important;
+            right: max(14px, env(safe-area-inset-right)) !important;
+            z-index: 35 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            opacity: 1;
+            transition: opacity .22s ease !important;
+            pointer-events: auto !important;
+        }
+        .av-webfs-bar.is-dim {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        .av-webfs-btn {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 5px !important;
+            min-height: 34px !important;
+            padding: 0 12px !important;
+            border-radius: 999px !important;
+            border: 1px solid rgba(255,255,255,.22) !important;
+            background: rgba(15,18,28,.72) !important;
+            color: #f8fafc !important;
+            font: 600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+            box-shadow: 0 4px 16px rgba(0,0,0,.45) !important;
+            cursor: pointer !important;
+            white-space: nowrap !important;
+        }
+        .av-webfs-btn:active { transform: scale(.96); }
         .av-resume-toast { display: inline-flex; align-items: center; gap: 12px; padding: 10px 14px 10px 18px; border-radius: 9999px; background: rgba(10,10,10,.88); border: 1px solid rgba(255,255,255,.16); color: #ededed; box-shadow: 0 6px 24px rgba(0,0,0,.5); pointer-events: auto; user-select: none; -webkit-user-select: none; font: 500 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; }
         .av-resume-toast-text { white-space: nowrap; }
         .av-resume-toast-pos { color: #50e3c2; font-family: ui-monospace,Consolas,monospace; font-weight: 600; }
@@ -7459,24 +7595,64 @@
     function hideSpeedHud() {
         if (state.hudEl) state.hudEl.style.display = 'none';
     }
+    function clearTextSelection() {
+        try {
+            const sel = window.getSelection && window.getSelection();
+            if (sel && sel.rangeCount && typeof sel.removeAllRanges === 'function') sel.removeAllRanges();
+        } catch (error) {
+            debugLog(error);
+        }
+    }
     function cancelHold() {
         clearTimeout(state.holdTimer);
         state.holdTimer = 0;
+        state.holdPointerId = -1;
+        delete document.documentElement.dataset.avHoldPending;
         if (!state.holdingSpeed) return;
         state.holdingSpeed = false;
         hideSpeedHud();
         delete document.documentElement.dataset.avAccelerating;
+        clearTextSelection();
         const video = state.video;
         if (video?.isConnected) video.playbackRate = state.speedBeforeAccelerate;
         state.suppressClickUntil = performance.now() + HOLD_CLICK_SUPPRESS;
     }
-    const HOLD_GUARD = '.custom-quick-controls, .custom-control-panel, .custom-ui-layer, .custom-subtitle, .avx-speed-hud-host, .av-info-section, .lightbox-layer, .plyr__controls, button, input, select, textarea, a, [role="button"]';
+    const HOLD_GUARD = '.custom-quick-controls, .custom-control-panel, .custom-ui-layer, .custom-subtitle, .avx-speed-hud-host, .av-info-section, .lightbox-layer, .plyr__controls, .av-webfs-bar, button, input, select, textarea, a, [role="button"]';
+    let holdGlobalBound = false;
+    function bindHoldGlobalGuards() {
+        if (holdGlobalBound) return;
+        holdGlobalBound = true;
+        document.addEventListener('selectstart', event => {
+            if (state.holdingSpeed || state.holdTimer || document.documentElement.dataset.avHoldPending === '1') {
+                event.preventDefault();
+            }
+        }, true);
+        const endGlobal = event => {
+            if (event && event.pointerId !== undefined && state.holdPointerId !== -1 && event.pointerId !== state.holdPointerId) return;
+            if (state.holdingSpeed || state.holdTimer || document.documentElement.dataset.avHoldPending === '1') cancelHold();
+        };
+        window.addEventListener('pointerup', endGlobal, { passive: true });
+        window.addEventListener('pointercancel', endGlobal, { passive: true });
+        window.addEventListener('touchend', endGlobal, { passive: true });
+        window.addEventListener('touchcancel', endGlobal, { passive: true });
+        window.addEventListener('blur', endGlobal, { passive: true });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') endGlobal();
+        }, { passive: true });
+        document.addEventListener('click', event => {
+            if (performance.now() < state.suppressClickUntil && state.container?.contains?.(event.target)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+    }
     function setupHoldAccelerate(container) {
+        bindHoldGlobalGuards();
         if (container.dataset?.avHoldBound === '1') return;
         container.dataset.avHoldBound = '1';
         container.addEventListener('pointerdown', event => {
             if (!settings.holdAccelerate) return;
-            if (event.button !== 0) return;
+            if (event.button !== undefined && event.button !== 0) return;
             const video = state.video;
             if (!video || !video.isConnected || video.paused) return;
             if (event.target?.closest?.(HOLD_GUARD)) return;
@@ -7484,9 +7660,13 @@
             state.holdPointerId = event.pointerId;
             state.holdStartX = event.clientX;
             state.holdStartY = event.clientY;
+            document.documentElement.dataset.avHoldPending = '1';
             state.holdTimer = setTimeout(() => {
                 state.holdTimer = 0;
-                if (!state.video || state.video.paused) return;
+                if (!state.video || state.video.paused) {
+                    delete document.documentElement.dataset.avHoldPending;
+                    return;
+                }
                 if (event.pointerType === 'mouse') {
                     try {
                         container.setPointerCapture?.(event.pointerId);
@@ -7497,14 +7677,26 @@
                 state.holdingSpeed = true;
                 state.speedBeforeAccelerate = Number.isFinite(state.video.playbackRate) ? state.video.playbackRate : 1;
                 document.documentElement.dataset.avAccelerating = '1';
+                clearTextSelection();
                 state.video.playbackRate = settings.accelerationRate;
                 showSpeedHud();
             }, HOLD_DELAY);
         });
         container.addEventListener('pointermove', event => {
             if (event.pointerId !== state.holdPointerId) return;
-            if (Math.hypot(event.clientX - state.holdStartX, event.clientY - state.holdStartY) > HOLD_CANCEL_DISTANCE) cancelHold();
+            if (!state.holdingSpeed && Math.hypot(event.clientX - state.holdStartX, event.clientY - state.holdStartY) > HOLD_CANCEL_DISTANCE) cancelHold();
         }, { passive: true });
+        container.addEventListener('touchstart', event => {
+            if (event.touches && event.touches.length > 1) cancelHold();
+        }, { passive: true });
+        container.addEventListener('touchmove', event => {
+            if (state.holdingSpeed && event.cancelable) event.preventDefault();
+        }, { passive: false });
+        container.addEventListener('contextmenu', event => {
+            if (state.holdingSpeed || state.holdTimer || performance.now() < state.suppressClickUntil || (AV_PLATFORM.isMobile && settings.holdAccelerate && !event.target?.closest?.(HOLD_GUARD))) {
+                event.preventDefault();
+            }
+        });
         const endHoldPointer = event => {
             if (event.pointerId === state.holdPointerId) cancelHold();
             try {
@@ -7516,7 +7708,7 @@
         container.addEventListener('pointerup', endHoldPointer);
         container.addEventListener('pointercancel', endHoldPointer);
         container.addEventListener('pointerleave', event => {
-            if (event.pointerId === state.holdPointerId) cancelHold();
+            if (event.pointerType === 'mouse' && event.pointerId === state.holdPointerId) cancelHold();
         });
         container.addEventListener('click', event => {
             if (performance.now() < state.suppressClickUntil) {
@@ -7764,6 +7956,10 @@
             if (!AV_PLATFORM.isMobile) return;
             if (!settings.doubleTapSeek) return;
             if (event.button !== undefined && event.button !== 0) return;
+            if (state.holdingSpeed || performance.now() < state.suppressClickUntil) {
+                state.tapLastAt = 0;
+                return;
+            }
             const video = state.video;
             if (!video || !video.isConnected) return;
             if (event.target?.closest?.(HOLD_GUARD)) return;
@@ -7802,6 +7998,197 @@
         container.addEventListener('pointercancel', () => {
             state.tapLastAt = 0;
         }, { passive: true });
+    }
+    const WEBFS_CLASS = 'av-webfs-active';
+    const WEBFS_HOST_CLASS = 'av-webfs-host';
+    const WEBFS_ANCESTOR_CLASS = 'av-webfs-ancestor';
+    const WEBFS_BTN_SELECTOR = '[data-plyr="fullscreen"], .vjs-fullscreen-control, .jw-icon-fullscreen, button[class*="fullscreen" i], [role="button"][class*="fullscreen" i], button[aria-label*="fullscreen" i], button[aria-label*="全屏"]';
+    let webFullscreenState = null;
+    let webFullscreenBound = false;
+    function isIosDevice() {
+        const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        return /iPhone|iPad|iPod/i.test(ua) || Boolean(AV_PLATFORM.flags && AV_PLATFORM.flags.iPadOS);
+    }
+    function supportsNativeDomFullscreen() {
+        return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    }
+    function iosWebFullscreenEligible() {
+        return Boolean(AV_PLATFORM.isMobile && !IN_IFRAME && (isIosDevice() || !supportsNativeDomFullscreen()));
+    }
+    function iosWebFullscreenEnabled() {
+        return Boolean(settings.iosWebFullscreen && iosWebFullscreenEligible());
+    }
+    function webFullscreenActive() {
+        return Boolean(webFullscreenState && webFullscreenState.host && webFullscreenState.host.isConnected);
+    }
+    function webFullscreenHost(video) {
+        const target = video || state.video;
+        if (!target || !target.isConnected) return state.container?.isConnected ? state.container : null;
+        return (
+            target.closest('.plyr, .video-js, .artplayer, .dplayer, .jwplayer') ||
+            (state.container && state.container.isConnected ? state.container : null) ||
+            playerContainer(target)
+        );
+    }
+    function nativeVideoFullscreenSupported(video) {
+        return Boolean(video && (typeof video.webkitEnterFullscreen === 'function' || typeof video.webkitSetPresentationMode === 'function'));
+    }
+    function enterNativeFullscreen(video) {
+        if (!video) return false;
+        try {
+            if (typeof video.webkitEnterFullscreen === 'function') {
+                video.webkitEnterFullscreen();
+                return true;
+            }
+            if (typeof video.webkitSetPresentationMode === 'function') {
+                video.webkitSetPresentationMode('fullscreen');
+                return true;
+            }
+        } catch (error) {
+            debugLog(error, 'native-fs');
+        }
+        return false;
+    }
+    function scheduleWebFullscreenBarFade() {
+        const current = webFullscreenState;
+        if (!current || !current.bar) return;
+        clearTimeout(current.hideTimer);
+        current.hideTimer = 0;
+        current.bar.classList.remove('is-dim');
+        if (current.video && current.video.paused) return;
+        current.hideTimer = setTimeout(() => {
+            if (webFullscreenState !== current || !current.bar) return;
+            if (current.video && current.video.paused) return;
+            current.bar.classList.add('is-dim');
+        }, 3500);
+    }
+    function setWebFullscreen(on, options = {}) {
+        const want = Boolean(on);
+        const current = webFullscreenState;
+        if (!want) {
+            if (!current) return false;
+            clearTimeout(current.hideTimer);
+            if (current.host && current.wakeHandler) current.host.removeEventListener('pointerup', current.wakeHandler, true);
+            if (current.video && current.pauseHandler) current.video.removeEventListener('pause', current.pauseHandler);
+            if (current.video && current.playHandler) current.video.removeEventListener('play', current.playHandler);
+            if (current.resizeHandler) {
+                window.removeEventListener('resize', current.resizeHandler);
+                window.removeEventListener('orientationchange', current.resizeHandler);
+            }
+            if (current.bar) current.bar.remove();
+            if (current.host) current.host.classList.remove(WEBFS_HOST_CLASS);
+            for (const node of current.ancestors || []) {
+                if (node && node.classList) node.classList.remove(WEBFS_ANCESTOR_CLASS);
+            }
+            document.documentElement.classList.remove(WEBFS_CLASS);
+            webFullscreenState = null;
+            try {
+                document.dispatchEvent(new CustomEvent('av-webfs-change', { detail: { active: false } }));
+            } catch (_) {
+            }
+            syncFrameLayers();
+            syncSubtitleGeometry(true);
+            fitQuickControls();
+            if (!options.silent) log(t('📺 已退出网页全屏'));
+            return false;
+        }
+        if (current && current.host && current.host.isConnected) {
+            scheduleWebFullscreenBarFade();
+            return true;
+        }
+        const video = state.video;
+        const host = webFullscreenHost(video);
+        if (!host || !host.isConnected) return false;
+        if (theaterState) setTheater(false, { silent: true });
+        if (video) {
+            try {
+                video.playsInline = true;
+                video.setAttribute('playsinline', '');
+                video.setAttribute('webkit-playsinline', '');
+            } catch (_) {
+            }
+        }
+        const ancestors = [];
+        let parent = host.parentElement;
+        while (parent && parent !== document.body && parent !== document.documentElement) {
+            parent.classList.add(WEBFS_ANCESTOR_CLASS);
+            ancestors.push(parent);
+            parent = parent.parentElement;
+        }
+        host.classList.add(WEBFS_HOST_CLASS);
+        document.documentElement.classList.add(WEBFS_CLASS);
+        const bar = document.createElement('div');
+        bar.className = 'av-webfs-bar';
+        if (nativeVideoFullscreenSupported(video)) {
+            const nativeBtn = createButton(t('系统全屏'), 'av-webfs-btn');
+            nativeBtn.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                setWebFullscreen(false, { silent: true });
+                enterNativeFullscreen(video);
+            });
+            bar.appendChild(nativeBtn);
+        }
+        const exitBtn = createButton(`✕ ${t('退出全屏')}`, 'av-webfs-btn');
+        exitBtn.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            setWebFullscreen(false);
+        });
+        bar.appendChild(exitBtn);
+        host.appendChild(bar);
+        const wakeHandler = event => {
+            if (state.holdingSpeed || performance.now() < state.suppressClickUntil) return;
+            if (event && event.target?.closest?.('.av-webfs-bar')) return;
+            scheduleWebFullscreenBarFade();
+        };
+        const pauseHandler = () => scheduleWebFullscreenBarFade();
+        const playHandler = () => scheduleWebFullscreenBarFade();
+        const resizeHandler = () => {
+            syncFrameLayers();
+            syncSubtitleGeometry(true);
+            fitQuickControls();
+        };
+        host.addEventListener('pointerup', wakeHandler, { passive: true, capture: true });
+        if (video) {
+            video.addEventListener('pause', pauseHandler, { passive: true });
+            video.addEventListener('play', playHandler, { passive: true });
+        }
+        window.addEventListener('resize', resizeHandler, { passive: true });
+        window.addEventListener('orientationchange', resizeHandler, { passive: true });
+        webFullscreenState = { host, video, ancestors, bar, hideTimer: 0, wakeHandler, pauseHandler, playHandler, resizeHandler };
+        scheduleWebFullscreenBarFade();
+        try {
+            document.dispatchEvent(new CustomEvent('av-webfs-change', { detail: { active: true } }));
+        } catch (_) {
+        }
+        syncFrameLayers();
+        syncSubtitleGeometry(true);
+        fitQuickControls();
+        if (!options.silent) log(t('📺 已进入网页全屏'));
+        return true;
+    }
+    function setupIosWebFullscreen() {
+        if (webFullscreenBound) return;
+        webFullscreenBound = true;
+        document.addEventListener('click', event => {
+            if (!iosWebFullscreenEnabled()) return;
+            const el = event.target && event.target.nodeType === 1 ? event.target : event.target && event.target.parentElement;
+            const btn = el && el.closest ? el.closest(WEBFS_BTN_SELECTOR) : null;
+            if (!btn) return;
+            if (btn.closest('.av-webfs-bar, .custom-control-panel, .custom-ui-layer')) return;
+            const host = webFullscreenHost();
+            if (!host || !host.contains(btn)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            setWebFullscreen(!webFullscreenActive());
+        }, true);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && webFullscreenActive()) {
+                event.preventDefault();
+                setWebFullscreen(false);
+            }
+        }, true);
     }
     function createButton(text, className = '') {
         const button = document.createElement('button');
@@ -10871,6 +11258,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     });
     state.theaterSwitch = theaterRow.querySelector('.avx-sw');
     behaveCard.appendChild(theaterRow);
+    if (iosWebFullscreenEligible()) {
+        behaveCard.appendChild(avxSwitchRow(t('iOS 网页全屏'), t('接管全屏键，全屏下支持长按加速与外挂字幕'), settings.iosWebFullscreen, on => {
+            settings.iosWebFullscreen = on;
+            store.set('iosWebFullscreen', on);
+            if (!on && webFullscreenActive()) setWebFullscreen(false);
+        }));
+    }
 
     const sharpRow = avxEl('div', 'avx-chips');
     const sharpChips = [];
@@ -11554,7 +11948,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     function quickFullscreenRoot() {
         const root = document.fullscreenElement || document.webkitFullscreenElement;
-        return root && root !== document.documentElement ? root : null;
+        if (root && root !== document.documentElement) return root;
+        if (webFullscreenState && webFullscreenState.host && webFullscreenState.host.isConnected) return webFullscreenState.host;
+        return null;
     }
     function quickAnchorPlayer() {
         const root = quickFullscreenRoot();
@@ -12071,6 +12467,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         };
         runtime.on(document, 'fullscreenchange', sync);
         runtime.on(document, 'webkitfullscreenchange', sync);
+        runtime.on(document, 'av-webfs-change', sync);
     }
     function setupQuickAutoHide() {
         const { container, quick, video } = state;
@@ -13189,6 +13586,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             setTimeout(() => syncSubtitleGeometry(true), 320);
             return false;
         }
+        if (webFullscreenActive()) setWebFullscreen(false, { silent: true });
         const host = theaterVideoHost();
         if (!host) {
             syncTheaterSwitch(false);
@@ -20471,6 +20869,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.video = video;
         state.container = container;
         if (theaterState && theaterState.host !== container) setTheater(false, { silent: true });
+        if (webFullscreenState && webFullscreenState.host !== webFullscreenHost(video)) setWebFullscreen(false, { silent: true });
         state.bound = true;
         armVisibilityGuard();
         av123BridgeBindVideo(video);
@@ -20511,6 +20910,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         setupHoldAccelerate(container);
         setupDoubleTapSeek(container);
+        setupIosWebFullscreen();
         setupWakeLock(video);
         setupMediaSession(video);
         setupAutoMaxQuality(video);
