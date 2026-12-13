@@ -26,7 +26,9 @@
 // @match        *://m.missav.ai/*
 // @match        *://m.missav.live/*
 // @grant        GM_xmlhttpRequest
+// @grant        GM.xmlHttpRequest
 // @grant        GM_addStyle
+// @grant        GM.addStyle
 // @grant        GM_openInTab
 // @grant        unsafeWindow
 // @grant        GM_getValue
@@ -1382,11 +1384,74 @@
     ].join(',');
     const PLAY_ENTRY_SELECTORS = ACTIVE_SELECTORS.playEntry.slice();
     const clamp = (value, min, max) => (value < min ? min : value > max ? max : value);
+    const gmApi = typeof GM === 'object' && GM ? GM : null;
+    const gmXhr = typeof GM_xmlhttpRequest === 'function'
+        ? GM_xmlhttpRequest
+        : (gmApi && typeof gmApi.xmlHttpRequest === 'function' ? gmApi.xmlHttpRequest.bind(gmApi) : null);
+    const injectStyle = css => {
+        const text = String(css || '');
+        if (!text) return null;
+        if (typeof GM_addStyle === 'function') return GM_addStyle(text);
+        const mountFallback = () => {
+            const target = document.head || document.documentElement;
+            if (!target) return null;
+            const style = document.createElement('style');
+            style.textContent = text;
+            target.appendChild(style);
+            return style;
+        };
+        const mountDeferred = () => {
+            const node = mountFallback();
+            if (node) return node;
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', mountFallback, { once: true });
+            }
+            return null;
+        };
+        if (gmApi && typeof gmApi.addStyle === 'function') {
+            try {
+                const res = gmApi.addStyle(text);
+                if (res && typeof res.catch === 'function') res.catch(() => mountDeferred());
+                return res;
+            } catch (_) {
+            }
+        }
+        return mountDeferred();
+    };
+    const openTabCompat = (url, options) => {
+        const target = String(url || '');
+        if (!target) return null;
+        if (typeof GM_openInTab === 'function') {
+            try {
+                return GM_openInTab(target, options || { active: true });
+            } catch (_) { }
+        }
+        if (gmApi && typeof gmApi.openInTab === 'function') {
+            try {
+                return gmApi.openInTab(target, options || { active: true });
+            } catch (_) { }
+        }
+        try {
+            const opened = window.open(target, '_blank', 'noopener,noreferrer');
+            if (opened) return opened;
+        } catch (_) { }
+        try {
+            const anchor = document.createElement('a');
+            anchor.href = target;
+            anchor.target = '_blank';
+            anchor.rel = 'noopener noreferrer';
+            anchor.style.display = 'none';
+            (document.body || document.documentElement).appendChild(anchor);
+            anchor.click();
+            setTimeout(() => anchor.remove(), 600);
+        } catch (_) { }
+        return null;
+    };
     const styleQueue = [];
     const queueStyle = css => { styleQueue.push(String(css)); };
     const flushStyles = () => {
         if (!styleQueue.length) return;
-        GM_addStyle(styleQueue.join('\n'));
+        injectStyle(styleQueue.join('\n'));
         styleQueue.length = 0;
     };
     const runtime = (() => {
@@ -8963,7 +9028,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const uiVarsApplied = new WeakMap();
     function applyUiStyles() {
         if (!uiStylesApplied) {
-            GM_addStyle(UI_THEME_CSS);
+            injectStyle(UI_THEME_CSS);
             uiStylesApplied = true;
         }
         const mobile = AV_PLATFORM.isMobile;
@@ -9765,7 +9830,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .av-follow-page-btn svg { width: 13px; height: 13px; }
 `;
         try {
-            GM_addStyle(css);
+            injectStyle(css);
         } catch (error) {
             debugLog(error, 'follow-style');
         }
@@ -13687,7 +13752,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             log(`❌ ${source.label} 失败: ${error.message}`);
             if (source.web && key !== 'xunlei') {
                 log(`🌐 已打开 ${source.label} 搜索页`);
-                GM_openInTab(subtitleSourceSearchUrl(source, code), { active: true });
+                openTabCompat(subtitleSourceSearchUrl(source, code), { active: true });
             }
         }
     }
@@ -13778,7 +13843,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (data !== null) options.data = data;
             if (responseType) options.responseType = responseType;
             if (anonymous) options.anonymous = true;
-            GM_xmlhttpRequest(options);
+            if (typeof gmXhr !== 'function') {
+                reject(Object.assign(new Error('网络错误'), { network: true }));
+                return;
+            }
+            gmXhr(options);
         });
     }
     function gmSend(url, options = {}) {
@@ -14581,7 +14650,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (item.external) {
                 acts.appendChild(makeAct(t('打开'), true, t('在新标签页打开字幕详情页'), () => {
                     closeSubtitlePicker();
-                    GM_openInTab(item.url, { active: true });
+                    openTabCompat(item.url, { active: true });
                 }));
             } else {
                 acts.appendChild(makeAct(t('应用'), true, t('加载这条字幕并立即显示'), () => loadRemoteSubtitle(item.url, item.name)));
@@ -14593,7 +14662,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 if (event.target && event.target.closest && event.target.closest('.avx-subtitle-picker-acts')) return;
                 if (item.external) {
                     closeSubtitlePicker();
-                    GM_openInTab(item.url, { active: true });
+                    openTabCompat(item.url, { active: true });
                     return;
                 }
                 loadRemoteSubtitle(item.url, item.name);
@@ -18493,7 +18562,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         const height = src.match(/(\d{3})\s*cm/i) || src.match(/身高\s*[:：]?\s*(\d{2,3})/);
         if (height && Number(height[1]) >= 120 && Number(height[1]) <= 210) fields.height = `${height[1]}cm`;
-        const tri = src.match(/(?<![\d/-])(\d{2,3})([A-K])?\s*-\s*(\d{2,3})\s*-\s*(\d{2,3})(?![\d/-])/);
+        const tri = src.match(/(?:^|[^\d/-])(\d{2,3})([A-K])?\s*-\s*(\d{2,3})\s*-\s*(\d{2,3})(?![\d/-])/);
         if (tri) {
             let bust = Number(tri[1]);
             let waist = Number(tri[3]);
@@ -21208,7 +21277,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function applyCockpitStyles() {
         if (cockpitCssApplied) return;
         cockpitCssApplied = true;
-        GM_addStyle(COCKPIT_CSS);
+        injectStyle(COCKPIT_CSS);
     }
 
     const WATCHED_KEY_BASE = 'watchedList';
@@ -28434,9 +28503,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.6'
         }, extraHeaders || {});
-        if (typeof GM_xmlhttpRequest === 'function') {
+        if (typeof gmXhr === 'function') {
             return new Promise((resolve, reject) => {
-                GM_xmlhttpRequest({
+                gmXhr({
                     method: 'GET',
                     url,
                     timeout: limit,
@@ -32861,12 +32930,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 host.appendChild(style);
                 playlistStyleReady = style;
             } else {
-                GM_addStyle(css);
+                injectStyle(css);
                 playlistStyleReady = true;
             }
         } catch (error) {
             debugLog(error, 'fs-playlist-style');
-            GM_addStyle(css);
+            injectStyle(css);
             playlistStyleReady = true;
         }
     }
