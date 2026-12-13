@@ -32298,7 +32298,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
   border: 1px solid rgba(143,178,255,.34); white-space: nowrap;
 }
 .fs-header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; position: relative; }
-.fs-module-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; min-width: 168px; padding: 10px 12px; border-radius: 12px; background: #131a26; border: 1px solid rgba(148,163,184,.2); box-shadow: 0 18px 38px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 8px; }
+.fs-module-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; min-width: 180px; max-width: calc(100vw - 24px); padding: 10px 12px; border-radius: 12px; background: #131a26; border: 1px solid rgba(148,163,184,.2); box-shadow: 0 18px 38px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 8px; }
 .fs-module-panel[hidden] { display: none; }
 .fs-module-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub); cursor: pointer; }
 .fs-module-row input { accent-color: #8fb2ff; width: 14px; height: 14px; cursor: pointer; }
@@ -32547,7 +32547,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .fs-poster-check svg { width: 14px; height: 14px; stroke-width: 2.4; }
 .fs-poster.is-selected { outline: 2px solid rgba(143,178,255,.85); outline-offset: -2px; }
 .fs-poster.is-selected .fs-poster-check { background: var(--acc); border-color: var(--acc); color: #0b1020; }
-.fs-select-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2147483200; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; background: rgba(13,16,23,.95); border: 1px solid rgba(148,163,184,.28); box-shadow: 0 16px 36px rgba(0,0,0,.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); max-width: calc(100vw - 24px); flex-wrap: wrap; }
+.fs-select-bar { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2147483200; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 22px; background: rgba(13,16,23,.95); border: 1px solid rgba(148,163,184,.28); box-shadow: 0 16px 36px rgba(0,0,0,.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); max-width: calc(100vw - 24px); flex-wrap: wrap; box-sizing: border-box; }
 .fs-select-count { font-size: 12px; color: var(--sub); white-space: nowrap; }
 .fs-poster {
   display: flex; flex-direction: column; overflow: hidden;
@@ -32662,8 +32662,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
   .fs-brand-logo { width: 34px; height: 34px; border-radius: 10px; }
   .fs-brand-logo svg { width: 18px; height: 18px; }
   .fs-brand-badge { display: none; }
-  .fs-header-actions .fs-btn span:not(.fs-ico) { display: none; }
-  .fs-header-actions .fs-btn { padding: 9px 10px; }
+  .fs-header-actions > .fs-btn span:not(.fs-ico),
+  .fs-header-actions > .fs-btn-group > .fs-btn span:not(.fs-ico) { display: none; }
+  .fs-header-actions > .fs-btn,
+  .fs-header-actions > .fs-btn-group > .fs-btn { padding: 9px 10px; }
+  .fs-select-bar { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: none; width: auto; max-width: none; border-radius: 16px; padding: 10px 12px; gap: 6px; justify-content: flex-start; }
+  .fs-select-bar .fs-select-count { flex: 1 1 100%; font-size: 12px; padding: 0 2px 2px; }
+  .fs-select-bar .fs-btn-mini { flex: 1 1 auto; justify-content: center; padding: 7px 10px; min-height: 34px; }
   .fs-main { padding: 16px 14px 64px; }
   .fs-duo { grid-template-columns: minmax(0, 1fr); }
   .fs-composition { grid-template-columns: minmax(0, 1fr); }
@@ -32696,7 +32701,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 @media (max-width: 420px) {
   .fs-header { padding: 9px 10px; gap: 6px; }
   .fs-header-actions { gap: 4px; }
-  .fs-header-actions .fs-btn { padding: 8px 7px; }
+  .fs-header-actions > .fs-btn,
+  .fs-header-actions > .fs-btn-group > .fs-btn { padding: 8px 7px; }
   .fs-brand-logo { width: 30px; height: 30px; }
   .fs-kpi-grid { gap: 8px; }
 }
@@ -32704,7 +32710,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
   .fs-brand-text { display: none; }
   .fs-header { padding: 10px 12px; gap: 8px; }
   .fs-header-actions { gap: 6px; }
-  .fs-header-actions .fs-btn { padding: 9px 8px; }
+  .fs-header-actions > .fs-btn,
+  .fs-header-actions > .fs-btn-group > .fs-btn { padding: 9px 8px; }
   .fs-main { padding: 14px 12px calc(60px + env(safe-area-inset-bottom, 0px)); }
   .fs-card { padding: 14px; border-radius: 14px; margin-bottom: 12px; }
   .fs-card-head { margin-bottom: 11px; }
@@ -32779,7 +32786,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             '.fs-btn-group .fs-btn { min-height: 32px; padding: 6px 10px; border: 0; background: transparent; border-radius: 8px; }',
             '.fs-btn-group .fs-btn:hover { background: rgba(143,178,255,.12); }',
             '.fs-module-sep { height: 1px; margin: 6px 0; background: rgba(148,163,184,.16); }',
-            '.fs-module-panel .fs-btn { width: 100%; justify-content: flex-start; margin-top: 4px; }',
+            '.fs-module-panel .fs-btn { width: 100%; justify-content: flex-start; margin-top: 4px; padding: 8px 11px; }',
             '.fs-pl-unfiled { align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 12px; }',
             '.fs-pl-unfiled-label { font-size: 11px; color: var(--av-sub, #9db0c7); }',
             '.fs-pl-unfiled-num { display: flex; align-items: baseline; gap: 5px; }',
@@ -32801,7 +32808,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             '.fs-pl-more { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; padding: 0; }',
             '.fs-pl-time, .fs-pl-stat, .fs-count { color: var(--av-muted); }',
             '@media (max-width: 720px) {',
-            '  .fs-pl-more, .fs-icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }',
+            '  .fs-pl-more { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }',
+            '  .fs-icon-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }',
             '}',
             '@media (prefers-reduced-motion: reduce) {',
             '  .avx2, .avx2 > .avx-tabs, .avx2 > .avx-body, .avx2 > .avx-capsule, .avx2 .avx-pane { animation: none !important; transition: none !important; }',
