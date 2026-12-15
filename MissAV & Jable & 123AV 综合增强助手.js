@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      2.5.0
+// @version      3.0.0
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -3405,7 +3405,44 @@
         "系统全屏": "Native fullscreen",
         "退出全屏": "Exit fullscreen",
         "📺 已进入网页全屏": "📺 Entered page fullscreen",
-        "📺 已退出网页全屏": "📺 Exited page fullscreen"
+        "📺 已退出网页全屏": "📺 Exited page fullscreen",
+        "跨站同步": "Cross-site sync",
+        "跨站同步到 {0}": "Cross-site sync to {0}",
+        "把其他站点收藏的影片加入 {0} 收藏。只新增，不会取消 {0} 已有的收藏。": "Add videos favorited on other sites to your {0} favorites. Adds only — existing {0} favorites are untouched.",
+        "目标站未收录该影片": "Not available on the target site",
+        "⏭️ {0} 未收录：目标站没有这部影片": "⏭️ {0} not on target site",
+        "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 未收录 {2} 部 · 失败 {3} 部": "Cross-site sync done: added {0}, skipped {1}, not on target {2}, failed {3}",
+        "源站点（可多选）": "Source sites (multi-select)",
+        "从 {0} 同步": "Sync from {0}",
+        "{0} 部": "{0} videos",
+        "本地没有收藏缓存，先到 {0} 打开一次收藏大屏并同步": "No local favorites cache — open the favorites dashboard on {0} and sync once first",
+        "在大屏里合并显示其他站点收藏": "Show other sites' favorites in this dashboard",
+        "勾选后，大屏的海报墙、筛选和统计会把其他站点收藏的影片一起显示（同一番号只出现一次），并标注来源站点。只影响本机显示，不会改动其他站点。": "When on, the poster wall, filters and stats also include favorites from other sites (each title shown once, tagged with its source site). Display only — nothing on other sites is changed.",
+        "待加入": "To add",
+        "{0} 已有": "Already on {0}",
+        "无法匹配": "Unmatched",
+        "开始同步": "Start sync",
+        "开始同步（{0} 部）": "Start sync ({0})",
+        "按来源站点筛选": "Filter by source site",
+        "全部来源": "All sources",
+        "来源：{0}": "Source: {0}",
+        "没有需要加入的新影片": "No new videos to add",
+        "开始跨站同步：{0}": "Starting cross-site sync: {0}",
+        "正在加入 {0} / {1}": "Adding {0} / {1}",
+        "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 失败 {2} 部": "Cross-site sync done: added {0}, skipped {1}, failed {2}",
+        "遇到站点验证会自动暂停": "Pauses automatically if a site challenge appears",
+        "遇到站点验证时建议先完成验证，再重新点「跨站同步」只补剩余部分": "Complete the site challenge, then run Cross-site sync again to add the remaining ones",
+        "无法读取详情页": "Cannot read the detail page",
+        "未找到收藏按钮": "Favorite button not found",
+        "点击后未确认收藏成功": "Couldn't confirm the favorite after clicking",
+        "缺少番号": "Missing code",
+        "站点跳转到登录页，请先登录": "Site redirected to the login page — sign in first",
+        "把其他站点收藏的影片同步到本站收藏": "Sync videos favorited on other sites to this site's favorites",
+        "⏸️ {0}：{1}": "⏸️ {0}: {1}",
+        "⚠️ {0} 失败：{1}": "⚠️ {0} failed: {1}",
+        "遇到站点验证，已暂停": "Site challenge encountered — paused",
+        "收藏数据只保存在本机（GM 存储），不会上传": "Favorite data is stored only on this device (GM storage) and never uploaded",
+        "可在「跨站同步」里把其他站点收藏合并显示或同步到本站": "Use Cross-site sync to merge or sync favorites from other sites"
         },
         ja: {
         "播放": "再生",
@@ -4770,7 +4807,44 @@
         "系统全屏": "システム全画面",
         "退出全屏": "全画面を終了",
         "📺 已进入网页全屏": "📺 ページ全画面を開始しました",
-        "📺 已退出网页全屏": "📺 ページ全画面を終了しました"
+        "📺 已退出网页全屏": "📺 ページ全画面を終了しました",
+        "跨站同步": "クロスサイト同期",
+        "跨站同步到 {0}": "{0} へクロスサイト同期",
+        "把其他站点收藏的影片加入 {0} 收藏。只新增，不会取消 {0} 已有的收藏。": "他サイトのお気に入りを {0} のお気に入りに追加します。追加のみで、既存の {0} お気に入りは削除しません。",
+        "目标站未收录该影片": "この作品は同期先サイトに収録されていません",
+        "⏭️ {0} 未收录：目标站没有这部影片": "⏭️ {0} は同期先サイトに収録されていません",
+        "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 未收录 {2} 部 · 失败 {3} 部": "クロスサイト同期完了：追加 {0} 件 · スキップ {1} 件 · 未収録 {2} 件 · 失敗 {3} 件",
+        "源站点（可多选）": "同期元サイト（複数選択可）",
+        "从 {0} 同步": "{0} から同期",
+        "{0} 部": "{0} 件",
+        "本地没有收藏缓存，先到 {0} 打开一次收藏大屏并同步": "ローカルにお気に入りキャッシュがありません。先に {0} でお気に入りダッシュボードを開いて同期してください",
+        "在大屏里合并显示其他站点收藏": "ダッシュボードに他サイトのお気に入りも統合表示する",
+        "勾选后，大屏的海报墙、筛选和统计会把其他站点收藏的影片一起显示（同一番号只出现一次），并标注来源站点。只影响本机显示，不会改动其他站点。": "オンにすると、ポスターウォール・絞り込み・統計に他サイトのお気に入りも表示されます（同じ品番は 1 件のみ、取得元サイトを表示）。表示のみの変更で、他サイトは変更されません。",
+        "待加入": "追加予定",
+        "{0} 已有": "{0} にあり",
+        "无法匹配": "未一致",
+        "开始同步": "同期を開始",
+        "开始同步（{0} 部）": "同期を開始（{0} 件）",
+        "按来源站点筛选": "取得元サイトで絞り込む",
+        "全部来源": "すべての取得元",
+        "来源：{0}": "取得元：{0}",
+        "没有需要加入的新影片": "追加が必要な作品はありません",
+        "开始跨站同步：{0}": "クロスサイト同期を開始：{0}",
+        "正在加入 {0} / {1}": "追加中 {0} / {1}",
+        "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 失败 {2} 部": "クロスサイト同期完了：追加 {0} 件・スキップ {1} 件・失敗 {2} 件",
+        "遇到站点验证会自动暂停": "サイトの検証が表示されたら自動で一時停止します",
+        "遇到站点验证时建议先完成验证，再重新点「跨站同步」只补剩余部分": "サイト検証を完了してから、もう一度「クロスサイト同期」を押すと残りだけ追加できます",
+        "无法读取详情页": "詳細ページを読み取れません",
+        "未找到收藏按钮": "お気に入りボタンが見つかりません",
+        "点击后未确认收藏成功": "クリック後にお気に入り登録を確認できません",
+        "缺少番号": "品番なし",
+        "站点跳转到登录页，请先登录": "サイトがログインページへリダイレクトされました。ログインしてください",
+        "把其他站点收藏的影片同步到本站收藏": "他サイトのお気に入りをこのサイトのお気に入りに同期",
+        "⏸️ {0}：{1}": "⏸️ {0}：{1}",
+        "⚠️ {0} 失败：{1}": "⚠️ {0} 失敗：{1}",
+        "遇到站点验证，已暂停": "サイト検証を検知したため一時停止しました",
+        "收藏数据只保存在本机（GM 存储），不会上传": "お気に入りデータはこの端末（GM ストレージ）にのみ保存され、アップロードされません",
+        "可在「跨站同步」里把其他站点收藏合并显示或同步到本站": "「クロスサイト同期」から他サイトのお気に入りを統合表示・同期できます"
         }
     };
     let currentLang = (() => {
@@ -28682,6 +28756,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         network: '<circle cx="6.2" cy="6.4" r="2.4"/><circle cx="17.8" cy="7.4" r="2.4"/><circle cx="12" cy="17.4" r="2.4"/><path d="M8.4 7.3l2.3 7.4M15.8 9.3l-2.6 5.6M8.6 6.2h6.8"/>',
         logo: '<rect x="2.8" y="4.8" width="18.4" height="14.4" rx="3.2"/><path d="M10.3 9.3l4.7 2.7-4.7 2.7z" fill="currentColor" stroke="none"/>',
         sync: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M21 21v-5h-5"/>',
+        cross: '<path d="M4 7h14M14 3l4 4-4 4"/><path d="M20 17H6M10 13l-4 4 4 4"/>',
         spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6.3 6.3 2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>',
         download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
         close: '<path d="M18 6 6 18M6 6l12 12"/>',
@@ -29492,7 +29567,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
     }
 
-    function loadFrame(frame, url, timeout) {
+    function loadFrame(frame, url, timeout, settle) {
+        const settleDelay = settle === undefined ? 700 : settle;
         return new Promise(resolve => {
             let settled = false;
             const cleanup = () => frame.removeEventListener('load', onLoad);
@@ -29503,7 +29579,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 resolve(ok);
             };
             const onLoad = () => {
-                setTimeout(() => finish(true), 700);
+                setTimeout(() => finish(true), settleDelay);
             };
             frame.addEventListener('load', onLoad);
             setTimeout(() => finish(false), timeout || 30000);
@@ -31263,35 +31339,102 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return map;
     }
 
+    const MERGE_SITE_IDS = ['missav', 'jable', '123av'];
+
+    function otherSiteIds() {
+        return MERGE_SITE_IDS.filter(site => site !== CURRENT_SITE);
+    }
+
+    const otherStateCache = new Map();
+    const OTHER_STATE_TTL = 2000;
+    function readOtherSiteState(site, force) {
+        if (!site || site === CURRENT_SITE) return null;
+        const now = Date.now();
+        const hit = otherStateCache.get(site);
+        if (!force && hit && now - hit.at < OTHER_STATE_TTL) return hit.value;
+        let value = null;
+        try {
+            const saved = GM.get(storeKey(site), null);
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+                const items = saved.items && typeof saved.items === 'object' ? saved.items : {};
+                let enriched = saved.enriched && typeof saved.enriched === 'object' ? saved.enriched : {};
+                try {
+                    const blob = GM.get(enrichedKey(site), null);
+                    if (blob && typeof blob === 'object') enriched = blob;
+                } catch (error) { }
+                value = { site, items, enriched };
+            }
+        } catch (error) {
+            value = null;
+        }
+        otherStateCache.set(site, { at: now, value });
+        return value;
+    }
+
     function viewItems() {
         const playbacks = playbackMap();
         if (viewsRev === dataRev && viewsPlaybackAt === playbackCache.at) return viewsCache;
-        const list = allItems().map(item => {
-            const codeKey = item.code ? String(item.code).toUpperCase() : '';
-            const meta = codeKey ? (state.enriched[codeKey] || state.enriched[item.code] || null) : null;
+        const list = [];
+        const codeIndex = new Map();
+        const push = (item, enriched, external) => {
             const code = item.code || '';
-            const title = (meta && meta.title ? cleanTitle(meta.title, item.code) || item.title : item.title) || item.code || '未命名';
-            const actress = (meta && meta.actress) || [];
-            const genre = (meta && meta.genre) || [];
-            const maker = (meta && meta.maker) || '';
-            return {
+            const codeKey = code ? String(code).toUpperCase() : '';
+            const mergeKey = code ? javDbCodeKey(code) : '';
+            const prev = mergeKey ? codeIndex.get(mergeKey) : null;
+            if (prev) {
+                if (item.site && prev.sites.indexOf(item.site) < 0) prev.sites.push(item.site);
+                const meta = codeKey ? (enriched[codeKey] || enriched[code] || null) : null;
+                const cover = item.cover || (meta && meta.cover) || '';
+                if (!prev.cover && cover) prev.cover = cover;
+                if (!prev.duration && item.duration) {
+                    prev.duration = item.duration;
+                    prev.minutes = durationToMinutes(item.duration);
+                }
+                if (meta && (!prev.actress.length || !prev.genre.length || !prev.maker)) {
+                    if (!prev.actress.length && meta.actress && meta.actress.length) prev.actress = meta.actress;
+                    if (!prev.genre.length && meta.genre && meta.genre.length) prev.genre = meta.genre;
+                    if (!prev.maker && meta.maker) prev.maker = meta.maker;
+                }
+                return;
+            }
+            const meta = codeKey ? (enriched[codeKey] || enriched[code] || null) : null;
+            const title = (meta && meta.title ? cleanTitle(meta.title, code) || item.title : item.title) || code || '未命名';
+            const view = {
                 id: item.id,
                 site: item.site,
+                sites: [item.site],
+                external: Boolean(external),
                 href: item.href,
                 code,
                 title,
                 cover: item.cover || (meta && meta.cover) || '',
                 duration: item.duration || '',
                 minutes: durationToMinutes(item.duration),
-                actress,
-                genre,
-                maker,
+                actress: (meta && meta.actress) || [],
+                genre: (meta && meta.genre) || [],
+                maker: (meta && meta.maker) || '',
                 rank: item.rank || 0,
                 firstSeen: item.firstSeen || 0,
-                search: `${code} ${title} ${actress.join(' ')} ${genre.join(' ')} ${maker}`.toLowerCase(),
-                progress: playbacks.get(String(item.code || '').toUpperCase()) || null
+                search: '',
+                progress: playbacks.get(codeKey) || null
             };
-        });
+            if (mergeKey) codeIndex.set(mergeKey, view);
+            list.push(view);
+        };
+        for (const item of allItems()) push(item, state.enriched, false);
+        if (state.settings.mergeSites === true) {
+            for (const site of otherSiteIds()) {
+                const snap = readOtherSiteState(site);
+                if (!snap) continue;
+                for (const item of Object.values(snap.items)) {
+                    if (!item || !item.href) continue;
+                    push(Object.assign({}, item, { site }), snap.enriched, true);
+                }
+            }
+        }
+        for (const view of list) {
+            view.search = `${view.code} ${view.title} ${view.actress.join(' ')} ${view.genre.join(' ')} ${view.maker}`.toLowerCase();
+        }
         viewsCache = list;
         viewsRev = dataRev;
         viewsPlaybackAt = playbackCache.at;
@@ -31324,23 +31467,22 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             completed: 0,
             unseen: 0,
             minutes: 0,
-            sites: { missav: 0, jable: 0 },
+            sites: { missav: 0, jable: 0, '123av': 0 },
             actress: [],
             genre: [],
             maker: [],
             prefix: [],
-            duplicates: 0,
-            codeSites: new Map()
+            duplicates: 0
         };
         for (const item of list) {
+            const sites = Array.isArray(item.sites) ? item.sites : (item.site ? [item.site] : []);
             if (item.code) {
                 stats.withCode++;
-                if (!stats.codeSites.has(item.code)) stats.codeSites.set(item.code, new Set());
-                stats.codeSites.get(item.code).add(item.site);
+                if (sites.length > 1 && (sites.length > 2 || sites[0] !== sites[1])) stats.duplicates++;
             }
-            if (item.actress.length) stats.withActress++;
-            if (item.genre.length) stats.withGenre++;
-            if (item.code && (!item.actress.length || !item.genre.length)) stats.pending++;
+            if (item.actress && item.actress.length) stats.withActress++;
+            if (item.genre && item.genre.length) stats.withGenre++;
+            if (item.code && (!item.actress || !item.actress.length || !item.genre || !item.genre.length)) stats.pending++;
             if (item.progress && item.progress.started) {
                 if (item.progress.completed) stats.completed++;
                 else stats.watching++;
@@ -31352,9 +31494,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 stats.withDuration++;
                 stats.minutes += item.minutes;
             }
-            if (stats.sites[item.site] !== undefined) stats.sites[item.site]++;
+            for (const site of sites) {
+                if (stats.sites[site] !== undefined) stats.sites[site]++;
+            }
         }
-        for (const sites of stats.codeSites.values()) if (sites.size > 1) stats.duplicates++;
         stats.actress = tally(list, item => item.actress).slice(0, 12);
         stats.genre = tally(list, item => item.genre).slice(0, 12);
         stats.maker = tally(list, item => [item.maker]).slice(0, 10);
@@ -31384,6 +31527,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         wallCount: null,
         chipWrap: null,
         sourceWrap: null,
+        sourceSelect: null,
+        crossMask: null,
         selectMode: false,
         selected: new Set(),
         selectBtn: null,
@@ -31397,6 +31542,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             progress: '',
             playlist: '',
             query: '',
+            source: '',
             view: 'grid',
             sort: 'rank',
             limit: 48
@@ -31917,7 +32063,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             meta.appendChild(chip);
         }
         if (item.duration) meta.appendChild(el('span', 'fs-row-dur', item.duration));
-        meta.appendChild(el('span', 'fs-row-site', (SITE_INFO[item.site] || SITE_INFO.missav).label));
+        const rowSites = Array.isArray(item.sites) ? item.sites : [item.site];
+        meta.appendChild(el('span', 'fs-row-site', rowSites.map(site => (SITE_INFO[site] || SITE_INFO.missav).label).join(' · ')));
         row.append(cover, main, meta);
         return row;
     }
@@ -31981,7 +32128,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             media.appendChild(chip);
         }
 
-        if (ui.selectMode) {
+        if (ui.selectMode && !item.external) {
             link.classList.toggle('is-selected', ui.selected.has(item.id));
             const check = el('span', 'fs-poster-check');
             check.appendChild(icon('<path d="M5 12.5l4.5 4.5L19 7"/>'));
@@ -32007,6 +32154,17 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             meta.appendChild(el('span', 'fs-poster-actress', item.actress.join(' / ')));
         } else {
             meta.appendChild(el('span', 'fs-poster-actress', item.maker || siteInfo.label));
+        }
+        const siteList = Array.isArray(item.sites) ? item.sites : [item.site];
+        if (siteList.length > 1 || (siteList.length === 1 && siteList[0] !== CURRENT_SITE)) {
+            const badges = el('span', 'fs-poster-sites');
+            for (const site of siteList) {
+                const siteLabel = (SITE_INFO[site] || {}).label || site;
+                const badge = el('span', `fs-poster-site is-${site}`, siteLabel);
+                badge.title = siteLabel;
+                badges.appendChild(badge);
+            }
+            meta.appendChild(badges);
         }
         info.appendChild(meta);
 
@@ -32036,14 +32194,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const all = el('button', 'fs-btn fs-btn-mini', t('全选'));
         all.type = 'button';
         all.addEventListener('click', () => {
-            for (const item of filteredItems().slice(0, 500)) ui.selected.add(item.id);
+            for (const item of filteredItems().filter(entry => !entry.external).slice(0, 500)) ui.selected.add(item.id);
             paintWall();
             updateSelectBar();
         });
         const invert = el('button', 'fs-btn fs-btn-mini', t('反选'));
         invert.type = 'button';
         invert.addEventListener('click', () => {
-            for (const item of filteredItems().slice(0, 500)) {
+            for (const item of filteredItems().filter(entry => !entry.external).slice(0, 500)) {
                 if (ui.selected.has(item.id)) ui.selected.delete(item.id);
                 else ui.selected.add(item.id);
             }
@@ -32127,6 +32285,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return (` ${String(cls).trim().replace(/\s+/g, ' ')} `).includes(` ${token} `);
     }
 
+    function isSaveToggleNode(node) {
+        if (!node || !node.getAttribute) return false;
+        const cls = typeof node.className === 'string' ? node.className : '';
+        const xdata = String(node.getAttribute('x-data') || '').trim();
+        return hasClassToken(cls, 'watch__save') || /^save\s*\(/.test(xdata);
+    }
+
     function findFavoriteCandidates(doc) {
         if (!doc || !doc.querySelectorAll) return [];
         const list = [];
@@ -32141,6 +32306,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (/showDropdown/i.test(attrs)) continue;
             if (/toggleSave/i.test(attrs)) {
                 push(node, 12);
+                continue;
+            }
+            if (isSaveToggleNode(node)) {
+                push(node, 13);
                 continue;
             }
             if (node.hasAttribute && node.hasAttribute('data-fav-video-id')) {
@@ -32185,6 +32354,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const favType = node.getAttribute('data-fav-type');
             if (favType === '1' || favType === '2') return 'unknown';
             return /\bactive\b/.test(cls) ? 'on' : 'off';
+        }
+        if (isSaveToggleNode(node)) {
+            if (hasClassToken(cls, 'is-on')) return 'on';
+            const aria = node.getAttribute('aria-label') || '';
+            if (/已儲存|已保存|已收藏|取消儲存|取消收藏|已加入/.test(aria)) return 'on';
+            return 'off';
         }
         if (hasClassToken(cls, 'text-primary')) return 'on';
         if (hasClassToken(cls, 'text-nord4')) return 'off';
@@ -32386,6 +32561,453 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         else updateSelectBar();
     }
 
+    function crossTargetHref(code) {
+        const slug = String(code || '').trim().toLowerCase();
+        if (!slug) return '';
+        if (CURRENT_SITE === 'jable') return `${location.origin}/videos/${encodeURIComponent(slug)}/`;
+        if (CURRENT_SITE === '123av') return `${location.origin}${avLocalePrefix()}/v/${encodeURIComponent(slug)}`;
+        return location.origin + movieUrlOfCode(code);
+    }
+
+    function crossSyncPlan(sourceSites) {
+        const existing = new Set();
+        for (const item of allItems()) {
+            if (item && item.code) existing.add(javDbCodeKey(item.code));
+        }
+        const toAdd = [];
+        const already = [];
+        const unmatched = [];
+        const seen = new Set();
+        for (const site of sourceSites || []) {
+            const snap = readOtherSiteState(site);
+            if (!snap) continue;
+            for (const item of Object.values(snap.items)) {
+                if (!item || !item.href) continue;
+                const raw = item.code ? String(item.code).trim() : '';
+                const key = raw ? javDbCodeKey(raw) : '';
+                if (!key) {
+                    unmatched.push({ item, site });
+                    continue;
+                }
+                if (seen.has(key)) continue;
+                seen.add(key);
+                if (existing.has(key)) already.push({ item, site, key });
+                else toAdd.push({ item, site, key, code: raw });
+            }
+        }
+        return { toAdd, already, unmatched };
+    }
+
+        async function searchTargetHref(frame, code) {
+        const norm = String(code || '').trim().toLowerCase();
+        if (!norm) return '';
+        let searchUrl = '';
+        if (CURRENT_SITE === 'jable') searchUrl = `${location.origin}/search/${encodeURIComponent(norm)}/`;
+        else if (CURRENT_SITE === '123av') searchUrl = `${location.origin}${avLocalePrefix()}/search?keyword=${encodeURIComponent(norm)}`;
+        else return '';
+        const loaded = await loadFrame(frame, searchUrl, 20000, 120);
+        if (!loaded) return '';
+        await sleep(160);
+        const doc = frameDoc(frame);
+        if (!doc) return '';
+        let base = location.origin;
+        try {
+            const current = frameUrl(frame);
+            if (current) base = new URL(current).origin;
+        } catch (error) { }
+        const hits = [];
+        for (const a of doc.querySelectorAll('a[href]')) {
+            const raw = a.getAttribute('href') || '';
+            if (!raw) continue;
+            let url;
+            try {
+                url = new URL(raw, base);
+            } catch (error) {
+                continue;
+            }
+            const path = url.pathname || '';
+            let slug = '';
+            if (CURRENT_SITE === 'jable') {
+                const m = path.match(/^\/videos\/([^/]+)\/?$/);
+                if (m) slug = m[1].toLowerCase();
+            } else if (CURRENT_SITE === '123av') {
+                const m = path.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?v\/([^/]+)\/?$/i);
+                if (m) slug = m[1].toLowerCase();
+            }
+            if (!slug) continue;
+            if (slug !== norm && slug.indexOf(norm + '-') !== 0) continue;
+            hits.push({ href: url.origin + path, slug });
+        }
+        if (!hits.length) return '';
+        hits.sort((a, b) => {
+            const ae = a.slug === norm ? 0 : 1;
+            const be = b.slug === norm ? 0 : 1;
+            if (ae !== be) return ae - be;
+            return a.slug.length - b.slug.length;
+        });
+        return hits[0].href;
+    }
+
+    function isNotFoundDoc(doc, url) {
+        try {
+            const title = String((doc && doc.title) || '').trim();
+            if (/^404\b|页面丢失|頁面丟失|page not found|not found/i.test(title)) return true;
+            return /\/404(?:\.php)?(?:[?#]|$)/i.test(String(url || ''));
+        } catch (error) {
+            return false;
+        }
+    }
+
+    async function favoriteOnTarget(frame, href, code) {
+        const normCode = String(code || '').trim();
+        let currentHref = href;
+        let searched = false;
+
+        const openDetail = async url => {
+            const loaded = await loadFrame(frame, url, 20000, 180);
+            if (!loaded) return { error: t('详情页加载超时') };
+            await sleep(90);
+            try {
+                const win = frame.contentWindow;
+                if (win) {
+                    win.confirm = () => true;
+                    win.alert = () => { };
+                    win.onbeforeunload = null;
+                }
+            } catch (error) { }
+            const doc = frameDoc(frame);
+            if (!doc) return { error: t('无法读取详情页') };
+            try {
+                const pageTitle = String(doc.title || '');
+                const blockedPage = /Just a moment|Attention Required|请稍候|請稍候|正在验证|正在驗證|安全验证|安全驗證|人机验证/i.test(pageTitle)
+                    || Boolean(doc.querySelector('#challenge-form, #challenge-stage, #cf-challenge-running, #cf-wrapper, #turnstile-wrapper'));
+                if (blockedPage) return { blocked: true, error: t('遇到站点验证，已暂停') };
+                if (isLoginPageDoc(doc, frameUrl(frame))) return { blocked: true, error: t('站点跳转到登录页，请先登录') };
+            } catch (error) { }
+            return { doc };
+        };
+
+        const trySearch = async () => {
+            if (searched || !normCode) return null;
+            searched = true;
+            const alt = await searchTargetHref(frame, normCode);
+            if (!alt || alt === currentHref) return null;
+            const second = await openDetail(alt);
+            if (second.error) return { blocked: !!second.blocked, error: second.error };
+            currentHref = alt;
+            return { ok: true };
+        };
+
+        let opened = await openDetail(currentHref);
+        if (opened.error) return { ok: false, blocked: !!opened.blocked, reason: opened.error };
+        let doc = opened.doc;
+        let missingPage = isNotFoundDoc(doc, frameUrl(frame));
+        let node = missingPage ? null : findFavoriteToggle(doc);
+        if (!node) {
+            // 直拼番号路径可能 404，或目标站使用带后缀的 slug（如 -uncensored-leaked），用站内搜索兜底
+            const alt = await trySearch();
+            if (alt && alt.error) return { ok: false, blocked: !!alt.blocked, reason: alt.error };
+            if (alt && alt.ok) {
+                doc = frameDoc(frame);
+                missingPage = isNotFoundDoc(doc, frameUrl(frame));
+                node = missingPage ? null : findFavoriteToggle(doc);
+            }
+        }
+        if (!node) {
+            return { ok: false, missing: missingPage, reason: missingPage ? t('目标站未收录该影片') : t('未找到收藏按钮'), href: currentHref };
+        }
+        if (favoriteState(node) === 'on') return { ok: true, already: true, href: currentHref };
+        const saveKind = isSaveToggleNode(node);
+        if (saveKind) {
+            // Alpine 组件 preload 会异步回填已儲存状态，先等它就绪，避免把已收藏误判为未收藏再点掉
+            const until = Date.now() + 1200;
+            while (Date.now() < until) {
+                const cur = findFavoriteToggle(frameDoc(frame));
+                if (cur) {
+                    node = cur;
+                    if (favoriteState(cur) === 'on') return { ok: true, already: true, href: currentHref };
+                    if (!cur.hasAttribute || !cur.hasAttribute('disabled')) break;
+                }
+                await sleep(110);
+            }
+        }
+        const anchor = findFavoriteCandidates(doc)[0] || node;
+        const first = favoriteSnapshot(anchor);
+        const countBefore = favoriteCount(anchor);
+        humanClick(anchor);
+        if (saveKind) {
+            const until = Date.now() + 4000;
+            while (Date.now() < until) {
+                await sleep(100);
+                const cur = findFavoriteToggle(frameDoc(frame));
+                if (cur && favoriteState(cur) === 'on') return { ok: true, href: currentHref };
+            }
+            return { ok: false, reason: t('点击后未确认收藏成功') };
+        }
+        // 轮询状态 / 计数，命中即返回；快照差异仍等满约 1.3s 再判定，避免过渡状态误报成功
+        const deadline = Date.now() + 1400;
+        let after = null;
+        while (Date.now() < deadline) {
+            await sleep(100);
+            after = findFavoriteToggle(frameDoc(frame));
+            if (after && favoriteState(after) === 'on') return { ok: true, href: currentHref };
+            const countNow = favoriteCount(after);
+            if (countBefore !== null && countNow !== null && countNow > countBefore) return { ok: true, href: currentHref };
+        }
+        if (after && favoriteSnapshot(after) !== first) return { ok: true, href: currentHref };
+        await sleep(700);
+        const late = findFavoriteToggle(frameDoc(frame));
+        if (late && favoriteState(late) === 'on') return { ok: true, href: currentHref };
+        const countLate = favoriteCount(late);
+        if (countBefore !== null && countLate !== null && countLate > countBefore) return { ok: true, href: currentHref };
+        return { ok: false, reason: t('点击后未确认收藏成功') };
+    }
+
+    function addCrossSyncedItem(entry, href, rankValue) {
+        let path = '';
+        try {
+            path = new URL(href, location.href).pathname.replace(/\/+$/, '') || '/';
+        } catch (error) {
+            return false;
+        }
+        if (!path || path === '/') return false;
+        const id = `${CURRENT_SITE}::${path}`;
+        const now = Date.now();
+        const existing = state.items[id];
+        if (existing) {
+            existing.lastSeen = now;
+            return false;
+        }
+        let rank = Number(rankValue) || 0;
+        if (!rank) {
+            for (const it of allItems()) {
+                const value = Number(it.rank) || 0;
+                if (value > rank) rank = value;
+            }
+            rank += 1;
+        }
+        state.items[id] = {
+            id,
+            site: CURRENT_SITE,
+            href,
+            path,
+            code: (entry && entry.item && entry.item.code) || (entry && entry.code) || '',
+            title: (entry && entry.item && entry.item.title) || '',
+            cover: (entry && entry.item && entry.item.cover) || '',
+            duration: (entry && entry.item && entry.item.duration) || '',
+            rank,
+            firstSeen: now,
+            lastSeen: now
+        };
+        bumpData();
+        return true;
+    }
+
+    async function runCrossSync(sourceSites) {
+        if (running) return;
+        const sites = (sourceSites || []).filter(site => otherSiteIds().includes(site));
+        if (!sites.length) return;
+        const plan = crossSyncPlan(sites);
+        if (!plan.toAdd.length) {
+            pushLog(t('没有需要加入的新影片'));
+            return;
+        }
+        const labelOf = site => (SITE_INFO[site] || {}).label || site;
+        await runCollectionTask(t('跨站同步'), async token => {
+            pushLog(tv('开始跨站同步：{0}', [sites.map(labelOf).join(' / ')]));
+            setProgress(0.02, t('准备中…'));
+            let frame;
+            let added = 0;
+            let skipped = 0;
+            let missing = 0;
+            let failed = 0;
+            let blocked = false;
+            let rankCursor = 0;
+            for (const it of allItems()) {
+                const value = Number(it.rank) || 0;
+                if (value > rankCursor) rankCursor = value;
+            }
+            try {
+                frame = createHiddenFrame();
+                const total = plan.toAdd.length;
+                for (let i = 0; i < total; i += 1) {
+                    if (token.cancelled) break;
+                    const entry = plan.toAdd[i];
+                    const href = crossTargetHref(entry.code);
+                    let result = { ok: false, reason: t('缺少番号') };
+                    if (href) {
+                        try {
+                            result = await favoriteOnTarget(frame, href, entry.code);
+                        } catch (error) {
+                            result = { ok: false, reason: String((error && error.message) || error) };
+                        }
+                    }
+                    if (result.ok) {
+                        addCrossSyncedItem(entry, result.href || href, ++rankCursor);
+                        if (result.already) skipped += 1;
+                        else added += 1;
+                    } else if (result.blocked) {
+                        blocked = true;
+                        pushLog(tv('⏸️ {0}：{1}', [entry.item.code || '', result.reason || '']));
+                        break;
+                    } else if (result.missing) {
+                        missing += 1;
+                        if (missing <= 5) pushLog(tv('⏭️ {0} 未收录：目标站没有这部影片', [entry.item.code || '']));
+                    } else {
+                        failed += 1;
+                        if (failed <= 5) pushLog(tv('⚠️ {0} 失败：{1}', [entry.item.code || '', result.reason || '']));
+                    }
+                    setProgress(0.02 + 0.96 * ((i + 1) / total), tv('正在加入 {0} / {1}', [i + 1, total]));
+                    if ((i + 1) % 5 === 0) bumpData();
+                    if (!token.cancelled && i + 1 < total) await sleep(100);
+                }
+            } finally {
+                disposeHiddenFrame(frame);
+            }
+            const summary = tv('跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 未收录 {2} 部 · 失败 {3} 部', [added, skipped, missing, failed]);
+            pushLog(summary);
+            setProgress(1, summary);
+            if (blocked) pushLog(t('遇到站点验证时建议先完成验证，再重新点「跨站同步」只补剩余部分'));
+        }, { skipEnriched: true });
+    }
+
+    function openCrossSyncDialog() {
+        if (ui.crossMask && ui.crossMask.isConnected) return;
+        ensureState();
+        const labelOf = site => (SITE_INFO[site] || {}).label || site;
+        const targetLabel = labelOf(CURRENT_SITE);
+        const sources = otherSiteIds().map(site => {
+            const snap = readOtherSiteState(site);
+            const items = snap ? Object.values(snap.items).filter(item => item && item.href) : [];
+            return { site, label: labelOf(site), items };
+        });
+        const picked = new Set(sources.filter(src => src.items.length).map(src => src.site));
+
+        const mask = el('div', 'fs-cs-mask');
+        ui.crossMask = mask;
+        const dlg = el('div', 'fs-cs-dialog');
+        dlg.setAttribute('role', 'dialog');
+        dlg.setAttribute('aria-modal', 'true');
+        dlg.setAttribute('aria-label', t('跨站同步'));
+
+        const head = el('div', 'fs-cs-head');
+        const headMain = el('div');
+        headMain.appendChild(el('h3', 'fs-cs-title', tv('跨站同步到 {0}', [targetLabel])));
+        headMain.appendChild(el('p', 'fs-cs-desc', tv('把其他站点收藏的影片加入 {0} 收藏。只新增，不会取消 {0} 已有的收藏。', [targetLabel, targetLabel])));
+        const closeBtn = el('button', 'fs-cs-close');
+        closeBtn.type = 'button';
+        closeBtn.appendChild(icon(ICONS.close));
+        closeBtn.title = t('关闭');
+        closeBtn.setAttribute('aria-label', t('关闭'));
+        closeBtn.addEventListener('click', () => closeDialog());
+        head.append(headMain, closeBtn);
+        dlg.appendChild(head);
+
+        dlg.appendChild(el('p', 'fs-cs-label', t('源站点（可多选）')));
+        const list = el('div', 'fs-cs-list');
+        for (const src of sources) {
+            const row = el('label', 'fs-cs-row' + (src.items.length ? '' : ' is-off'));
+            const box = el('input');
+            box.type = 'checkbox';
+            box.checked = picked.has(src.site);
+            box.disabled = !src.items.length;
+            box.setAttribute('aria-label', tv('从 {0} 同步', [src.label]));
+            const name = el('span', 'fs-cs-row-name', src.label);
+            const meta = el('span', 'fs-cs-row-meta', src.items.length
+                ? tv('{0} 部', [src.items.length])
+                : tv('本地没有收藏缓存，先到 {0} 打开一次收藏大屏并同步', [src.label]));
+            box.addEventListener('change', () => {
+                if (box.checked) picked.add(src.site);
+                else picked.delete(src.site);
+                refreshPreview();
+            });
+            row.append(box, name, meta);
+            list.appendChild(row);
+        }
+        dlg.appendChild(list);
+
+        const mergeWrap = el('div', 'fs-cs-list');
+        mergeWrap.style.marginTop = '10px';
+        const mergeRow = el('label', 'fs-cs-row');
+        const mergeBox = el('input');
+        mergeBox.type = 'checkbox';
+        mergeBox.checked = state.settings.mergeSites === true;
+        const mergeText = el('span', '', t('在大屏里合并显示其他站点收藏'));
+        mergeRow.append(mergeBox, mergeText);
+        mergeWrap.appendChild(mergeRow);
+        mergeWrap.appendChild(el('p', 'fs-cs-hint', t('勾选后，大屏的海报墙、筛选和统计会把其他站点收藏的影片一起显示（同一番号只出现一次），并标注来源站点。只影响本机显示，不会改动其他站点。')));
+        dlg.appendChild(mergeWrap);
+        mergeBox.addEventListener('change', () => {
+            state.settings.mergeSites = mergeBox.checked;
+            persistSettings();
+            if (!mergeBox.checked) ui.filter.source = '';
+            if (ui.sourceSelect) {
+                ui.sourceSelect.hidden = !mergeBox.checked;
+                ui.sourceSelect.value = ui.filter.source;
+            }
+            bumpData();
+            refreshAll();
+        });
+
+        const metrics = el('div', 'fs-cs-metrics');
+        dlg.appendChild(metrics);
+        const foot = el('div', 'fs-cs-foot');
+        const cancelBtn = el('button', 'fs-cs-btn', t('取消'));
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', () => closeDialog());
+        const startBtn = el('button', 'fs-cs-btn is-primary', t('开始同步'));
+        startBtn.type = 'button';
+        foot.append(cancelBtn, startBtn);
+        dlg.appendChild(foot);
+        dlg.appendChild(el('p', 'fs-cs-note', t('遇到站点验证会自动暂停')));
+
+        let chosen = [];
+        function refreshPreview() {
+            chosen = sources.filter(src => picked.has(src.site) && src.items.length).map(src => src.site);
+            const plan = crossSyncPlan(chosen);
+            metrics.replaceChildren();
+            const addMetric = (label, value) => {
+                const cell = el('div', 'fs-cs-metric');
+                cell.appendChild(el('span', '', label));
+                cell.appendChild(el('b', '', formatNumber(value)));
+                metrics.appendChild(cell);
+            };
+            addMetric(t('待加入'), plan.toAdd.length);
+            addMetric(tv('{0} 已有', [targetLabel]), plan.already.length);
+            addMetric(t('无法匹配'), plan.unmatched.length);
+            startBtn.disabled = !chosen.length || !plan.toAdd.length;
+            startBtn.textContent = plan.toAdd.length ? tv('开始同步（{0} 部）', [plan.toAdd.length]) : t('开始同步');
+        }
+        refreshPreview();
+
+        function closeDialog() {
+            document.removeEventListener('keydown', onKey, true);
+            try { mask.remove(); } catch (error) { }
+            ui.crossMask = null;
+        }
+        function onKey(event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                closeDialog();
+            }
+        }
+        mask.addEventListener('click', event => {
+            if (event.target === mask) closeDialog();
+        });
+        document.addEventListener('keydown', onKey, true);
+        startBtn.addEventListener('click', () => {
+            const list2 = chosen.slice();
+            closeDialog();
+            runCrossSync(list2);
+        });
+        mask.appendChild(dlg);
+        playlistLayerHost().appendChild(mask);
+        setTimeout(() => {
+            try { startBtn.focus({ preventScroll: true }); } catch (error) { }
+        }, 30);
+    }
+
     let filteredCache = { key: '', list: null };
 
     function filterSignature() {
@@ -32393,7 +33015,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return [
             viewsRev,
             playlistStamp,
-            f.actress, f.genre, f.prefix, f.progress, f.playlist, f.missing,
+            f.actress, f.genre, f.prefix, f.progress, f.playlist, f.missing, f.source,
             f.query.trim().toLowerCase(), f.sort
         ].join('\u0001');
     }
@@ -32410,6 +33032,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const wantProgress = ui.filter.progress;
         const wantPlaylist = ui.filter.playlist;
         const wantMissing = ui.filter.missing;
+        const wantSource = ui.filter.source;
 
         let playlistCodes = null;
         let playlistExclude = false;
@@ -32428,6 +33051,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (wantActress && !item.actress.includes(wantActress)) continue;
             if (wantGenre && !item.genre.includes(wantGenre)) continue;
             if (wantPrefix && String(item.code || '').split('-')[0].toUpperCase() !== wantPrefix) continue;
+            if (wantSource && !(Array.isArray(item.sites) ? item.sites : [item.site]).includes(wantSource)) continue;
             if (wantProgress) {
                 const pb = item.progress;
                 if (wantProgress === 'unseen' && pb && pb.started) continue;
@@ -32505,6 +33129,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (ui.filter.missing) chipDefs.push(['missing', `缺失：${MISSING_LABELS[ui.filter.missing] || ui.filter.missing}`]);
         if (ui.filter.progress) chipDefs.push(['progress', `进度：${PROGRESS_LABELS[ui.filter.progress] || ui.filter.progress}`]);
         if (ui.filter.playlist) chipDefs.push(['playlist', ui.filter.playlist === '__none__' ? '未分类' : `片单：${(playlistById(ui.filter.playlist) || { name: '已删除' }).name}`]);
+        if (ui.filter.source) chipDefs.push(['source', tv('来源：{0}', [(SITE_INFO[ui.filter.source] || {}).label || ui.filter.source])]);
         if (ui.filter.query.trim()) chipDefs.push(['query', `搜索：${ui.filter.query.trim()}`]);
         for (const [kind, label] of chipDefs) {
             const chip = el('button', 'fs-chip');
@@ -32523,6 +33148,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     ui.filter.playlist = '';
                     paintPlaylistSection();
                 }
+                if (kind === 'source') {
+                    ui.filter.source = '';
+                    if (ui.sourceSelect) ui.sourceSelect.value = '';
+                }
                 if (kind === 'query') {
                     ui.filter.query = '';
                     if (ui.searchInput) ui.searchInput.value = '';
@@ -32535,7 +33164,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         chips.hidden = !chipDefs.length;
 
         const listMode = ui.filter.view === 'list';
-        const signature = `${dataRev}|${ui.filter.query}|${ui.filter.actress}|${ui.filter.genre}|${ui.filter.prefix}|${ui.filter.missing}|${ui.filter.progress}|${ui.filter.sort}|${ui.filter.view}`;
+        const signature = `${dataRev}|${ui.filter.query}|${ui.filter.actress}|${ui.filter.genre}|${ui.filter.prefix}|${ui.filter.missing}|${ui.filter.progress}|${ui.filter.source}|${ui.filter.sort}|${ui.filter.view}`;
         const previous = ui.lastRender;
         const canAppend = Boolean(previous)
             && previous.signature === signature
@@ -32964,6 +33593,30 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         });
         ui.progressSelect = progressSelect;
 
+        const sourceSelect = el('select', 'fs-select fs-source-select');
+        sourceSelect.title = t('按来源站点筛选');
+        sourceSelect.hidden = state.settings.mergeSites !== true;
+        {
+            const opts = [['', '全部来源']];
+            for (const site of MERGE_SITE_IDS) {
+                if (SITE_INFO[site]) opts.push([site, SITE_INFO[site].label]);
+            }
+            for (const [value, label] of opts) {
+                const option = el('option', '', label);
+                option.value = value;
+                if (ui.filter.source === value) option.selected = true;
+                sourceSelect.appendChild(option);
+            }
+            if (!MERGE_SITE_IDS.includes(ui.filter.source)) ui.filter.source = '';
+            sourceSelect.value = ui.filter.source;
+        }
+        sourceSelect.addEventListener('change', () => {
+            ui.filter.source = sourceSelect.value;
+            ui.filter.limit = 48;
+            paintWall();
+        });
+        ui.sourceSelect = sourceSelect;
+
         const select = el('select', 'fs-select');
         for (const [value, label] of [['rank', '收藏顺序'], ['new', '最新收录'], ['code', '番号'], ['duration', '片长'], ['recent', '最近观看']]) {
             const option = el('option', '', label);
@@ -32981,7 +33634,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
         const count = el('span', 'fs-count', t('共 0 部'));
         ui.wallCount = count;
-        toolbar.append(searchBox, randomBtn, viewBtn, selectBtn, progressSelect, select, count);
+        toolbar.append(searchBox, randomBtn, viewBtn, selectBtn, sourceSelect, progressSelect, select, count);
 
         const chips = el('div', 'fs-chips');
         chips.hidden = true;
@@ -33737,6 +34390,39 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
   .fs-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fs-seg-btn { padding: 6px 10px; font-size: 12px; }
 }
+.fs-poster-sites { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; flex: 0 0 auto; }
+.fs-poster-site { font-style: normal; font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 999px; white-space: nowrap; border: 1px solid rgba(148,163,184,.28); color: #b8c6dc; background: rgba(148,163,184,.1); }
+.fs-poster-site.is-missav { color: #a9c6ff; border-color: rgba(143,178,255,.4); background: rgba(143,178,255,.12); }
+.fs-poster-site.is-jable { color: #86e8c0; border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.12); }
+.fs-poster-site.is-123av { color: #f7a9d4; border-color: rgba(244,114,182,.4); background: rgba(244,114,182,.12); }
+.fs-cs-mask { position: fixed; inset: 0; z-index: 2147483500; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3,6,12,.66); }
+.fs-cs-dialog { width: min(460px, 100%); max-height: 86vh; overflow: auto; padding: 20px; border-radius: 16px; border: 1px solid rgba(143,178,255,.3); background: #131a26; color: #e6edf7; font: 13px/1.55 -apple-system, "Microsoft YaHei", sans-serif; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
+.fs-cs-head { display: flex; align-items: flex-start; gap: 10px; }
+.fs-cs-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: .2px; }
+.fs-cs-desc { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--sub); }
+.fs-cs-close { margin-left: auto; flex: 0 0 auto; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--sub); cursor: pointer; }
+.fs-cs-close:hover { background: rgba(148,163,184,.14); color: #fff; }
+.fs-cs-close svg { width: 15px; height: 15px; }
+.fs-cs-label { margin: 16px 0 6px; font-size: 11px; color: var(--muted); }
+.fs-cs-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.fs-cs-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; cursor: pointer; }
+.fs-cs-row + .fs-cs-row { border-top: 1px solid var(--line); }
+.fs-cs-row input { accent-color: #8fb2ff; width: 15px; height: 15px; flex: 0 0 auto; }
+.fs-cs-row-name { font-weight: 600; color: #eaf1fc; }
+.fs-cs-row-meta { margin-left: auto; text-align: right; font-size: 11px; color: var(--sub); }
+.fs-cs-row.is-off .fs-cs-row-name { color: var(--muted); }
+.fs-cs-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.fs-cs-metric { padding: 10px 12px; border-radius: 10px; background: rgba(148,163,184,.08); border: 1px solid var(--line); }
+.fs-cs-metric span { display: block; font-size: 11px; color: var(--sub); }
+.fs-cs-metric b { display: block; margin-top: 2px; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fs-cs-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.fs-cs-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid rgba(148,163,184,.26); background: rgba(148,163,184,.1); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.fs-cs-btn:hover:not(:disabled) { background: rgba(148,163,184,.2); color: #fff; }
+.fs-cs-btn:disabled { opacity: .45; cursor: not-allowed; }
+.fs-cs-btn.is-primary { border-color: rgba(96,165,250,.6); background: linear-gradient(135deg, #3b82f6, #2563eb); color: #f8fafc; font-weight: 600; }
+.fs-cs-btn.is-primary:hover:not(:disabled) { background: linear-gradient(135deg, #4f8ef7, #2f6fe4); }
+.fs-cs-note { margin: 12px 0 0; font-size: 11px; color: var(--muted); }
+.fs-cs-hint { margin: 0; padding: 8px 12px 10px 38px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.55; color: var(--sub); }
 `;
 
     const PLAYLIST_MAX = 50;
@@ -35619,6 +36305,16 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (running) return;
             runSync();
         });
+        const crossBtn = el('button', 'fs-btn');
+        crossBtn.type = 'button';
+        crossBtn.dataset.always = '1';
+        crossBtn.title = t('把其他站点收藏的影片同步到本站收藏');
+        crossBtn.appendChild(icon(ICONS.cross));
+        crossBtn.appendChild(el('span', '', t('跨站同步')));
+        crossBtn.addEventListener('click', () => {
+            if (running) return;
+            openCrossSyncDialog();
+        });
         const enrichBtn = el('button', 'fs-btn');
         enrichBtn.type = 'button';
         enrichBtn.dataset.always = '1';
@@ -35680,7 +36376,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         ui.actionButtons.push(syncBtn, enrichBtn, exportBtn, clearItemsBtn, clearMetaBtn);
         const btnGroup = el('div', 'fs-btn-group');
         btnGroup.append(enrichBtn, exportBtn, moduleBtn);
-        actions.append(syncBtn, btnGroup, closeBtn);
+        actions.append(syncBtn, crossBtn, btnGroup, closeBtn);
         modulePanel.append(el('div', 'fs-module-sep'));
         modulePanel.append(clearItemsBtn, clearMetaBtn);
         actions.appendChild(modulePanel);
@@ -35715,8 +36411,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
         const footer = el('div', 'fs-footer');
         footer.append(
-            el('div', '', tv('只统计 {0} 的收藏，数据只保存在本机（GM 存储），不会上传', [SITE_INFO[CURRENT_SITE].label])),
-            el('div', '', t('另一个站点请到它自己的页面打开本大屏，两份数据互不影响'))
+            el('div', '', t('收藏数据只保存在本机（GM 存储），不会上传')),
+            el('div', '', t('可在「跨站同步」里把其他站点收藏合并显示或同步到本站'))
         );
         main.appendChild(footer);
 
@@ -35943,7 +36639,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
 
     function onEscape(event) {
-        if (event.key === 'Escape' && ui.open) closeDashboard();
+        if (event.key !== 'Escape' || !ui.open) return;
+        if (ui.crossMask && ui.crossMask.isConnected) return;
+        closeDashboard();
     }
 
     function closeDashboard() {
