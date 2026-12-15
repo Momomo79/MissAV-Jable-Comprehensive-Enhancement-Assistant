@@ -1395,6 +1395,10 @@
         'iframe[src*="api/spots" i]',
         'iframe[src*="spotid=" i]',
         'iframe[src*="greentrafsa" i]',
+        'iframe[src*="gasipedibexide" i]',
+        'iframe[src*="smarbup" i]',
+        'iframe[src*="mobileslider" i]',
+        'iframe[src*="tybacogytygogi" i]',
         'iframe[src*="fluxtrck" i]',
         'iframe[src*="javhd-trk" i]',
         'iframe[src*="magsrv" i]',
@@ -1412,8 +1416,11 @@
         ? GM_xmlhttpRequest
         : (gmApi && typeof gmApi.xmlHttpRequest === 'function' ? gmApi.xmlHttpRequest.bind(gmApi) : null);
     const injectedStyleNodes = [];
+    const trackedStyleNodes = [];
+    let stylesDisabled = false;
     let styleReappendScheduled = false;
     const reappendInjectedStyles = () => {
+        if (stylesDisabled) return;
         const head = document.head || document.documentElement;
         if (!head) return;
         for (const node of injectedStyleNodes) {
@@ -1422,11 +1429,26 @@
             }
         }
     };
+    const removeInjectedStyles = () => {
+        stylesDisabled = true;
+        styleQueue.length = 0;
+        while (trackedStyleNodes.length) {
+            const node = trackedStyleNodes.pop();
+            try { if (node && typeof node.remove === 'function') node.remove(); } catch (_) { }
+        }
+        injectedStyleNodes.length = 0;
+    };
     const injectStyle = css => {
+        if (stylesDisabled) return null;
         const text = String(css || '');
         if (!text) return null;
-        if (typeof GM_addStyle === 'function') return GM_addStyle(text);
+        if (typeof GM_addStyle === 'function') {
+            const node = GM_addStyle(text);
+            if (node && typeof node.remove === 'function') trackedStyleNodes.push(node);
+            return node;
+        }
         const mountAuthorStyle = () => {
+            if (stylesDisabled) return null;
             const target = document.head || document.documentElement;
             if (!target) return null;
             const style = document.createElement('style');
@@ -1434,6 +1456,7 @@
             style.textContent = text;
             target.appendChild(style);
             injectedStyleNodes.push(style);
+            trackedStyleNodes.push(style);
             if (document.readyState === 'loading' && !styleReappendScheduled) {
                 styleReappendScheduled = true;
                 document.addEventListener('DOMContentLoaded', reappendInjectedStyles, { once: true });
@@ -1451,7 +1474,9 @@
         }
         if (gmApi && typeof gmApi.addStyle === 'function') {
             try {
-                return gmApi.addStyle(text);
+                const node = gmApi.addStyle(text);
+                if (node && typeof node.remove === 'function') trackedStyleNodes.push(node);
+                return node;
             } catch (_) {
             }
         }
@@ -1491,7 +1516,7 @@
     const styleQueue = [];
     const queueStyle = css => { styleQueue.push(String(css)); };
     const flushStyles = () => {
-        if (!styleQueue.length) return;
+        if (stylesDisabled || !styleQueue.length) return;
         injectStyle(styleQueue.join('\n'));
         styleQueue.length = 0;
     };
@@ -4788,7 +4813,7 @@
         '.fs-poster-title', '.fs-poster-meta', '.fs-poster-actress',
         '.fs-pl-name', '.fs-pl-detail-name', '.fs-pl-picker-name',
         '.avx-follow-name', '.avx-follow-meta', '.av-actor-name',
-        '.fs-pl-tip b'
+        '.fs-pl-tip b', '.avx-chips--lang', '.avx-chips--lang .avx-chip'
     ].join(', ');
 
     function i18nFill(template, values) {
@@ -5110,6 +5135,7 @@
             return;
         }
         if (root.nodeType !== 1 && root.nodeType !== 11) return;
+        if (root.nodeType === 1 && i18nIsSkipped(root)) return;
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
             acceptNode(node) {
                 if (node.nodeType === 1) {
@@ -5118,7 +5144,7 @@
                     if (I18N_SKIP_SELECTOR && node.matches(I18N_SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT;
                     return NodeFilter.FILTER_ACCEPT;
                 }
-                return i18nIsSkipped(node.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+                return node.nodeValue && node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
             }
         });
         if (root.nodeType === 1) i18nAttrs(root, hintLang);
@@ -5131,12 +5157,55 @@
 
     function restoreOriginals(root, previousLang) {
         const scope = root || document;
+        if (scope.nodeType === 1 && i18nIsSkipped(scope)) return;
+        const restoreAttrs = node => {
+            if (!node || !node.hasAttribute || node.hasAttribute(I18N_SKIP_ATTR)) return;
+            let bag = I18N_ATTR_ORIGINALS.get(node);
+            let lastBag = I18N_ATTR_LAST.get(node);
+            for (const attr of I18N_ATTR_LIST) {
+                if (!node.hasAttribute(attr)) continue;
+                let orig = bag && attr in bag ? bag[attr] : undefined;
+                if (orig === undefined && previousLang && previousLang !== 'zh') {
+                    const curVal = node.getAttribute(attr);
+                    const recovered = curVal ? reverseLookup(curVal, previousLang) : null;
+                    if (recovered !== null) {
+                        if (!bag) {
+                            bag = Object.create(null);
+                            I18N_ATTR_ORIGINALS.set(node, bag);
+                        }
+                        bag[attr] = recovered;
+                        orig = recovered;
+                    }
+                }
+                if (orig !== undefined) {
+                    if (node.getAttribute(attr) !== orig) node.setAttribute(attr, orig);
+                    if (!lastBag) {
+                        lastBag = Object.create(null);
+                        I18N_ATTR_LAST.set(node, lastBag);
+                    }
+                    lastBag[attr] = { lang: 'zh', out: orig };
+                }
+            }
+        };
         try {
-            const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
-            const nodes = [];
-            while (walker.nextNode()) nodes.push(walker.currentNode);
-            for (const node of nodes) {
-                if (i18nIsSkipped(node.parentElement)) continue;
+            if (scope.nodeType === 1) restoreAttrs(scope);
+            const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+                acceptNode(node) {
+                    if (node.nodeType === 1) {
+                        if (I18N_SKIP_TAGS.has(node.tagName)) return NodeFilter.FILTER_REJECT;
+                        if (node.hasAttribute(I18N_SKIP_ATTR)) return NodeFilter.FILTER_REJECT;
+                        if (I18N_SKIP_SELECTOR && node.matches && node.matches(I18N_SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT;
+                        return NodeFilter.FILTER_ACCEPT;
+                    }
+                    return (I18N_ORIGINALS.has(node) || (node.nodeValue && node.nodeValue.trim())) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+                }
+            });
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                if (node.nodeType === 1) {
+                    restoreAttrs(node);
+                    continue;
+                }
                 let original = I18N_ORIGINALS.get(node);
                 if (original === undefined && previousLang && previousLang !== 'zh' && node.nodeValue) {
                     const recovered = reverseLookup(node.nodeValue, previousLang);
@@ -5149,40 +5218,6 @@
                     if (original !== node.nodeValue) node.nodeValue = original;
                     I18N_LAST_OUT.set(node, original);
                     I18N_LAST_LANG.set(node, 'zh');
-                }
-            }
-        } catch (error) { }
-        try {
-            const list = scope.querySelectorAll ? [scope, ...scope.querySelectorAll('*')] : [];
-            for (const node of list) {
-                if (!node || !node.hasAttribute || node.hasAttribute(I18N_SKIP_ATTR)) continue;
-                if (I18N_SKIP_TAGS.has(node.tagName)) continue;
-                if (I18N_SKIP_SELECTOR && node.matches && node.matches(I18N_SKIP_SELECTOR)) continue;
-                let bag = I18N_ATTR_ORIGINALS.get(node);
-                let lastBag = I18N_ATTR_LAST.get(node);
-                for (const attr of I18N_ATTR_LIST) {
-                    if (!node.hasAttribute(attr)) continue;
-                    let orig = bag && attr in bag ? bag[attr] : undefined;
-                    if (orig === undefined && previousLang && previousLang !== 'zh') {
-                        const curVal = node.getAttribute(attr);
-                        const recovered = curVal ? reverseLookup(curVal, previousLang) : null;
-                        if (recovered !== null) {
-                            if (!bag) {
-                                bag = Object.create(null);
-                                I18N_ATTR_ORIGINALS.set(node, bag);
-                            }
-                            bag[attr] = recovered;
-                            orig = recovered;
-                        }
-                    }
-                    if (orig !== undefined) {
-                        if (node.getAttribute(attr) !== orig) node.setAttribute(attr, orig);
-                        if (!lastBag) {
-                            lastBag = Object.create(null);
-                            I18N_ATTR_LAST.set(node, lastBag);
-                        }
-                        lastBag[attr] = { lang: 'zh', out: orig };
-                    }
                 }
             }
         } catch (error) { }
@@ -5228,12 +5263,19 @@
         return roots;
     }
 
+    let i18nApplying = false;
     function applyLanguage(hintLang) {
+        if (i18nApplying) return;
+        i18nApplying = true;
         try {
             const roots = collectOwnRoots();
             for (const root of roots) if (root) translateElement(root, hintLang);
             refreshTabLabels();
-        } catch (error) { }
+        } catch (error) {
+        } finally {
+            if (autoTranslateCtrl && typeof autoTranslateCtrl.drain === 'function') autoTranslateCtrl.drain();
+            i18nApplying = false;
+        }
     }
 
     function stopAutoTranslate() {
@@ -5257,6 +5299,10 @@
         let bodyWatcher = null;
         let fastTimer = 0;
         let fastStop = 0;
+        const drainObservers = () => {
+            try { if (observer) observer.takeRecords(); } catch (_) { }
+            try { if (shadowObserver) shadowObserver.takeRecords(); } catch (_) { }
+        };
         const run = () => {
             if (stopped || queued || currentLang === 'zh') return;
             queued = true;
@@ -5268,7 +5314,7 @@
             });
         };
         const markDirty = () => {
-            if (stopped || queued || currentLang === 'zh') return;
+            if (stopped || queued || pending || i18nApplying || currentLang === 'zh') return;
             pending = true;
             requestAnimationFrame(() => {
                 if (!pending || stopped || currentLang === 'zh') return;
@@ -5288,7 +5334,9 @@
             if (shadowHost === host.shadowRoot) return;
             if (shadowObserver) shadowObserver.disconnect();
             shadowHost = host.shadowRoot;
-            shadowObserver = new MutationObserver(markDirty);
+            shadowObserver = new MutationObserver(() => {
+                if (!i18nApplying) markDirty();
+            });
             shadowObserver.observe(shadowHost, { childList: true, subtree: true, characterData: true });
             run();
         };
@@ -5296,36 +5344,44 @@
             if (stopped || observer || !document.body) return;
             try {
                 observer = new MutationObserver((records) => {
-                    if (stopped || currentLang === 'zh') return;
+                    if (stopped || i18nApplying || currentLang === 'zh') return;
                     let hit = false;
-                    for (const rec of records) {
-                        if (rec.type === 'characterData') {
-                            const parent = rec.target && rec.target.parentElement;
-                            if (parent && parent.closest && parent.closest(I18N_OWN_ROOTS)) {
-                                markDirty();
-                                return;
+                    i18nApplying = true;
+                    try {
+                        for (const rec of records) {
+                            if (rec.type === 'characterData') {
+                                const parent = rec.target && rec.target.parentElement;
+                                if (parent && parent.closest && parent.closest(I18N_OWN_ROOTS) && !i18nIsSkipped(parent)) {
+                                    i18nApplying = false;
+                                    markDirty();
+                                    return;
+                                }
+                                continue;
                             }
-                            continue;
-                        }
-                        for (const node of rec.addedNodes) {
-                            if (node.nodeType !== 1 && node.nodeType !== 11) continue;
-                            if (node.nodeType === 1 && (node.id === 'fav-screen-root' || (node.querySelector && node.querySelector('#fav-screen-root')))) {
-                                attachShadow();
+                            for (const node of rec.addedNodes) {
+                                if (node.nodeType !== 1 && node.nodeType !== 11) continue;
+                                if (node.nodeType === 1 && (node.id === 'fav-screen-root' || (node.querySelector && node.querySelector('#fav-screen-root')))) {
+                                    attachShadow();
+                                }
+                                if (node.nodeType === 1 && !node.matches(I18N_OWN_ROOTS) && !node.closest(I18N_OWN_ROOTS)) continue;
+                                translateElement(node);
+                                hit = true;
                             }
-                            if (node.nodeType === 1 && !node.matches(I18N_OWN_ROOTS) && !node.closest(I18N_OWN_ROOTS)) continue;
-                            translateElement(node);
-                            hit = true;
                         }
-                    }
-                    if (hit) {
-                        refreshTabLabels();
-                        return;
+                        if (hit) {
+                            refreshTabLabels();
+                            return;
+                        }
+                    } finally {
+                        drainObservers();
+                        i18nApplying = false;
                     }
                     for (const rec of records) {
+                        if (rec.type === 'characterData') continue;
                         const target = rec.target;
                         if (!target) continue;
                         const el = target.nodeType === 1 ? target : target.parentElement;
-                        if (el && el.closest && el.closest(I18N_OWN_ROOTS)) {
+                        if (el && el.closest && el.closest(I18N_OWN_ROOTS) && !i18nIsSkipped(el)) {
                             markDirty();
                             return;
                         }
@@ -5364,6 +5420,7 @@
             fastTimer = 0;
         }, 8000);
         autoTranslateCtrl = {
+            drain: drainObservers,
             stop() {
                 stopped = true;
                 if (fastTimer) clearInterval(fastTimer);
@@ -5752,6 +5809,7 @@
     };
     const ANALYTICS_ENTRY = /^#av-analytics\b/.test(location.hash) || location.search.includes('av-analytics');
     const ACTRESS_ENTRY = /^#av-actress\b/.test(location.hash);
+    const isFavScreenRoute = () => typeof location !== 'undefined' && (location.hash === '#fav-screen' || /[?&]favscreen=1(?:&|$)/.test(location.search || ''));
     const COCKPIT_GUARD_CSS = 'html.av-cockpit-mode,html.av-cockpit-mode body{margin:0 !important;padding:0 !important;background:#090a0f !important;overflow-x:hidden !important}html.av-cockpit-mode body>*:not(.av-cockpit-page){display:none !important}html.av-cockpit-mode .custom-ui-layer-top{display:none !important}html.av-cockpit-mode .av-cockpit-page{position:fixed !important;inset:0 !important;z-index:2147483600 !important;overflow-y:auto !important;background:#090a0f !important}';
     function engageCockpitGuard() {
         try {
@@ -5774,18 +5832,64 @@
             debugLog(error);
         }
     }
+    const OWN_UI_GUARD = '[data-av-helper], .av-analytics-page, .av-actress-page, .av-cockpit-page, .custom-control-panel, .custom-quick-controls, .av-panel, .av-webfs-host, .av-webfs-bar';
+    const PROTECTED_FRAME = /recaptcha|hcaptcha|turnstile|challenges\.cloudflare|cloudflare|challenge-platform|\/cdn-cgi\/|about:blank|accounts\.google|appleid|facebook\.com|stripe|paypal|oauth|sadie-shop\.site\/e\//i;
+    const LIVE_WIDGET_SEL = '[class*="playerThumbWrapper"], [class*="layoutWrapper"], [class*="modelWrapper"]';
+    const LIVE_WIDGET_ROOT_SEL = '[class*="slideAnimation"], [class*="rootContent"], [class*="bottomRight"]';
     let cockpitMediaKiller = null;
+    let cockpitPlayKiller = null;
+    function purgeRogueDashboardMedia(node) {
+        if (!node || node.nodeType !== 1) return;
+        if (isOwnUiNode(node)) return;
+        if (state.analyticsPage && typeof state.analyticsPage.contains === 'function' && state.analyticsPage.contains(node)) return;
+        if (state.actressPage && typeof state.actressPage.contains === 'function' && state.actressPage.contains(node)) return;
+        const favHost = document.getElementById('fav-screen-root');
+        if (favHost && typeof favHost.contains === 'function' && favHost.contains(node)) return;
+        const favFrames = document.getElementById('fav-screen-frames');
+        if (favFrames && typeof favFrames.contains === 'function' && favFrames.contains(node)) return;
+        if (isLiveWidgetRoot(node)) {
+            disposeAdMedia(node);
+            try { node.remove(); } catch (_) { }
+            return;
+        }
+        if (node.tagName === 'VIDEO' || node.tagName === 'AUDIO') {
+            const root = node.closest && node.closest(LIVE_WIDGET_ROOT_SEL);
+            disposeAdMedia(root || node);
+            if (root && !isOwnUiNode(root)) { try { root.remove(); } catch (_) { } }
+            return;
+        }
+        if (node.tagName === 'IFRAME' && !isProtectedFrame(node)) {
+            disposeAdMedia(node);
+            return;
+        }
+        if (node.querySelectorAll) {
+            for (const widget of node.querySelectorAll(LIVE_WIDGET_ROOT_SEL + ', ' + LIVE_WIDGET_SEL)) {
+                if (isOwnUiNode(widget) || !isLiveWidgetRoot(widget)) continue;
+                disposeAdMedia(widget);
+                try { widget.remove(); } catch (_) { }
+            }
+            for (const media of node.querySelectorAll('video, audio')) purgeRogueDashboardMedia(media);
+            for (const frame of node.querySelectorAll('iframe')) {
+                if (!isOwnUiNode(frame) && !isProtectedFrame(frame)) disposeAdMedia(frame);
+            }
+        }
+    }
     function armMediaKiller() {
+        if (typeof document !== 'undefined' && document.body) purgeRogueDashboardMedia(document.body);
+        if (!cockpitPlayKiller && typeof document !== 'undefined') {
+            cockpitPlayKiller = event => {
+                const target = event && event.target;
+                if (!target || (target.tagName !== 'VIDEO' && target.tagName !== 'AUDIO')) return;
+                purgeRogueDashboardMedia(target);
+            };
+            document.addEventListener('play', cockpitPlayKiller, true);
+        }
         if (cockpitMediaKiller || typeof MutationObserver !== 'function') return;
         cockpitMediaKiller = new MutationObserver(records => {
             for (const record of records) {
                 for (const node of record.addedNodes) {
                     if (node.nodeType !== 1) continue;
-                    if (state.analyticsPage && typeof state.analyticsPage.contains === 'function' && state.analyticsPage.contains(node)) continue;
-                    if (node.tagName === 'VIDEO' || node.tagName === 'AUDIO' || (node.querySelector && node.querySelector('video, audio'))) {
-                        silenceMedia();
-                        return;
-                    }
+                    purgeRogueDashboardMedia(node);
                 }
             }
         });
@@ -5794,6 +5898,10 @@
         cockpitMediaKiller.observe(mediaRoot, { childList: true, subtree: true });
     }
     function disarmMediaKiller() {
+        if (cockpitPlayKiller && typeof document !== 'undefined') {
+            document.removeEventListener('play', cockpitPlayKiller, true);
+            cockpitPlayKiller = null;
+        }
         if (!cockpitMediaKiller) return;
         cockpitMediaKiller.disconnect();
         cockpitMediaKiller = null;
@@ -5858,14 +5966,13 @@
         location.replace(location.href.replace(/^https:\/\/(?:missav|thisav)\.com/, 'https://missav.live'));
         return;
     }
-    const PROTECTED_FRAME = /recaptcha|hcaptcha|turnstile|challenges\.cloudflare|cloudflare|challenge-platform|\/cdn-cgi\/|about:blank|accounts\.google|appleid|facebook\.com|stripe|paypal|oauth|sadie-shop\.site\/e\//i;
 
     const AD_IFRAME_SRC_RE = new RegExp([
         'doubleclick', 'googlesyndication', 'adservice', 'exoclick', 'trafficjunky', 'trafficfactory',
         'adsterra', 'juicyads', 'popads', 'popcash', 'tsyndicate', 'twinrdengine', 'smartpop', 'snaptrckr',
         'mavrtracktor', 'myavlive', 'wy2026', 'mayzaent', 'rallytrckr', 'rmishe', 'mgid', 'nativeads',
         'revcontent', 'outbrain', 'taboola', 'adnxs', 'propellerads', 'hilltopads', 'clickadu', 'imasdk',
-        'labadena', 'adxadserv', 'greentrafsa', 'fluxtrck', 'javhd-trk', 'magsrv', 'rallytrck'
+        'labadena', 'adxadserv', 'greentrafsa', 'gasipedibexide', 'smarbup', 'mobileslider', 'tybacogytygogi', 'fluxtrck', 'javhd-trk', 'magsrv', 'rallytrck'
     ].join('|'), 'i');
     const iframeSrcOf = frame => {
         try {
@@ -6136,6 +6243,7 @@
                 ensureVisibilityGuard(false);
             }, 'visibility-guard');
         }
+        ensureCfWatchdog();
         return true;
     }
     function disarmVisibilityGuard() {
@@ -6153,6 +6261,7 @@
             runtime.cancel(visibilityGuardTimer);
             visibilityGuardTimer = 0;
         }
+        stopCfWatchdogIfIdle();
         return true;
     }
 
@@ -6196,6 +6305,7 @@
             Object.defineProperty(guardedWindowOpen, WINDOW_OPEN_ORIG, { value: { own, origDesc, original }, configurable: true });
             target.open = guardedWindowOpen;
             Object.defineProperty(target, WINDOW_OPEN_PATCHED, { value: true, configurable: true });
+            ensureCfWatchdog();
         } catch (error) {
             debugLog(error);
         }
@@ -6215,6 +6325,7 @@
                 if (typeof target.open !== 'function') target.open = saved.original;
             }
             delete target[WINDOW_OPEN_PATCHED];
+            stopCfWatchdogIfIdle();
             return true;
         } catch (error) {
             debugLog(error);
@@ -6222,13 +6333,69 @@
         }
     }
 
-    runtime.every(1500, () => {
+    let cfWatchdogTimer = 0;
+    function stopCfWatchdogIfIdle() {
+        if (!cfWatchdogTimer) return;
         const win = typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : window;
-        if (!visibilityGuardArmed && !win[WINDOW_OPEN_PATCHED]) return;
-        if (!avHasChallengeWidget(true)) return;
-        disarmVisibilityGuard();
-        unpatchWindowOpen(win);
-    }, 'cf-watchdog');
+        if (visibilityGuardArmed || win[WINDOW_OPEN_PATCHED]) return;
+        runtime.cancel(cfWatchdogTimer);
+        cfWatchdogTimer = 0;
+    }
+    function ensureCfWatchdog() {
+        if (cfWatchdogTimer || CF_SAFE) return;
+        cfWatchdogTimer = runtime.every(1500, () => {
+            const win = typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : window;
+            if (!visibilityGuardArmed && !win[WINDOW_OPEN_PATCHED]) {
+                runtime.cancel(cfWatchdogTimer);
+                cfWatchdogTimer = 0;
+                return;
+            }
+            if (isPageHidden()) return;
+            if (!avHasChallengeWidget(true)) return;
+            disarmVisibilityGuard();
+            unpatchWindowOpen(win);
+            stopCfWatchdogIfIdle();
+        }, 'cf-watchdog');
+    }
+
+    const armSpotWidgetGuard = () => {
+        if (IN_IFRAME || CF_SAFE || avIsCfChallengePage(true) || avHasChallengeWidget(true)) return;
+        const win = typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : window;
+        if (!win) return;
+        const noop = () => Promise.resolve();
+        const noopApi = {
+            play: noop,
+            pause: noop,
+            destroy: noop,
+            mute: noop,
+            unmute: noop,
+            setVolume: noop,
+            setParams: noop,
+            fullscreen: noop,
+            on() { },
+            off() { }
+        };
+        function NoopStripchatSpot() { }
+        NoopStripchatSpot.prototype.mount = () => Promise.resolve(noopApi);
+        NoopStripchatSpot.prototype.destroy = noop;
+        try {
+            const desc = Object.getOwnPropertyDescriptor(win, 'StripchatSpot');
+            if (desc && desc.configurable === false) return;
+            Object.defineProperty(win, 'StripchatSpot', {
+                configurable: true,
+                enumerable: false,
+                get() { return NoopStripchatSpot; },
+                set() { }
+            });
+        } catch (error) {
+            debugLog(error, 'spot-widget-guard');
+        }
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', armSpotWidgetGuard, { once: true });
+    } else {
+        armSpotWidgetGuard();
+    }
 
     const armWindowOpenPatch = () => {
         try {
@@ -6281,19 +6448,70 @@
         if (!container) return false;
         return element === container || element.contains(container) || container.contains(element);
     }
+    function disposeAdMedia(root) {
+        if (!root || root.nodeType !== 1 || isProtectedNode(root)) return;
+        const killMedia = media => {
+            if (!media || isProtectedNode(media)) return;
+            try {
+                media.autoplay = false;
+                media.muted = true;
+                media.volume = 0;
+                if (typeof media.pause === 'function') media.pause();
+                media.removeAttribute('src');
+                if (media.querySelectorAll) {
+                    for (const srcEl of media.querySelectorAll('source')) srcEl.remove();
+                }
+                if (typeof media.load === 'function') media.load();
+                media.remove();
+            } catch (_) { }
+        };
+        const killFrame = frame => {
+            if (!frame || isProtectedNode(frame) || isProtectedFrame(frame)) return;
+            try {
+                frame.setAttribute('src', 'about:blank');
+                frame.remove();
+            } catch (_) { }
+        };
+        if (root.tagName === 'VIDEO' || root.tagName === 'AUDIO') {
+            killMedia(root);
+            return;
+        }
+        if (root.tagName === 'IFRAME') {
+            killFrame(root);
+            return;
+        }
+        if (root.querySelectorAll) {
+            for (const media of root.querySelectorAll('video, audio')) killMedia(media);
+            for (const frame of root.querySelectorAll('iframe')) killFrame(frame);
+        }
+    }
     function hideAdNode(element) {
         if (!element || !element.style) return;
+        disposeAdMedia(element);
         if (element.style.getPropertyValue('display') === 'none') return;
         element.style.setProperty('display', 'none', 'important');
     }
-    const LIVE_WIDGET_SEL = '[class*="playerThumbWrapper"], [class*="layoutWrapper"], [class*="modelWrapper"]';
-    const LIVE_WIDGET_ROOT_SEL = '[class*="slideAnimation"], [class*="rootContent"], [class*="bottomRight"]';
-    function pruneLiveWidgets() {
-        for (const element of document.querySelectorAll(LIVE_WIDGET_SEL)) {
+    function isLiveWidgetRoot(element) {
+        if (!element || element.nodeType !== 1 || isProtectedNode(element)) return false;
+        if (element.matches && element.matches(LIVE_WIDGET_SEL)) return true;
+        if (!element.matches || !element.matches(LIVE_WIDGET_ROOT_SEL)) return false;
+        if (element.querySelector && element.querySelector(LIVE_WIDGET_SEL)) return true;
+        const cls = typeof element.className === 'string' ? element.className : '';
+        if (/--[A-Za-z0-9]{4,}/.test(cls) && element.querySelector && element.querySelector('video, iframe')) return true;
+        return false;
+    }
+    function pruneLiveWidgets(scope = document) {
+        if (!scope || !scope.querySelectorAll) return;
+        for (const element of scope.querySelectorAll(LIVE_WIDGET_SEL)) {
             if (isProtectedNode(element)) continue;
             const root = (element.closest && element.closest(LIVE_WIDGET_ROOT_SEL)) || element;
             if (isProtectedNode(root)) continue;
-            hideAdNode(root);
+            disposeAdMedia(root);
+            try {
+                root.remove();
+            } catch (_) {
+                hideAdNode(root);
+            }
         }
     }
     const FAKE_APP_NOTICE_RE = /(?:不會|不会)被偷(?:錄|录)|(?:仿|彷)冒[\s\S]{0,14}MissAV/i;
@@ -6339,7 +6557,7 @@
             if (isProtectedNode(element)) continue;
             if (element.tagName === 'IFRAME') {
                 if (isProtectedFrame(element)) continue;
-                element.remove();
+                disposeAdMedia(element);
             } else {
                 hideAdNode(element);
             }
@@ -6359,16 +6577,21 @@
         pruneAdNodes(root);
         if (isProtectedNode(root)) return;
         if (root.tagName === 'IFRAME') {
-            if (!isProtectedFrame(root) && AD_IFRAME_SRC_RE.test(iframeSrcOf(root))) root.remove();
+            if (!isProtectedFrame(root) && AD_IFRAME_SRC_RE.test(iframeSrcOf(root))) disposeAdMedia(root);
             return;
         }
+        if (isLiveWidgetRoot(root)) {
+            disposeAdMedia(root);
+            try { root.remove(); } catch (_) { hideAdNode(root); }
+            return;
+        }
+        pruneLiveWidgets(root);
         if (root.matches && root.matches(AD_SELECTORS)) hideAdNode(root);
         if (root.matches && root.matches(FAKE_APP_NOTICE_SEL) && isFakeAppNotice(root)) hideAdNode(root);
         for (const node of root.querySelectorAll(FAKE_APP_NOTICE_SEL)) {
             if (isFakeAppNotice(node)) hideAdNode(node);
         }
     }
-    const OWN_UI_GUARD = '[data-av-helper], .av-analytics-page, .av-actress-page, .av-cockpit-page, .custom-control-panel, .custom-quick-controls, .av-panel, .av-webfs-host, .av-webfs-bar';
     const AD_SIGNATURE_RE = /(?:^|[\s_-])(?:ad|ads|adv|advert|adserver|popup|popunder|sponsor|traffic|campaign)/i;
     const AD_SAFE_CLOSEST = '.plyr, .av-info-section, .av-panel, .av-quick, .av-cockpit, .av-ext-links, .av-hub-tabs';
     const AD_OVERLAY_TAG_RE = /^(?:DIV|ASIDE|SECTION|A|INS)$/;
@@ -6408,14 +6631,20 @@
         const body = document.body;
         if (!body) return;
         const children = body.children;
+        const toRemove = [];
         for (let i = children.length - 1; i >= 0; i -= 1) {
             const element = children[i];
             if (element.nodeType !== 1) continue;
             if (AD_SKIP_TAG_RE.test(element.tagName)) continue;
             if (isProtectedNode(element) || isProtectedFrame(element)) continue;
             if (element.closest && element.closest(AD_SAFE_CLOSEST)) continue;
+            if (!AD_SIGNATURE_RE.test(adSignatureOf(element)) && !adOverlayHeuristic(element)) continue;
             if (!adFixedLike(element)) continue;
-            if (AD_SIGNATURE_RE.test(adSignatureOf(element)) || adOverlayHeuristic(element)) element.remove();
+            toRemove.push(element);
+        }
+        for (const element of toRemove) {
+            disposeAdMedia(element);
+            element.remove();
         }
     }
     const GLOBAL_SWEEP_INTERVAL = 2600;
@@ -6549,10 +6778,14 @@
     }
     function flushLogScroll(logEl) {
         if (!logEl || logScrollFrame) return;
+        if (!logEl.classList || !logEl.classList.contains('avx-log-open')) return;
+        if (state.panel && state.panel.classList && state.panel.classList.contains('panel-collapsed')) return;
         logScrollFrame = requestAnimationFrame(() => {
             logScrollFrame = 0;
             try {
-                if (logEl.isConnected) logEl.scrollTop = logEl.scrollHeight;
+                if (!logEl.isConnected || !logEl.classList.contains('avx-log-open')) return;
+                if (state.panel && state.panel.classList.contains('panel-collapsed')) return;
+                logEl.scrollTop = logEl.scrollHeight;
             } catch (error) {
                 debugLog(error, 'log-scroll');
             }
@@ -8370,11 +8603,15 @@
         viewportHook();
         const innerW = window.innerWidth || 0;
         const innerH = window.innerHeight || 0;
-        const de = document.documentElement;
-        const layoutW = (de && de.clientWidth) || 0;
-        const layoutH = (de && de.clientHeight) || 0;
-        let w = AV_PLATFORM.isMobile ? Math.min(innerW || layoutW || 360, layoutW || innerW || 360) : innerW || layoutW || 360;
-        let h = AV_PLATFORM.isMobile ? Math.min(innerH || layoutH || 640, layoutH || innerH || 640) : innerH || layoutH || 640;
+        let w = innerW;
+        let h = innerH;
+        if (AV_PLATFORM.isMobile || !(w > 0) || !(h > 0)) {
+            const de = document.documentElement;
+            const layoutW = (de && de.clientWidth) || 0;
+            const layoutH = (de && de.clientHeight) || 0;
+            w = AV_PLATFORM.isMobile ? Math.min(innerW || layoutW || 360, layoutW || innerW || 360) : (innerW || layoutW || 360);
+            h = AV_PLATFORM.isMobile ? Math.min(innerH || layoutH || 640, layoutH || innerH || 640) : (innerH || layoutH || 640);
+        }
         if (!(w > 0)) w = 360;
         if (!(h > 0)) h = 640;
         viewportCacheBox.w = Math.max(240, w);
@@ -8821,7 +9058,7 @@ html[lang="ja"] .custom-control-panel[style*="width: 340px"] :where(.avx2) .avx-
 
 :where(.avx2) .avx-field { padding: 9px 11px; border-top: 1px solid rgba(255,255,255,.045); }
 :where(.avx2) .avx-card > .avx-field:first-child, :where(.avx2) .avx-card-h + .avx-field { border-top: 0; }
-:where(.avx2) .avx-field label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: .03em; }
+:where(.avx2) .avx-field label, :where(.avx2) .avx-field .avx-field-label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: .03em; }
 :where(.avx2) .avx-inp {
     width: 100%; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
     border-radius: 8px; color: #dbe3f0; font-size: 11px; padding: 7px 9px; outline: none; transition: .15s;
@@ -10864,7 +11101,35 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         wrap.append(head, range);
         return { wrap, range, num, paint };
     }
-    let panelMeasureCache = { w: 0, h: 372, key: '' };
+    let avFormFieldSeq = 0;
+    function ensureFormFieldIds(root, prefix = 'av-ctl') {
+        if (!root || !root.querySelectorAll) return;
+        for (const el of root.querySelectorAll('input, select, textarea')) {
+            if (!el.id && !el.name) {
+                avFormFieldSeq += 1;
+                const id = `${prefix}-${avFormFieldSeq}`;
+                el.id = id;
+                el.name = id;
+            } else if (!el.id && el.name) {
+                el.id = `${prefix}-${el.name}-${++avFormFieldSeq}`;
+            } else if (el.id && !el.name) {
+                el.name = el.id;
+            }
+        }
+        for (const label of root.querySelectorAll('label')) {
+            if (label.htmlFor || label.querySelector('input, select, textarea')) continue;
+            const sibling = label.nextElementSibling;
+            if (sibling && /^(?:INPUT|SELECT|TEXTAREA)$/.test(sibling.tagName)) {
+                if (!sibling.id) {
+                    avFormFieldSeq += 1;
+                    sibling.id = `${prefix}-${avFormFieldSeq}`;
+                    if (!sibling.name) sibling.name = sibling.id;
+                }
+                label.htmlFor = sibling.id;
+            }
+        }
+    }
+    let panelMeasureCache = { w: 0, h: 372, key: '', pad: -1, padKey: '', lockedTotal: 0 };
     function createPanel() {
         if (state.panel && !state.panel.isConnected) state.panel = null;
         if ((state.panel && state.panel.isConnected) || document.querySelector('.custom-control-panel')) return;
@@ -10872,7 +11137,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.releasePanelGlobals = null;
         state.panelLayoutObserver?.disconnect();
         state.panelLayoutObserver = null;
-        panelMeasureCache = { w: 0, h: 372, key: '' };
+        panelMeasureCache = { w: 0, h: 372, key: '', pad: -1, padKey: '', lockedTotal: 0 };
         const panelGlobals = [];
         const bindPanelGlobal = (target, type, fn, options) => {
             target.addEventListener(type, fn, options);
@@ -10961,6 +11226,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             event.stopPropagation();
             const open = logEl.classList.toggle('avx-log-open');
             footChev.innerHTML = avxSvg(open ? '<path d="m6 9 6 6 6-6"/>' : '<path d="m6 15 6-6 6 6"/>', { w: 2 });
+            if (open) flushLogScroll(logEl);
         });
         foot.append(footDot, footTime, footMsg, footChev);
 
@@ -11003,7 +11269,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const measurePlayHeight = () => {
             const pane = body.querySelector('.avx-pane[data-pane="play"]');
             if (!pane) return 0;
-            const key = `${panel.classList.contains('is-compact') ? 1 : 0}:${panel.classList.contains('panel-collapsed') ? 1 : 0}:${panel.offsetWidth}:${body.clientWidth}`;
+            const compact = panel.classList.contains('is-compact') ? 1 : 0;
+            const widthKey = AV_PLATFORM.isMobile ? Math.round(viewportBox().w) : clamp(Number(settings.panelWidth) || 372, 320, 520);
+            const key = `${compact}:${widthKey}:${AV_PLATFORM.isMobile ? 1 : 0}:${currentLang}`;
             if (panelMeasureCache.key === key && panelMeasureCache.h > 0) return panelMeasureCache.h;
             const wasOn = pane.classList.contains('is-on');
             if (!wasOn) {
@@ -11017,28 +11285,43 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 pane.style.position = '';
                 pane.style.visibility = '';
             }
-            panelMeasureCache = { w: panel.offsetWidth || 0, h, key };
+            if (h > 0) {
+                panelMeasureCache.w = widthKey;
+                panelMeasureCache.h = h;
+                panelMeasureCache.key = key;
+            }
             return h;
         };
         const lockBodyHeight = () => {
-            const cs = window.getComputedStyle(body);
-            const pad = (Number.parseFloat(cs.paddingTop) || 0) + (Number.parseFloat(cs.paddingBottom) || 0);
+            if (panel.classList.contains('panel-collapsed')) return;
+            const compact = panel.classList.contains('is-compact') ? 1 : 0;
+            const padKey = `${compact}:${AV_PLATFORM.isMobile ? 1 : 0}`;
+            if (panelMeasureCache.padKey !== padKey || panelMeasureCache.pad < 0) {
+                const cs = window.getComputedStyle(body);
+                panelMeasureCache.pad = (Number.parseFloat(cs.paddingTop) || 0) + (Number.parseFloat(cs.paddingBottom) || 0);
+                panelMeasureCache.padKey = padKey;
+            }
+            const pad = panelMeasureCache.pad;
             const box = viewportBox();
             const viewH = box.h || window.innerHeight || 0;
             const floor = Math.round(Math.min(300, Math.max(196, viewH * 0.3))) + pad;
             const ceil = Math.round(Math.min(410, Math.max(240, viewH * 0.48))) + pad;
             const h = measurePlayHeight();
             const total = clamp(h > 0 ? Math.ceil(h + pad) : ceil, floor, ceil);
+            if (panelMeasureCache.lockedTotal === total) return;
+            panelMeasureCache.lockedTotal = total;
             body.style.setProperty('min-height', total + 'px', 'important');
             body.style.setProperty('max-height', total + 'px', 'important');
             body.style.setProperty('overflow-y', 'auto', 'important');
         };
         const selectTab = key => {
             if (!AVX_TABS.some(tab => tab.key === key)) return;
+            const prevTab = currentTab;
+            const collapsed = panel.classList.contains('panel-collapsed');
+            if (!collapsed && prevTab && prevTab !== key) body.scrollTop = 0;
             currentTab = key;
             for (const button of tabs.children) button.classList.toggle('is-on', button.dataset.tab === key);
             for (const pane of body.children) pane.classList.toggle('is-on', pane.dataset.pane === key);
-            body.scrollTop = 0;
             syncRangeFills(body);
             paintKpis(key);
             if (key === 'setup' && state.refreshCacheNote) {
@@ -11048,7 +11331,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     debugLog(error, 'cache-note');
                 }
             }
-            try { lockBodyHeight(); } catch (e) { debugLog('panel-lock-height', e); }
+            if (!collapsed) {
+                try { lockBodyHeight(); } catch (e) { debugLog('panel-lock-height', e); }
+            }
         };
         state.panelSelectTab = selectTab;
         for (const tab of AVX_TABS) {
@@ -11130,6 +11415,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             layoutPanel();
             syncRangeFills(panel);
             syncQuickLayer();
+            if (!collapsed && logEl.classList.contains('avx-log-open')) flushLogScroll(logEl);
         };
         const panelMotions = [];
         const cancelPanelMotion = () => {
@@ -11292,7 +11578,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const sharpRow = avxEl('div', 'avx-chips');
     const sharpChips = [];
     const sharpField = avxEl('div', 'avx-field');
-    sharpField.appendChild(avxEl('label', '', t('画面锐化')));
+    sharpField.appendChild(avxEl('span', 'avx-field-label', t('画面锐化')));
     for (const mode of SHARPNESS_MODES) {
         const chip = avxEl('button', 'avx-chip' + (sharpnessMode() === mode ? ' is-on' : ''), SHARPNESS_LABELS[mode]);
         chip.type = 'button';
@@ -11525,7 +11811,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             widthRow.appendChild(chip);
         }
         const widthField = avxEl('div', 'avx-field');
-        widthField.appendChild(avxEl('label', '', t('面板宽度')));
+        widthField.appendChild(avxEl('span', 'avx-field-label', t('面板宽度')));
         widthField.appendChild(widthRow);
         const compactRow = avxSwitchRow(t('紧凑界面'), t('压缩行高与间距，一屏放下更多设置'), settings.compactUi, on => {
             settings.compactUi = on;
@@ -11657,7 +11943,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         setupPane.insertBefore(quickCard, setupPane.firstChild);
         setupPane.insertBefore(langCard, quickCard.nextSibling);
 
-        foot.addEventListener('click', () => logEl.classList.toggle('avx-log-open'));
+        foot.addEventListener('click', () => {
+            const opened = logEl.classList.toggle('avx-log-open');
+            if (opened) flushLogScroll(logEl);
+        });
         if (typeof MutationObserver === 'function') {
             const logWatch = new MutationObserver(() => {
                 const last = logEl.lastElementChild;
@@ -11671,6 +11960,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             pageLifecycle.push(() => logWatch.disconnect());
         }
 
+        ensureFormFieldIds(panel, 'av-panel');
         getUiLayer().appendChild(panel);
         keepPanelOnTop();
         panel.addEventListener('pointerdown', raisePanelLayer, true);
@@ -11691,10 +11981,17 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!placed) {
             const box = viewportBox();
             const edge = panelEdgeGap();
-            const width = panel.offsetWidth || PANEL_WIDTH;
-            const height = panel.offsetHeight || 60;
-            const x = clamp(Number(settings.panelX) || 0, edge, Math.max(edge, box.w - width - edge));
-            const y = clamp(Number(settings.panelY) || 0, edge, Math.max(edge, box.h - height - edge));
+            const rawX = Number(settings.panelX) || 0;
+            const rawY = Number(settings.panelY) || 0;
+            const collapsed = panel.classList.contains('panel-collapsed');
+            const safeW = Math.max(PANEL_WIDTH, Number(settings.panelWidth) || 372, 380);
+            const safeH = collapsed ? 120 : 560;
+            const needMeasureX = rawX > box.w - safeW - edge;
+            const needMeasureY = rawY > box.h - safeH - edge;
+            const width = needMeasureX ? (panel.offsetWidth || PANEL_WIDTH) : safeW;
+            const height = needMeasureY ? (panel.offsetHeight || 60) : safeH;
+            const x = clamp(rawX, edge, Math.max(edge, box.w - width - edge));
+            const y = clamp(rawY, edge, Math.max(edge, box.h - height - edge));
             panel.style.bottom = 'auto';
             panel.style.left = `${x}px`;
             panel.style.top = `${y}px`;
@@ -11713,13 +12010,19 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             let layoutFrame = 0;
             state.panelLayoutObserver = new ResizeObserver(() => {
                 if (layoutFrame) return;
-                layoutFrame = trackFrame(requestAnimationFrame(() => {
+                layoutFrame = requestAnimationFrame(() => {
                     layoutFrame = 0;
                     layoutPanel();
-                }));
+                });
             });
             state.panelLayoutObserver.observe(panel);
-            pageLifecycle.push(() => state.panelLayoutObserver?.disconnect());
+            pageLifecycle.push(() => {
+                if (layoutFrame) {
+                    cancelAnimationFrame(layoutFrame);
+                    layoutFrame = 0;
+                }
+                state.panelLayoutObserver?.disconnect();
+            });
         }
         bindPanelGlobal(window, 'resize', onPanelViewportChange, { passive: true });
         panel.addEventListener('input', event => {
@@ -12008,7 +12311,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return quickPortalNode;
     }
     function quickPortalSync() {
-        queueQuickFit();
+        onQuickScroll();
     }
     function attachQuickElement(node, host) {
         if (!node || !host) return false;
@@ -12083,7 +12386,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         paintQuickVisibility(true);
         showQuickControls();
     }
-    function clearDockPadding(host) {
+    function readDockPadding(host) {
         const chain = [];
         let node = host;
         for (let depth = 0; depth < 4 && node && node !== document.body && node !== document.documentElement; depth += 1) {
@@ -12099,10 +12402,16 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 record.push([item, prop, item.style.getPropertyValue(prop), item.style.getPropertyPriority(prop)]);
             }
         }
+        return record;
+    }
+    function applyDockPadding(record) {
         for (const [item, prop] of record) {
             item.style.setProperty(prop, '0px', 'important');
         }
         return record;
+    }
+    function clearDockPadding(host) {
+        return applyDockPadding(readDockPadding(host));
     }
     function restoreDockPadding() {
         const record = state.dockPadRestore;
@@ -12127,35 +12436,42 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function dockQuickControls(target) {
         const quick = state.quick;
         if (!quick || !target?.host?.isConnected || !target.after?.isConnected) return false;
-        quick.classList.add('quick-docked', 'quick-visible');
-        quick.classList.remove('quick-compact');
-        if (state.loopMenu?.isConnected) attachQuickElement(state.loopMenu, quickPortal());
-        if (state.moreMenu?.isConnected) attachQuickElement(state.moreMenu, quickPortal());
+        const desktopDock = !AV_PLATFORM.isMobile;
         const box = viewportBox();
         const viewW = Math.max(160, Math.round(box.w));
         const hostRect = target.host.getBoundingClientRect();
         const hostW = Math.round(hostRect.width) || viewW;
-        const playerW = Math.round(target.after.getBoundingClientRect().width) || hostW;
-        const dockWidth = AV_PLATFORM.isMobile ? Math.max(160, Math.min(playerW, viewW)) : Math.max(160, Math.min(hostW, viewW) - 16);
-        const desktopDock = !AV_PLATFORM.isMobile;
+        const playerW = desktopDock ? hostW : (Math.round(target.after.getBoundingClientRect().width) || hostW);
+        const dockWidth = desktopDock ? Math.max(160, Math.min(hostW, viewW) - 16) : Math.max(160, Math.min(playerW, viewW));
+        const dockGap = desktopDock ? 10 : 8;
+        const hostRowGap = desktopDock ? 0 : (Number.parseFloat(getComputedStyle(target.host).rowGap) || 0);
+        const dockTopOffset = !desktopDock && hostRowGap > 0 ? -Math.round(hostRowGap) : 0;
+        const sameDockHost = Boolean(state.dockPadRestore && state.dockPadRestore.host === target.host);
+        if (!sameDockHost && state.dockPadRestore) restoreDockPadding();
+        const nextPadRecord = sameDockHost ? null : readDockPadding(target.host);
+
+        quick.classList.add('quick-docked', 'quick-visible');
+        quick.classList.remove('quick-compact');
+        if (state.loopMenu?.isConnected) attachQuickElement(state.loopMenu, quickPortal());
+        if (state.moreMenu?.isConnected) attachQuickElement(state.moreMenu, quickPortal());
         if (quick.parentNode !== target.host || quick.previousElementSibling !== target.after) {
             target.host.insertBefore(quick, target.after.nextSibling);
         }
-        const dockGap = desktopDock ? 10 : 8;
-        const hostRowGap = Number.parseFloat(getComputedStyle(target.host).rowGap) || 0;
-        const dockTopOffset = AV_PLATFORM.isMobile && hostRowGap > 0 ? -Math.round(hostRowGap) : 0;
-        restoreDockPadding();
-        state.dockPadRestore = clearDockPadding(target.host);
+        if (!sameDockHost && nextPadRecord) {
+            applyDockPadding(nextPadRecord);
+            nextPadRecord.host = target.host;
+            state.dockPadRestore = nextPadRecord;
+        }
         setImportantStyle(quick, {
             position: 'static',
             left: 'auto',
             top: 'auto',
             right: 'auto',
             bottom: 'auto',
-            margin: AV_PLATFORM.isMobile ? `${dockTopOffset}px auto 0` : `${dockGap}px auto`,
+            margin: desktopDock ? `${dockGap}px auto` : `${dockTopOffset}px auto 0`,
             transform: 'none',
             width: desktopDock ? 'fit-content' : `${dockWidth}px`,
-            height: AV_PLATFORM.isMobile ? '48px' : 'auto',
+            height: desktopDock ? 'auto' : '48px',
             'min-height': '0',
             'min-width': '0',
             'max-width': `${dockWidth}px`,
@@ -12414,6 +12730,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             fitQuickControls();
         });
     }
+    function onQuickScroll() {
+        const quick = state.quick;
+        if (!quick?.isConnected) return;
+        if (quick.classList.contains('quick-docked')
+            && !state.loopMenu?.classList.contains('show')
+            && !state.moreMenu?.classList.contains('show')) return;
+        queueQuickFit();
+    }
     function bindQuickHost(container) {
         bindQuickPointer();
         bindQuickPlayback(state.video);
@@ -12580,7 +12904,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 }
             };
             window.addEventListener('resize', quickResizeHandler, { passive: true });
-            window.addEventListener('scroll', queueQuickFit, PASSIVE_CAPTURE);
+            window.addEventListener('scroll', onQuickScroll, PASSIVE_CAPTURE);
             document.addEventListener('fullscreenchange', quickFullscreenHandler);
             document.addEventListener('webkitfullscreenchange', quickFullscreenHandler);
         }
@@ -12591,6 +12915,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.loopStart = state.video.currentTime;
         state.loopDuration = seconds;
         state.loopActive = true;
+        startSubtitleLoop();
         state.loopMenu?.classList.remove('show');
         if (state.loopBtn) {
             state.loopBtn.classList.add('active');
@@ -12601,6 +12926,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     function stopLoop() {
         state.loopActive = false;
+        if (!state.cueIndex?.items?.length) {
+            cancelAnimationFrame(state.subtitleRAF);
+            clearTimeout(state.subtitleIdleTimer);
+            state.subtitleRAF = 0;
+            state.subtitleIdleTimer = 0;
+        }
         state.loopMenu?.classList.remove('show');
         if (state.loopBtn) {
             state.loopBtn.classList.remove('active');
@@ -13842,6 +14173,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const el = state.subtitleEl;
         const video = state.video;
         if (!el || !video || !video.isConnected) return;
+        if (!force && !state.activeCueText && (!state.cueIndex?.items?.length || el.style.display === 'none')) return;
         const now = Date.now();
         if (!force && now - subtitleGeomAt < 40) return;
         subtitleGeomAt = now;
@@ -13855,10 +14187,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!videoRect.height) return;
         const hostRect = el.parentElement ? el.parentElement.getBoundingClientRect() : videoRect;
         const fontPx = subtitleFontPx(videoRect);
-        avxWriteStyle(el, 'font-size', `${fontPx}px`);
+        const fontValue = `${fontPx}px`;
+        const fontChanged = el.style.fontSize !== fontValue;
+        const prevHeight = !fontChanged ? el.offsetHeight : 0;
+        if (fontChanged) avxWriteStyle(el, 'font-size', fontValue);
         const pct = clamp(settings.subtitleBottom, SUBTITLE_BOTTOM_MIN, SUBTITLE_BOTTOM_MAX);
         const gap = videoRect.height * pct / 100;
-        const height = el.offsetHeight || fontPx * 1.4;
+        const height = (fontChanged ? el.offsetHeight : prevHeight) || fontPx * 1.4;
         const top = videoRect.bottom - gap - height - hostRect.top;
         const centerX = videoRect.left + videoRect.width / 2 - hostRect.left;
         avxWriteStyle(el, 'top', `${Math.round(top)}px`, 'important');
@@ -13872,6 +14207,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         let pending = 0;
         const schedule = () => {
             if (pending) return;
+            if (!state.activeCueText && (!state.cueIndex?.items?.length || state.subtitleEl?.style.display === 'none')) return;
             pending = requestAnimationFrame(() => {
                 pending = 0;
                 syncSubtitleGeometry();
@@ -13930,6 +14266,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (settings.subtitleOffset !== 0) log(`ℹ️ 已应用字幕偏移 ${settings.subtitleOffset}s`);
         closeSubtitlePicker();
         renderSubtitle(true);
+        startSubtitleLoop();
 
         const snapshotName = fileName || label;
         if (saveSubtitleSnapshot(text, snapshotName)) state.subtitleSnapshotRestored = subtitleSnapshotKey();
@@ -13987,6 +14324,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.subtitleSource = '';
         state.activeCueText = '';
         state.cueCursor = -1;
+        if (!state.loopActive) {
+            cancelAnimationFrame(state.subtitleRAF);
+            clearTimeout(state.subtitleIdleTimer);
+            state.subtitleRAF = 0;
+            state.subtitleIdleTimer = 0;
+        }
         for (const node of document.querySelectorAll('.custom-subtitle')) {
             node.textContent = '';
             node.style.display = 'none';
@@ -14004,11 +14347,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         clearTimeout(state.subtitleIdleTimer);
         state.subtitleRAF = 0;
         state.subtitleIdleTimer = 0;
+        if (!state.video || (!state.loopActive && !state.cueIndex?.items?.length)) return;
         const tick = () => {
             const video = state.video;
-            if (!video || (!state.loopActive && !state.cueIndex?.items.length)) {
+            if (!video || !video.isConnected || (!state.loopActive && !state.cueIndex?.items?.length)) {
                 state.subtitleRAF = 0;
-                state.subtitleIdleTimer = setTimeout(tick, SUBTITLE_IDLE_DELAY);
+                state.subtitleIdleTimer = 0;
                 return;
             }
             if (isPageHidden()) {
@@ -14376,6 +14720,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (hostFrozenRemain(target.href) > 0) return resolve('');
             if (followProbeFrame) return resolve('');
             const frame = document.createElement('iframe');
+            frame.setAttribute('data-av-helper', 'follow-probe');
             followProbeFrame = frame;
             let done = false;
             let timer = 0;
@@ -20981,9 +21326,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             return;
         }
         if (avIsCfChallengePage(true)) {
+            removeInjectedStyles();
             debugLog('skip-init-on-cf-challenge', 'initPage');
             return;
         }
+        if (!IN_IFRAME && isFavScreenRoute()) return;
+        flushStyles();
         bindPageRuntime();
         if (IN_IFRAME) {
             av123BridgeEmbedInit();
@@ -23596,6 +23944,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         cockpit.setAttribute('aria-label', t('数据大屏'));
         cockpit.append(iconSvg('<path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/>'), document.createTextNode(t('数据大屏')));
         bar.append(toggle, tagWrap, selectWrap, watched, blacklist, stats, cockpit, searchWrap, emptyBanner);
+        ensureFormFieldIds(bar, 'av-fb');
         host.appendChild(bar);
         state.filterBar = bar;
         updateFilterBarStats();
@@ -23922,7 +24271,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
     }
     async function autoLogin() {
-        if (IN_IFRAME || isAnalyticsRoute()) return;
+        if (IN_IFRAME || isAnalyticsRoute() || isActressRoute() || isFavScreenRoute()) return;
         if (IS_EMBED_HOST) return;
         if (avHasChallengeWidget(false) || hostFrozenRemain(location.origin) > 0) return;
         if (!settings.autoLogin) {
@@ -23954,8 +24303,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         await submitLogin(false);
     }
     function buildLoginPanel() {
-        const wrap = document.createElement('div');
+        const wrap = document.createElement('form');
         wrap.className = 'av-login-panel av-collapse';
+        wrap.setAttribute('autocomplete', 'off');
+        wrap.addEventListener('submit', event => {
+            event.preventDefault();
+            remember();
+            submitLogin(true);
+        });
         setCollapsed(wrap, !settings.loginPanelOpen);
         const userField = document.createElement('label');
         userField.className = 'av-login-field';
@@ -23963,7 +24318,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         userCaption.textContent = IS_JABLE ? 'Jable 用户名 / 邮箱' : IS_123AV_SITE ? '123AV 用户名 / 邮箱' : 'MissAV 登录邮箱';
         const userInput = document.createElement('input');
         userInput.type = 'text';
-        userInput.autocomplete = 'username';
+        userInput.id = 'av-login-user';
+        userInput.name = 'av_helper_user';
+        userInput.autocomplete = 'off';
         userInput.spellcheck = false;
         userInput.placeholder = IS_JABLE || IS_123AV_SITE ? '用户名或邮箱' : '登录邮箱';
         userInput.value = settings.loginUser || '';
@@ -23974,7 +24331,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         passCaption.textContent = t('密码');
         const passInput = document.createElement('input');
         passInput.type = 'password';
-        passInput.autocomplete = 'current-password';
+        passInput.id = 'av-login-pass';
+        passInput.name = 'av_helper_pass';
+        passInput.autocomplete = 'new-password';
         passInput.placeholder = settings.loginPass ? '已保存密码，留空则不修改' : '登录密码';
         passInput.value = '';
         passField.append(passCaption, passInput);
@@ -23987,8 +24346,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             passInput.value = '';
             passInput.placeholder = settings.loginPass ? '已保存密码，留空则不修改' : '登录密码';
         };
-        userInput.addEventListener('change', remember);
-        passInput.addEventListener('change', remember);
+        const onFieldChange = event => {
+            if (!event || !event.isTrusted) return;
+            if (state.panel && state.panel.classList.contains('panel-collapsed')) return;
+            const pane = wrap.closest ? wrap.closest('.avx-pane') : null;
+            if (pane && !pane.classList.contains('is-on')) return;
+            remember();
+        };
+        userInput.addEventListener('change', onFieldChange);
+        passInput.addEventListener('change', onFieldChange);
         const autoRow = avxSwitchRow(t('自动登录'), t('未登录时自动用上面的账号登录'), settings.autoLogin, next => {
             settings.autoLogin = next;
             store.set('autoLogin', next);
@@ -25972,25 +26338,30 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 layerTarget = progress.parentElement;
                 if (!layerTarget) return false;
             }
-            if (getComputedStyle(layerTarget).position === 'static') layerTarget.style.position = 'relative';
+            const railOf = () => layerTarget.querySelector('input[type="range"]') || layerTarget;
+            const needRelative = getComputedStyle(layerTarget).position === 'static';
+            const initRail = railOf();
+            const initRr = initRail && initRail.isConnected ? initRail.getBoundingClientRect() : null;
+            const initCr = initRr ? layerTarget.getBoundingClientRect() : null;
+            if (needRelative) layerTarget.style.position = 'relative';
             const { host, ticks, tip, img, label } = buildFrameLayer(layerTarget);
             let frameList = frames;
-            const railOf = () => layerTarget.querySelector('input[type="range"]') || layerTarget;
 
-            const syncLayer = () => {
-                const rail = railOf();
-                if (!rail || !rail.isConnected) return 0;
-                const rr = rail.getBoundingClientRect();
-                const cr = layerTarget.getBoundingClientRect();
-                if (!rr.width) return 0;
+            const applyLayerRects = (rr, cr) => {
+                if (!rr || !cr || !rr.width) return 0;
                 avxWriteStyle(host, 'left', `${rr.left - cr.left}px`);
                 avxWriteStyle(host, 'width', `${rr.width}px`);
                 avxWriteStyle(host, 'top', `${rr.top - cr.top + (rr.height - 14) / 2}px`);
                 return rr.width;
             };
+            const syncLayer = () => {
+                const rail = railOf();
+                if (!rail || !rail.isConnected) return 0;
+                return applyLayerRects(rail.getBoundingClientRect(), layerTarget.getBoundingClientRect());
+            };
             let ticksBox = null;
             let syncFrame = 0;
-            let railWidthLast = 0;
+            let railWidthLast = applyLayerRects(initRr, initCr) || 0;
             const queueSync = () => {
                 if (syncFrame) return;
                 syncFrame = requestAnimationFrame(() => {
@@ -26004,7 +26375,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 });
             };
             frameLayerSyncs.add(queueSync);
-            syncLayer();
+            if (!railWidthLast) queueSync();
             if (framePreviewResizeHandler) window.removeEventListener('resize', framePreviewResizeHandler);
             framePreviewResizeHandler = queueSync;
             window.addEventListener('resize', framePreviewResizeHandler, { passive: true });
@@ -26044,7 +26415,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 }
                 tickDuration = total;
                 const fragment = document.createDocumentFragment();
-                const railWidth = ticks.getBoundingClientRect().width || 600;
+                const railWidth = railWidthLast || ticks.getBoundingClientRect().width || 600;
                 const minGap = Math.max(0.0025, 5 / railWidth);
                 let lastRatio = -1;
                 for (const frame of frameList) {
@@ -27921,7 +28292,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function bindPageRuntime() {
         if (pageRuntimeBound) return;
         pageRuntimeBound = true;
-        if (!isAnalyticsRoute() && !isActressRoute()) installSpaWatch();
+        if (!isAnalyticsRoute() && !isActressRoute() && !isFavScreenRoute()) installSpaWatch();
         const onDelegatedPointer = event => {
             const type = event.type;
             const target = event.target;
@@ -27976,12 +28347,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             state.filterObserver?.disconnect();
             state.panelLayoutObserver?.disconnect();
             analyticsObserver?.disconnect();
+            disarmMediaKiller();
             stopAnalyticsTracking();
             resumeSaveCurrent(true);
             hideResumeToast();
             stopPlayerPoll();
             clearInterval(state.quickWatchTimer);
             cancelAnimationFrame(state.subtitleRAF);
+            clearTimeout(state.subtitleIdleTimer);
             clearTimeout(state.holdTimer);
             disposePageLifecycle();
             runtime.disposeAll();
@@ -28067,16 +28440,29 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
 
     function persistEnriched() {
+        ensureState();
         GM.set(enrichedKey(state.site || CURRENT_SITE), state.enriched);
     }
 
     function persistSettings() {
+        ensureState();
         GM.set(settingsKey(state.site || CURRENT_SITE), state.settings);
     }
 
-    function commitData() {
+    function commitData(options) {
+        ensureState();
         bumpData();
-        persist(true);
+        persist(true, options);
+        if (options && options.lightRefresh) {
+            if (ui.sourceWrap) {
+                ui.sourceButtons = [];
+                const fresh = el('div', 'fs-sync-grid');
+                fresh.append(buildSourceCard(CURRENT_SITE));
+                ui.sourceWrap.replaceWith(fresh);
+                ui.sourceWrap = fresh;
+            }
+            return;
+        }
         refreshAll();
     }
 
@@ -28104,6 +28490,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         };
     }
 
+    let persistTimer = 0;
+    let persistPendingEnriched = false;
+
     function loadState(site) {
         const base = emptyState();
         let saved = null;
@@ -28118,10 +28507,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         merged.site = site;
         merged.items = saved.items && typeof saved.items === 'object' ? saved.items : {};
         merged.enriched = saved.enriched && typeof saved.enriched === 'object' ? saved.enriched : {};
+        let hasEnrichedBlob = false;
         try {
             const enrichedBlob = GM.get(enrichedKey(site), null);
-            if (enrichedBlob && typeof enrichedBlob === 'object') merged.enriched = enrichedBlob;
+            if (enrichedBlob && typeof enrichedBlob === 'object') {
+                merged.enriched = enrichedBlob;
+                hasEnrichedBlob = true;
+            }
         } catch (error) { }
+        if (!hasEnrichedBlob && Object.keys(merged.enriched).length > 0) persistPendingEnriched = true;
         merged.meta = Object.assign({}, saved.meta || {});
         let savedSettings = null;
         try {
@@ -28150,7 +28544,16 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         pending: '待补全'
     };
 
-    const state = loadState(CURRENT_SITE);
+    let state = null;
+    let stateLoaded = false;
+
+    function ensureState() {
+        if (!stateLoaded) {
+            state = loadState(CURRENT_SITE);
+            stateLoaded = true;
+        }
+        return state;
+    }
 
     let runStats = null;
 
@@ -28166,6 +28569,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
 
     function allItems() {
+        ensureState();
         if (itemsRev !== dataRev) {
             itemsCache = Object.values(state.items);
             itemsRev = dataRev;
@@ -28173,22 +28577,33 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return itemsCache;
     }
 
-    let persistTimer = 0;
-    function persist(immediate) {
+    function persist(immediate, options) {
+        const skipEnriched = Boolean(options && options.skipEnriched);
+        if (!skipEnriched) persistPendingEnriched = true;
         if (persistTimer) {
             clearTimeout(persistTimer);
             persistTimer = 0;
         }
         const write = () => {
+            ensureState();
+            const writeEnriched = persistPendingEnriched;
             const keys = Object.keys(state.items);
             if (keys.length > MAX_ITEMS) {
                 keys.sort((a, b) => (state.items[a].firstSeen || 0) - (state.items[b].firstSeen || 0));
                 for (const key of keys.slice(0, keys.length - MAX_ITEMS)) delete state.items[key];
             }
             const site = state.site || CURRENT_SITE;
-            const ok = GM.set(storeKey(site), state);
-            GM.set(enrichedKey(site), state.enriched);
-            if (!ok && ui.log) pushLog(t('⚠️ 本地存储写入失败（可能超出配额），本次数据可能不会保存'));
+            let okEnriched = true;
+            if (writeEnriched) {
+                okEnriched = GM.set(enrichedKey(site), state.enriched);
+                if (okEnriched) persistPendingEnriched = false;
+            }
+            const payload = okEnriched ? (() => {
+                const { enriched: _omitEnriched, ...coreState } = state;
+                return coreState;
+            })() : state;
+            const ok = GM.set(storeKey(site), payload);
+            if ((!ok || !okEnriched) && ui.log) pushLog(t('⚠️ 本地存储写入失败（可能超出配额），本次数据可能不会保存'));
         };
         if (immediate) write();
         else persistTimer = setTimeout(write, 600);
@@ -29048,6 +29463,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return frame;
     }
 
+    function disposeHiddenFrame(frame) {
+        if (!frame) return;
+        try { frame.setAttribute('src', 'about:blank'); } catch (_) { }
+        try { frame.remove(); } catch (_) { }
+    }
+
     function frameDoc(frame) {
         if (!frame) return null;
         let doc = null;
@@ -29183,6 +29604,17 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     let logPaintedBox = null;
     let logPaintedFirst = null;
     let logPaintedCount = 0;
+    let logScrollRaf = 0;
+
+    function scheduleLogScroll() {
+        if (!ui.logBox || logScrollRaf) return;
+        const flush = () => {
+            logScrollRaf = 0;
+            if (ui.logBox && ui.logBox.isConnected) ui.logBox.scrollTop = ui.logBox.scrollHeight;
+        };
+        if (typeof requestAnimationFrame === 'function') logScrollRaf = requestAnimationFrame(flush);
+        else flush();
+    }
 
     function paintLog(appendOnly) {
         if (!ui.logBox) {
@@ -29202,7 +29634,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const last = lines[lines.length - 1];
             ui.logBox.appendChild(el('div', 'fs-log-line', last.text));
             logPaintedCount += 1;
-            ui.logBox.scrollTop = ui.logBox.scrollHeight;
+            scheduleLogScroll();
             return;
         }
         const fragment = document.createDocumentFragment();
@@ -29211,7 +29643,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             fragment.appendChild(row);
         }
         ui.logBox.replaceChildren(fragment);
-        ui.logBox.scrollTop = ui.logBox.scrollHeight;
+        scheduleLogScroll();
         logPaintedBox = ui.logBox;
         logPaintedFirst = lines.length ? lines[0] : null;
         logPaintedCount = lines.length;
@@ -29235,7 +29667,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (ui.stopBtn) ui.stopBtn.hidden = !busy;
     }
 
-    async function runCollectionTask(label, work) {
+    async function runCollectionTask(label, work, commitOptions) {
         if (running) return;
         const token = { cancelled: false };
         runToken = token;
@@ -29252,7 +29684,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             try {
                 setBusy(false);
             } finally {
-                commitData();
+                const opts = typeof commitOptions === 'function' ? commitOptions() : commitOptions;
+                commitData(opts);
             }
         }
     }
@@ -29335,136 +29768,144 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         let prevSignature = '';
         let consecutiveEmpty = 0;
 
-        for (; page <= 300; page++) {
-            if (token.cancelled) break;
-            const url = `${base}?page=${page}`;
-            let doc = null;
+        try {
+            for (; page <= 300; page++) {
+                if (token.cancelled) break;
+                const url = `${base}?page=${page}`;
+                let doc = null;
+                let probeCards = null;
 
-            if (!useFrame) {
-                try {
-                    const res = await httpGetMeta(url);
-                    const html = res.text;
-                    if (isBlockedHtml(html)) {
+                if (!useFrame) {
+                    try {
+                        const res = await httpGetMeta(url);
+                        const html = res.text;
+                        if (isBlockedHtml(html)) {
+                            if (sameOrigin) {
+                                log('⚠️ 直连被站点拦截，改用页内框架读取');
+                                useFrame = true;
+                            } else {
+                                log('⚠️ 跨站读取被拦截：请先在 MissAV 页面打开本脚本再同步');
+                                break;
+                            }
+                        } else {
+                            doc = toDoc(html);
+                            if (isLoginPageDoc(doc, res.finalUrl)) {
+                                if (sameOrigin && typeof gmXhr === 'function') {
+                                    useFrame = true;
+                                    doc = null;
+                                } else {
+                                    log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                                    break;
+                                }
+                            } else {
+                                const probe = collectCards(doc, 'missav', res.finalUrl || url);
+                                if (!probe.length && sameOrigin) {
+                                    log('⚠️ 直连没有解析到卡片，改用页内框架读取');
+                                    useFrame = true;
+                                    doc = null;
+                                } else if (!probe.length) {
+                                    log('⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页');
+                                    break;
+                                } else {
+                                    probeCards = probe;
+                                }
+                            }
+                        }
+                    } catch (error) {
                         if (sameOrigin) {
-                            log('⚠️ 直连被站点拦截，改用页内框架读取');
+                            log(`⚠️ 直连失败（${error.message}），改用页内框架`);
                             useFrame = true;
                         } else {
-                            log('⚠️ 跨站读取被拦截：请先在 MissAV 页面打开本脚本再同步');
+                            log(`⚠️ 直连失败：${error.message}`);
                             break;
                         }
-                    } else {
-                        doc = toDoc(html);
-                        if (isLoginPageDoc(doc, res.finalUrl)) {
-                            if (sameOrigin && typeof gmXhr === 'function') {
-                                useFrame = true;
-                                doc = null;
-                            } else {
-                                log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
-                                break;
-                            }
-                        } else {
-                            const probe = collectCards(doc, 'missav', res.finalUrl || url);
-                            if (!probe.length && sameOrigin) {
-                                log('⚠️ 直连没有解析到卡片，改用页内框架读取');
-                                useFrame = true;
-                                doc = null;
-                            } else if (!probe.length) {
-                                log('⚠️ 没有解析到卡片：请确认已登录 MissAV 并停留在收藏页');
-                                break;
-                            }
-                        }
                     }
-                } catch (error) {
-                    if (sameOrigin) {
-                        log(`⚠️ 直连失败（${error.message}），改用页内框架`);
-                        useFrame = true;
-                    } else {
-                        log(`⚠️ 直连失败：${error.message}`);
+                }
+
+                if (!doc && useFrame) {
+                    if (!frame) frame = createHiddenFrame();
+                    const loaded = await loadFrame(frame, url);
+                    if (!loaded) {
+                        log(`⚠️ 第 ${page} 页加载超时`);
+                        break;
+                    }
+                    if (isLoginPageDoc(frameDoc(frame), frameUrl(frame))) {
+                        log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
+                        break;
+                    }
+                    doc = await waitForCards(frame, 'missav', 8000);
+                    if (!doc) doc = frameDoc(frame);
+                    if (!doc) {
+                        log('⚠️ 无法读取框架内容，请确认脚本运行在 MissAV 站点上');
+                        break;
+                    }
+                    if (isLoginPageDoc(doc, frameUrl(frame))) {
+                        log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
                         break;
                     }
                 }
-            }
-
-            if (!doc && useFrame) {
-                if (!frame) frame = createHiddenFrame();
-                const loaded = await loadFrame(frame, url);
-                if (!loaded) {
-                    log(`⚠️ 第 ${page} 页加载超时`);
-                    break;
-                }
-                if (isLoginPageDoc(frameDoc(frame), frameUrl(frame))) {
-                    log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
-                    break;
-                }
-                doc = await waitForCards(frame, 'missav', 8000);
-                if (!doc) doc = frameDoc(frame);
-                if (!doc) {
-                    log('⚠️ 无法读取框架内容，请确认脚本运行在 MissAV 站点上');
-                    break;
-                }
-                if (isLoginPageDoc(doc, frameUrl(frame))) {
-                    log('⚠️ ' + t('站点跳转到登录页，请在本站登录后再试'));
-                    break;
-                }
-            }
-            if (!doc) break;
-
-            let cards = collectCards(doc, 'missav', url);
-            let retried = 0;
-            while (!cards.length && retried < 2) {
-                retried++;
-                log(`↻ 第 ${page} 页没读到卡片，重试 ${retried}/2`);
-                await sleep(700 * retried);
-                const retryUrl = `${url}${url.includes('?') ? '&' : '?'}_av=${Date.now()}`;
-                if (useFrame && frame) {
-                    if (!(await loadFrame(frame, retryUrl))) break;
-                    await waitForCards(frame, 'missav', 7000);
-                    doc = frameDoc(frame);
-                } else {
-                    try {
-                        doc = toDoc(await httpGet(retryUrl));
-                    } catch (error) {
-                        doc = null;
-                    }
-                }
                 if (!doc) break;
-                cards = collectCards(doc, 'missav', url);
-            }
-            const signature = cards.slice(0, 12).map(card => card.path).join('|');
-            const declared = detectMaxPage(doc);
-            if (declared > maxPage) {
-                maxPage = declared;
-                log(`🧭 MissAV 收藏共 ${maxPage} 页`);
-            }
-            log(`📥 MissAV 第 ${page} 页${cards.length ? '' : '（空）'}`);
 
-            if (cards.length) touched = true;
-            if (!cards.length) {
-                consecutiveEmpty++;
-                if (page === 1) {
-                    log('⚠️ 第 1 页没有影片：请确认已登录并在 missav 收藏页（/saved）');
-                    break;
+                let cards = probeCards || collectCards(doc, 'missav', url);
+                let retried = 0;
+                while (!cards.length && retried < 2) {
+                    retried++;
+                    log(`↻ 第 ${page} 页没读到卡片，重试 ${retried}/2`);
+                    await sleep(700 * retried);
+                    const retryUrl = `${url}${url.includes('?') ? '&' : '?'}_av=${Date.now()}`;
+                    if (useFrame && frame) {
+                        if (!(await loadFrame(frame, retryUrl))) break;
+                        await waitForCards(frame, 'missav', 7000);
+                        doc = frameDoc(frame);
+                    } else {
+                        try {
+                            doc = toDoc(await httpGet(retryUrl));
+                        } catch (error) {
+                            doc = null;
+                        }
+                    }
+                    if (!doc) break;
+                    cards = collectCards(doc, 'missav', url);
                 }
-                if (consecutiveEmpty >= 2) break;
-            } else if (page > 1 && prevSignature && signature === prevSignature) {
-                log('🏁 分页返回了与上一页相同的内容，判定已到末页');
-                break;
-            } else {
-                consecutiveEmpty = 0;
-                prevSignature = signature;
-                totalNew += mergeCards(cards, 'missav', page, log);
+                const signature = cards.slice(0, 12).map(card => card.path).join('|');
+                const declared = detectMaxPage(doc);
+                if (declared > maxPage) {
+                    maxPage = declared;
+                    log(`🧭 MissAV 收藏共 ${maxPage} 页`);
+                }
+                log(`📥 MissAV 第 ${page} 页${cards.length ? '' : '（空）'}`);
+
+                if (cards.length) touched = true;
+                if (!cards.length) {
+                    consecutiveEmpty++;
+                    if (page === 1) {
+                        log('⚠️ 第 1 页没有影片：请确认已登录并在 missav 收藏页（/saved）');
+                        break;
+                    }
+                    if (consecutiveEmpty >= 2) break;
+                } else if (page > 1 && prevSignature && signature === prevSignature) {
+                    log('🏁 分页返回了与上一页相同的内容，判定已到末页');
+                    break;
+                } else {
+                    consecutiveEmpty = 0;
+                    prevSignature = signature;
+                    totalNew += mergeCards(cards, 'missav', page, log);
+                }
+
+                const total = allItems().length;
+                setProgress(maxPage ? clamp(page / maxPage, 0, 1) : 0.35, `MissAV 第 ${page}${maxPage ? `/${maxPage}` : ''} 页 · 已收录 ${formatNumber(total)} 部`);
+                if (page % 5 === 0) persist(false, { skipEnriched: true });
+
+                if (maxPage && page >= maxPage) break;
+                if (!cards.length && page > 1 && consecutiveEmpty >= 2) break;
+                await sleep(180);
             }
-
-            const total = allItems().length;
-            setProgress(maxPage ? clamp(page / maxPage, 0, 1) : 0.35, `MissAV 第 ${page}${maxPage ? `/${maxPage}` : ''} 页 · 已收录 ${formatNumber(total)} 部`);
-            persist();
-
-            if (maxPage && page >= maxPage) break;
-            if (!cards.length && page > 1 && consecutiveEmpty >= 2) break;
-            await sleep(180);
+        } finally {
+            if (frame) {
+                disposeHiddenFrame(frame);
+                frame = null;
+            }
         }
-
-        if (frame) frame.remove();
         if (touched) state.meta.missav = { lastSync: Date.now(), pages: page };
         return totalNew;
     }
@@ -29502,7 +29943,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             touched = true;
             totalNew += mergeCards(cards, 'jable', page, log);
             setProgress(0.35, `Jable 第 ${page} 页 · 已收录 ${formatNumber(allItems().length)} 部`);
-            persist();
+            if (page % 5 === 0) persist(false, { skipEnriched: true });
             await sleep(200);
         }
         if (touched) state.meta.jable = { lastSync: Date.now(), pages: page };
@@ -29756,7 +30197,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 touched = true;
                 totalNew += mergeCards(cards, 'jable', page, log);
                 setProgress(0.35, `Jable 第 ${page} 页 · 已收录 ${formatNumber(allItems().length)} 部`);
-                persist();
+                if (page % 5 === 0) persist(false, { skipEnriched: true });
 
                 const next = findNextLink(doc, page + 1);
                 const beforeSig = cardSignature(doc, 'jable');
@@ -29919,7 +30360,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (touched) state.meta.jable = { lastSync: Date.now(), pages: page };
             return { ok: true, totalNew };
         } finally {
-            frame.remove();
+            disposeHiddenFrame(frame);
         }
     }
 
@@ -30002,7 +30443,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             totalNew += mergeCards(cards, '123av', page, log);
             const total = allItems().length;
             setProgress(maxPage ? clamp(page / maxPage, 0, 1) : 0.35, `123AV 第 ${page}${maxPage ? `/${maxPage}` : ''} 页 · 已收录 ${formatNumber(total)} 部`);
-            persist();
+            if (page % 5 === 0) persist(false, { skipEnriched: true });
             if (maxPage && page >= maxPage) break;
             await sleep(180);
         }
@@ -30011,7 +30452,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
 
     async function runSync() {
+        ensureState();
+        let lightRefresh = false;
         return runCollectionTask(t('同步'), async token => {
+            const hadStale = Boolean(state.meta[CURRENT_SITE]?.stale?.length);
             runStats = { added: 0, updated: 0, seen: new Set() };
             pushLog(tv('🚀 开始同步 {0} 收藏', [SITE_INFO[CURRENT_SITE].label]));
             if (!allItems().length) pushLog(t('👋 首次使用：正在抓取收藏，抓完可点「深度补全」补齐女优/题材'));
@@ -30039,13 +30483,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             } else {
                 delete metaNow.stale;
             }
+            const hasStaleNow = Boolean(metaNow.stale?.length);
+            lightRefresh = !runStats.added && !runStats.updated && hadStale === hasStaleNow;
             state.syncs.push({
                 at: Date.now(),
                 total
             });
             if (state.syncs.length > 60) state.syncs = state.syncs.slice(-60);
             setProgress(1, `共收录 ${formatNumber(allItems().length)} 部`);
-        });
+        }, () => ({ skipEnriched: true, lightRefresh }));
     }
 
     function enrichPause(message) {
@@ -30111,6 +30557,23 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (CURRENT_SITE === '123av') {
             const locale = avLocalePrefix();
             for (const candidate of [`${locale}/v/${slug}/`, `${locale}/v/${slug}`, `/${slug}`]) {
+                const canonical = await tryDetail(candidate);
+                if (canonical) return canonical;
+            }
+        } else if (CURRENT_SITE === 'missav') {
+            const locale = (() => {
+                for (const src of [item?.href, location.pathname]) {
+                    if (!src) continue;
+                    try {
+                        const p = src.startsWith('/') ? src : new URL(src, location.href).pathname;
+                        const m = /^\/(?:dm\d+\/)?(cn|tw|ja|ko|en)(?:\/|$)/i.exec(p);
+                        if (m) return `/${m[1].toLowerCase()}`;
+                    } catch (_) { }
+                }
+                return '';
+            })();
+            const candidates = locale ? [`${locale}/${slug}`, detailPath] : [detailPath];
+            for (const candidate of candidates) {
                 const canonical = await tryDetail(candidate);
                 if (canonical) return canonical;
             }
@@ -30549,11 +31012,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return null;
     }
 
-    async function fetchPublicJavDatabase(code) {
+    const JAVDATABASE_SKIP_CODE_RE = /^(?:FC2-PPV-|\d{6}[-_]\d{2,3}$|XXX-AV-)/i;
+
+    async function fetchPublicJavDatabase(code, token) {
+        if (token && token.cancelled) return null;
+        if (JAVDATABASE_SKIP_CODE_RE.test(String(code || '').trim())) return null;
         const host = 'javdatabase.com';
         const slug = encodeURIComponent(code.toLowerCase());
         const doc = await fetchPublicMetadataDoc(`https://www.${host}/movies/${slug}/`, host);
-        if (!doc) return null;
+        if (!doc || (token && token.cancelled)) return null;
         const root = doc.querySelector('main, #primary, article') || doc.body;
         const labels = Array.from(root.querySelectorAll('strong, b, dt, th'));
         const findRow = pattern => {
@@ -30615,6 +31082,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const unavailable = new Set();
             const counts = { complete: 0, partial: 0, missing: 0, noFields: 0, deferred: 0 };
             let done = 0;
+            let dirtySincePersist = 0;
             pushLog(tv('公开资料补全：本轮 {0} / {1} 个番号（匿名查询，只补缺失字段）', [batch.length, pending.length]));
             setProgress(0, `公开资料补全 0/${batch.length}`);
             for (const code of batch) {
@@ -30657,6 +31125,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     next.v = ENRICH_VERSION;
                     next.checkedAt = Date.now();
                     state.enriched[code] = next;
+                    dirtySincePersist += 1;
                 }
                 if (token.cancelled) break;
                 if (publicMetaAttempts.size >= MAX_ITEMS) publicMetaAttempts.delete(publicMetaAttempts.keys().next().value);
@@ -30668,7 +31137,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 else counts.missing++;
                 done++;
                 setProgress(done / batch.length, `公开资料补全 ${done}/${batch.length}`);
-                if (changed && done % 5 === 0) persistEnriched();
+                if (dirtySincePersist >= 5) {
+                    persistEnriched();
+                    dirtySincePersist = 0;
+                }
             }
             const status = token.cancelled ? '已停止' : unavailable.size === sources.length ? '已暂停' : '完成';
             pushLog(tv('公开资料补全{0}：补齐 {1} · 部分补齐 {2} · 未匹配 {3} · 缺所需字段 {4} · 暂未确认 {5} · 本轮未处理 {6}', [status, counts.complete, counts.partial, counts.missing, counts.noFields, counts.deferred, batch.length - done]));
@@ -30925,8 +31397,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             progress: '',
             playlist: '',
             query: '',
-            view: state.settings.view || 'grid',
-            sort: state.settings.sort || 'rank',
+            view: 'grid',
+            sort: 'rank',
             limit: 48
         },
         wallEl: null,
@@ -31897,7 +32369,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     processed++;
                     setProgress(processed / items.length, `取消收藏 ${processed}/${items.length}`);
                     if (processed % 5 === 0) {
-                        commitData();
+                        bumpData();
+                        persist(false, { skipEnriched: true });
                         pushLog(tv('🧾 已处理 {0}/{1} · 成功 {2}{3}', [processed, items.length, ok, fail ? ` · 失败 ${fail}` : '']));
                     }
                     if (!token.cancelled && processed < items.length) await sleep(320);
@@ -31906,9 +32379,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 pushLog(tv('取消收藏{0}：成功 {1} · 失败 {2} · 未处理 {3}', [status, ok, fail, items.length - processed]));
                 setProgress(processed / items.length, `${status} · ${processed}/${items.length}`);
             } finally {
-                frame?.remove();
+                disposeHiddenFrame(frame);
             }
-        });
+        }, { skipEnriched: true });
         if (!ui.selected.size) setSelectMode(false);
         else updateSelectBar();
     }
@@ -32587,6 +33060,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const stats = computeStats(list);
 
         if (ui.sourceWrap) {
+            ui.sourceButtons = [];
             const fresh = el('div', 'fs-sync-grid');
             fresh.append(buildSourceCard(CURRENT_SITE));
             ui.sourceWrap.replaceWith(fresh);
@@ -33736,7 +34210,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }
             return html;
         } finally {
-            frame.remove();
+            disposeHiddenFrame(frame);
         }
     }
 
@@ -35102,9 +35576,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 pushLog(tv('同步片单{0}：成功 {1} · 失败 {2} · 未处理 {3}', [status, ok, fail, todo.length - processed]));
                 setProgress(processed / todo.length, `${status} · ${processed}/${todo.length}`);
             } finally {
-                frame?.remove();
+                disposeHiddenFrame(frame);
             }
-        });
+        }, { skipEnriched: true });
     }
 
     function pushPlaylistToSite(item) {
@@ -35247,6 +35721,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         main.appendChild(footer);
 
         page.append(header, main);
+        ensureFormFieldIds(page, 'av-fs');
         return page;
     }
 
@@ -35364,32 +35839,54 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         (document.head || document.documentElement).appendChild(style);
     }
 
+    let favMediaObserver = null;
+    let favPlayKiller = null;
+    let favPagehideBound = false;
+    function onFavPagehide(event) {
+        if (event && event.persisted) return;
+        stopFavScreenMedia();
+    }
+    function stopFavScreenMedia() {
+        if (favMediaObserver) {
+            favMediaObserver.disconnect();
+            favMediaObserver = null;
+        }
+        if (favPlayKiller) {
+            document.removeEventListener('play', favPlayKiller, true);
+            favPlayKiller = null;
+        }
+        if (favPagehideBound) {
+            window.removeEventListener('pagehide', onFavPagehide);
+            favPagehideBound = false;
+        }
+    }
     function silenceFavScreenMedia() {
-        const stop = node => {
-            try {
-                if (node.pause) node.pause();
-                node.muted = true;
-                node.volume = 0;
-            } catch (error) { }
+        stopFavScreenMedia();
+        if (!favPagehideBound) {
+            window.addEventListener('pagehide', onFavPagehide);
+            favPagehideBound = true;
+        }
+        const purge = node => {
+            if (!node || node.nodeType !== 1) return;
+            if (ui.host && typeof ui.host.contains === 'function' && ui.host.contains(node)) return;
+            if (node.id === 'fav-screen-frames' || (node.closest && node.closest('#fav-screen-frames'))) return;
+            purgeRogueDashboardMedia(node);
         };
-        for (const node of document.querySelectorAll('video, audio')) stop(node);
-        let observer = null;
+        if (document.body) purge(document.body);
+        favPlayKiller = event => {
+            const target = event && event.target;
+            if (!target || (target.tagName !== 'VIDEO' && target.tagName !== 'AUDIO')) return;
+            purge(target);
+        };
+        document.addEventListener('play', favPlayKiller, true);
         try {
-            observer = new MutationObserver(records => {
+            favMediaObserver = new MutationObserver(records => {
                 for (const record of records) {
-                    for (const node of record.addedNodes) {
-                        if (!node || node.nodeType !== 1) continue;
-                        if (/^(?:VIDEO|AUDIO)$/.test(node.tagName)) stop(node);
-                        else if (node.querySelectorAll) node.querySelectorAll('video, audio').forEach(stop);
-                    }
+                    for (const node of record.addedNodes) purge(node);
                 }
             });
-            observer.observe(document.documentElement, { childList: true, subtree: true });
+            favMediaObserver.observe(document.documentElement, { childList: true, subtree: true });
         } catch (error) { }
-        setTimeout(() => {
-            if (observer) observer.disconnect();
-            for (const node of document.querySelectorAll('video, audio')) stop(node);
-        }, 6000);
     }
 
     function mountDashboard() {
@@ -35399,6 +35896,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             document.addEventListener('DOMContentLoaded', mountDashboard, { once: true });
             return;
         }
+        ensureState();
+        ui.filter.view = state.settings.view || 'grid';
+        ui.filter.sort = state.settings.sort || 'rank';
         ui.open = true;
         ui.lastRender = null;
         document.title = t('影片收藏大屏 — 增强助手');
@@ -35449,6 +35949,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function closeDashboard() {
         if (!ui.open) return;
         ui.open = false;
+        stopFavScreenMedia();
         document.removeEventListener('keydown', onEscape, true);
         document.removeEventListener('keydown', onShortcut, true);
         if (ui.observer) {
@@ -35489,6 +35990,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     function clearAllItems() {
         if (running) return;
+        ensureState();
         const count = allItems().length;
         if (!count) {
             pushLog(t('📭 当前站点没有影片可清空'));
@@ -35505,6 +36007,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     function clearAllDetails() {
         if (running) return;
+        ensureState();
         const count = Object.keys(state.enriched).length;
         if (!count) {
             pushLog(t('📭 当前站点没有详情缓存可清空'));
@@ -35518,6 +36021,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
 
     function exportJson() {
+        ensureState();
         const payload = {
             exportedAt: new Date().toISOString(),
             items: allItems(),
@@ -35558,7 +36062,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         window.__avFavScreen = FavScreen;
     } catch (error) { }
 
-    flushStyles();
     bootstrapPage();
     registerPanelMenus();
     } catch (error) {
