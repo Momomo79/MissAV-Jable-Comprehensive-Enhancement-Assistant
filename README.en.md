@@ -1,6 +1,6 @@
 # 🚀 MissAV & Jable & 123AV Comprehensive Enhancement Assistant
 
-![Version](https://img.shields.io/badge/version-2.5.0-blue.svg)
+![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
@@ -21,9 +21,9 @@ Covers playback, subtitles, audio, page cleanup, metadata aggregation, and three
 | [4. Page Cleanup](#4-page-cleanup) | [5. Filtering & Blocking](#5-filtering--blocking) | [6. Metadata](#6-metadata) |
 | [7. Watch Analytics](#7-watch-analytics) | [8. Favorites Dashboard](#8-favorites-dashboard) | [9. Actress Favorites](#9-actress-favorites) |
 | [10. Resume Playback](#10-resume-playback) | [11. Utilities](#11-utilities) | [12. Follow List](#12-follow-list) |
-| [13. Playlists](#13-playlists) | [14. UI & Languages](#14-ui--languages) | [Keyboard Shortcuts](#keyboard-shortcuts) |
-| [Supported Sites](#supported-sites) | [Installation](#installation) | [Data & Privacy](#data--privacy) |
-| [Contributors](#contributors) | | |
+| [13. Playlists](#13-playlists) | [14. UI & Languages](#14-ui--languages) | [15. Cross-site Sync](#15-cross-site-sync) |
+| [Keyboard Shortcuts](#keyboard-shortcuts) | [Supported Sites](#supported-sites) | [Installation](#installation) |
+| [Data & Privacy](#data--privacy) | [Contributors](#contributors) | |
 
 ---
 
@@ -90,6 +90,7 @@ Panel → Data → Open favorites dashboard, or visit a favorites page with `?fa
 - Reads watch progress and shows it on posters; batch select supports unfavorite, link export, and playlist assignment.
 - Duplicate detection weighs date, studio, duration, actress, and title to avoid merging different titles sharing a date.
 - Modules can be toggled individually; full JSON export and maintenance tools included.
+- Sync favorites from the other sites and view all three sites merged in the dashboard (see [15. Cross-site Sync](#15-cross-site-sync)).
 
 ## 9. Actress Favorites
 
@@ -135,10 +136,20 @@ Panel → Actress favorites opens a standalone dashboard with per-site storage.
 ## 14. UI & Languages
 
 - Three chips under Settings → Language switch **instantly without reload**, in any order.
-- 1345 dictionary entries with en / ja keys fully aligned; CI verifies key coverage and bare Chinese strings.
+- 1399 dictionary entries with en / ja keys fully aligned; CI verifies key coverage and bare Chinese strings.
 - Five-stage matching: exact → number normalization → prefix stripping → trailing punctuation stripping → segment translation.
 - Only script-owned UI is translated; site navigation, titles, and video names are untouched. User data (playlist names, actress names, codes) is excluded.
 - Follow buttons, kind labels, and filter options refresh on language change; `<html lang>` is updated for screen readers.
+
+## 15. Cross-site Sync
+
+The Cross-site sync button in the favorites dashboard toolbar adds favorites from other sites to the current site.
+
+- Pick one or both other sites as sources; previews "To add / Already on this site / Unmatched".
+- Add-only; opens each detail page in a hidden iframe and triggers the site's real favorite button (including 123AV's `watch__save`); can stop anytime.
+- Falls back to site search when a code URL 404s (handles `-uncensored-leaked` and similar suffixes); titles missing on the target are counted separately.
+- Pauses on Cloudflare challenges or login redirects; runs serially with a 120ms gap.
+- Optional merged view (off by default): wall, filters, and stats include other sites' favorites, deduped by code with source badges; reads local caches only.
 
 ---
 

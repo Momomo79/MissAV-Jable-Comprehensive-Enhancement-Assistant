@@ -3410,6 +3410,11 @@
         "跨站同步到 {0}": "Cross-site sync to {0}",
         "把其他站点收藏的影片加入 {0} 收藏。只新增，不会取消 {0} 已有的收藏。": "Add videos favorited on other sites to your {0} favorites. Adds only — existing {0} favorites are untouched.",
         "目标站未收录该影片": "Not available on the target site",
+        "搜索页加载超时": "Search page timed out",
+        "无法读取搜索页": "Could not read the search page",
+        "目标站搜索受限，未能确认": "Target search is restricted — could not confirm",
+        "未收录的影片不在目标站片库里，无法加入其收藏；可改在其他站点同步，或开启合并显示查看": "Titles marked not on target are absent from the target site's library and cannot be favorited there; sync on another site or turn on merged view instead",
+        "目标站搜索被限流，部分未收录仅按直连地址判定": "Target search is rate-limited; some `not on target` results were decided by the direct URL only",
         "⏭️ {0} 未收录：目标站没有这部影片": "⏭️ {0} not on target site",
         "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 未收录 {2} 部 · 失败 {3} 部": "Cross-site sync done: added {0}, skipped {1}, not on target {2}, failed {3}",
         "源站点（可多选）": "Source sites (multi-select)",
@@ -4812,6 +4817,11 @@
         "跨站同步到 {0}": "{0} へクロスサイト同期",
         "把其他站点收藏的影片加入 {0} 收藏。只新增，不会取消 {0} 已有的收藏。": "他サイトのお気に入りを {0} のお気に入りに追加します。追加のみで、既存の {0} お気に入りは削除しません。",
         "目标站未收录该影片": "この作品は同期先サイトに収録されていません",
+        "搜索页加载超时": "検索ページの読み込みがタイムアウトしました",
+        "无法读取搜索页": "検索ページを読み取れません",
+        "目标站搜索受限，未能确认": "同期先サイトの検索が制限され、確認できません",
+        "未收录的影片不在目标站片库里，无法加入其收藏；可改在其他站点同步，或开启合并显示查看": "未収録の作品は同期先サイトのライブラリに存在しないため、お気に入りに追加できません。別サイトで同期するか、統合表示をご利用ください。",
+        "目标站搜索被限流，部分未收录仅按直连地址判定": "同期先サイトの検索がレート制限中です。一部の「未収録」は直リンクのみで判定しました",
         "⏭️ {0} 未收录：目标站没有这部影片": "⏭️ {0} は同期先サイトに収録されていません",
         "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 未收录 {2} 部 · 失败 {3} 部": "クロスサイト同期完了：追加 {0} 件 · スキップ {1} 件 · 未収録 {2} 件 · 失敗 {3} 件",
         "源站点（可多选）": "同期元サイト（複数選択可）",
@@ -6102,38 +6112,50 @@
         if (on && target[VISIBILITY_PATCHED] === true) return false;
         if (!on && !target[VISIBILITY_PATCHED]) return false;
         try {
+            const hiddenKeys = ['hidden', 'webkitHidden'];
+            const stateKeys = ['visibilityState', 'webkitVisibilityState'];
             if (on) {
                 readDescriptors(win);
-                protectInstance.hidden = Object.getOwnPropertyDescriptor(target, 'hidden') || null;
-                protectInstance.visibilityState = Object.getOwnPropertyDescriptor(target, 'visibilityState') || null;
-                visibilitySpoofStage = 'hidden';
-                Object.defineProperty(target, 'hidden', {
-                    configurable: true,
-                    enumerable: true,
-                    get() {
-                        return false;
+                for (const key of hiddenKeys) {
+                    const had = key in target;
+                    protectInstance[key] = had ? (Object.getOwnPropertyDescriptor(target, key) || null) : null;
+                    visibilitySpoofStage = key;
+                    if (had) {
+                        Object.defineProperty(target, key, {
+                            configurable: true,
+                            enumerable: true,
+                            get() {
+                                return false;
+                            }
+                        });
                     }
-                });
-                visibilitySpoofStage = 'visibilityState';
-                Object.defineProperty(target, 'visibilityState', {
-                    configurable: true,
-                    enumerable: true,
-                    get() {
-                        return 'visible';
+                }
+                for (const key of stateKeys) {
+                    const had = key in target;
+                    protectInstance[key] = had ? (Object.getOwnPropertyDescriptor(target, key) || null) : null;
+                    visibilitySpoofStage = key;
+                    if (had) {
+                        Object.defineProperty(target, key, {
+                            configurable: true,
+                            enumerable: true,
+                            get() {
+                                return 'visible';
+                            }
+                        });
                     }
-                });
+                }
                 Object.defineProperty(target, VISIBILITY_PATCHED, { value: true, configurable: true });
                 visibilitySpoofError = null;
                 visibilitySpoofStage = '';
                 return true;
             }
-            if (protectInstance.hidden) Object.defineProperty(target, 'hidden', protectInstance.hidden);
-            else delete target.hidden;
-            if (protectInstance.visibilityState) Object.defineProperty(target, 'visibilityState', protectInstance.visibilityState);
-            else delete target.visibilityState;
+            for (const key of hiddenKeys.concat(stateKeys)) {
+                const saved = protectInstance[key];
+                if (saved) Object.defineProperty(target, key, saved);
+                else delete target[key];
+                protectInstance[key] = null;
+            }
             delete target[VISIBILITY_PATCHED];
-            protectInstance.hidden = null;
-            protectInstance.visibilityState = null;
             return true;
         } catch (error) {
             visibilitySpoofError = error;
@@ -6301,7 +6323,7 @@
     let visibilityGuardTimer = 0;
     function armVisibilityGuard() {
         if (visibilityGuardArmed) return false;
-        if (CF_SAFE || avHasChallengeWidget(true)) return false;
+        if (avHasChallengeWidget(true)) return false;
         visibilityGuardArmed = true;
         for (const type of VISIBILITY_BLOCK_TYPES) {
             window.addEventListener(type, blockVisibilityEvents, { capture: true, passive: false });
@@ -6416,7 +6438,7 @@
         cfWatchdogTimer = 0;
     }
     function ensureCfWatchdog() {
-        if (cfWatchdogTimer || CF_SAFE) return;
+        if (cfWatchdogTimer) return;
         cfWatchdogTimer = runtime.every(1500, () => {
             const win = typeof unsafeWindow !== 'undefined' && unsafeWindow ? unsafeWindow : window;
             if (!visibilityGuardArmed && !win[WINDOW_OPEN_PATCHED]) {
@@ -32598,18 +32620,41 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return { toAdd, already, unmatched };
     }
 
-        async function searchTargetHref(frame, code) {
+    const targetSearchGate = { nextAt: 0, cooldownUntil: 0 };
+    async function searchTargetHref(frame, code) {
         const norm = String(code || '').trim().toLowerCase();
-        if (!norm) return '';
+        if (!norm) return { status: 'none' };
         let searchUrl = '';
         if (CURRENT_SITE === 'jable') searchUrl = `${location.origin}/search/${encodeURIComponent(norm)}/`;
         else if (CURRENT_SITE === '123av') searchUrl = `${location.origin}${avLocalePrefix()}/search?keyword=${encodeURIComponent(norm)}`;
-        else return '';
+        else return { status: 'none' };
+        const now = Date.now();
+        if (CURRENT_SITE === 'jable') {
+            if (now < targetSearchGate.cooldownUntil) return { status: 'failed', reason: t('目标站搜索受限，未能确认') };
+            const wait = targetSearchGate.nextAt - now;
+            if (wait > 0) await sleep(wait);
+            targetSearchGate.nextAt = Date.now() + 900;
+        }
         const loaded = await loadFrame(frame, searchUrl, 20000, 120);
-        if (!loaded) return '';
+        if (!loaded) {
+            if (CURRENT_SITE === 'jable') targetSearchGate.cooldownUntil = Date.now() + 60000;
+            return { status: 'failed', reason: t('搜索页加载超时') };
+        }
         await sleep(160);
         const doc = frameDoc(frame);
-        if (!doc) return '';
+        if (!doc) {
+            if (CURRENT_SITE === 'jable') targetSearchGate.cooldownUntil = Date.now() + 60000;
+            return { status: 'failed', reason: t('无法读取搜索页') };
+        }
+        try {
+            const searchTitle = String(doc.title || '');
+            const blocked = /Just a moment|请稍候|請稍候|Access denied|Too Many Requests|Attention Required|安全验证|安全驗證|人机验证/i.test(searchTitle)
+                || Boolean(doc.querySelector('#challenge-form, #challenge-stage, #cf-challenge-running, #cf-wrapper, #turnstile-wrapper'));
+            if (blocked) {
+                if (CURRENT_SITE === 'jable') targetSearchGate.cooldownUntil = Date.now() + 120000;
+                return { status: 'failed', reason: t('目标站搜索受限，未能确认') };
+            }
+        } catch (error) { }
         let base = location.origin;
         try {
             const current = frameUrl(frame);
@@ -32638,14 +32683,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (slug !== norm && slug.indexOf(norm + '-') !== 0) continue;
             hits.push({ href: url.origin + path, slug });
         }
-        if (!hits.length) return '';
+        if (!hits.length) return { status: 'none' };
         hits.sort((a, b) => {
             const ae = a.slug === norm ? 0 : 1;
             const be = b.slug === norm ? 0 : 1;
             if (ae !== be) return ae - be;
             return a.slug.length - b.slug.length;
         });
-        return hits[0].href;
+        return { status: 'hit', href: hits[0].href };
     }
 
     function isNotFoundDoc(doc, url) {
@@ -32690,7 +32735,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const trySearch = async () => {
             if (searched || !normCode) return null;
             searched = true;
-            const alt = await searchTargetHref(frame, normCode);
+            const res = await searchTargetHref(frame, normCode);
+            if (!res || res.status === 'none') return null;
+            if (res.status === 'failed') return { searchFailed: true, error: res.reason || t('目标站搜索受限，未能确认') };
+            const alt = res.href;
             if (!alt || alt === currentHref) return null;
             const second = await openDetail(alt);
             if (second.error) return { blocked: !!second.blocked, error: second.error };
@@ -32703,18 +32751,23 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         let doc = opened.doc;
         let missingPage = isNotFoundDoc(doc, frameUrl(frame));
         let node = missingPage ? null : findFavoriteToggle(doc);
+        let searchBlocked = false;
         if (!node) {
             // 直拼番号路径可能 404，或目标站使用带后缀的 slug（如 -uncensored-leaked），用站内搜索兜底
             const alt = await trySearch();
-            if (alt && alt.error) return { ok: false, blocked: !!alt.blocked, reason: alt.error };
-            if (alt && alt.ok) {
+            if (alt && alt.searchFailed) {
+                searchBlocked = true;
+                if (!missingPage) return { ok: false, searchFailed: true, reason: alt.error };
+            } else if (alt && alt.error) {
+                return { ok: false, blocked: !!alt.blocked, reason: alt.error };
+            } else if (alt && alt.ok) {
                 doc = frameDoc(frame);
                 missingPage = isNotFoundDoc(doc, frameUrl(frame));
                 node = missingPage ? null : findFavoriteToggle(doc);
             }
         }
         if (!node) {
-            return { ok: false, missing: missingPage, reason: missingPage ? t('目标站未收录该影片') : t('未找到收藏按钮'), href: currentHref };
+            return { ok: false, missing: missingPage, searchBlocked, reason: missingPage ? t('目标站未收录该影片') : t('未找到收藏按钮'), href: currentHref };
         }
         if (favoriteState(node) === 'on') return { ok: true, already: true, href: currentHref };
         const saveKind = isSaveToggleNode(node);
@@ -32822,6 +32875,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             let missing = 0;
             let failed = 0;
             let blocked = false;
+            let searchBlocked = false;
             let rankCursor = 0;
             for (const it of allItems()) {
                 const value = Number(it.rank) || 0;
@@ -32852,6 +32906,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         break;
                     } else if (result.missing) {
                         missing += 1;
+                        if (result.searchBlocked) searchBlocked = true;
                         if (missing <= 5) pushLog(tv('⏭️ {0} 未收录：目标站没有这部影片', [entry.item.code || '']));
                     } else {
                         failed += 1;
@@ -32866,6 +32921,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }
             const summary = tv('跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 未收录 {2} 部 · 失败 {3} 部', [added, skipped, missing, failed]);
             pushLog(summary);
+            if (missing > 0) pushLog(t('未收录的影片不在目标站片库里，无法加入其收藏；可改在其他站点同步，或开启合并显示查看'));
+            if (searchBlocked) pushLog(t('目标站搜索被限流，部分未收录仅按直连地址判定'));
             setProgress(1, summary);
             if (blocked) pushLog(t('遇到站点验证时建议先完成验证，再重新点「跨站同步」只补剩余部分'));
         }, { skipEnriched: true });
