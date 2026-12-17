@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      3.0.0
+// @version      3.0.1
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -7862,6 +7862,8 @@
     function seek(seconds) {
         const video = state.video;
         if (!video) return;
+        state.resumeUserSeekAt = Date.now();
+        resumeStopGuard();
         const duration = Number.isFinite(video.duration) ? video.duration : Infinity;
         video.currentTime = clamp(video.currentTime + seconds, 0, duration);
     }
@@ -8214,6 +8216,8 @@
             const target = state.video;
             if (!target || !details || !Number.isFinite(details.seekTime)) return;
             try {
+                state.resumeUserSeekAt = Date.now();
+                resumeStopGuard();
                 target.currentTime = details.seekTime;
             } catch (error) {
                 debugLog(error);
@@ -22255,10 +22259,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     const RESUME_EXPIRE_MS = 120 * 86400000;
     const RESUME_GUARD_MS = 180000;
     const RESUME_GUARD_TOLERANCE = 3;
-    const RESUME_GUARD_RELEASE = 20;
+    const RESUME_GUARD_RELEASE = 3;
     const RESUME_GUARD_TRIES = 6;
     const RESUME_TOAST_MS = 2500;
-    const resumeSeekBound = new WeakSet();
+    let resumeIntentDocBound = false;
+    let resumeIntentContainer = null;
     const MAX_RECORDS = 3000;
     const MAX_RECORDS_SLACK = 200;
     const ANALYTICS_SAVE_INTERVAL = 25000;
@@ -22993,22 +22998,52 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return resumeApplyPosition(video, state.container, code, entry);
     }
     function bindResumeSeekIntent(container) {
-        if (resumeSeekBound.has(container)) return;
-        resumeSeekBound.add(container);
-        const onSeekIntent = event => {
-            const target = event.target;
-            if (!target || typeof target.closest !== 'function') return;
-            if (!target.closest('input[type="range"], .plyr__progress, .plyr__progress__container')) return;
+        resumeIntentContainer = container || null;
+        if (resumeIntentDocBound) return;
+        resumeIntentDocBound = true;
+        const markIntent = () => {
             state.resumeUserSeekAt = Date.now();
+            resumeStopGuard();
+        };
+        const scopedRoot = node => {
+            if (!node || typeof node.closest !== "function") return node;
+            return node.closest(".plyr") || node.closest("[class*=player], [id*=player], [class*=Player]") || node.parentElement || node;
+        };
+        const inSeekArea = target => {
+            if (!target || typeof target.closest !== 'function') return false;
+            const scope = resumeIntentContainer;
+            let within = false;
+            if (scope && scope.isConnected) {
+                if (scope.contains(target)) within = true;
+                else {
+                    const root = scopedRoot(scope);
+                    within = Boolean(root && root.contains(target));
+                }
+            }
+            if (!within) return false;
+            if (target.closest('.plyr__volume, [class*="volume"]')) return false;
+            return Boolean(target.closest('input[type="range"], .plyr__progress, .plyr__progress__container, [role="slider"], [data-seek], [data-progress], [class*="progress"], [class*="seek"], [class*="scrub"], [class*="timeline"]'));
+        };
+        const onSeekIntent = event => {
+            if (!event.isTrusted) return;
+            if (!inSeekArea(event.target)) return;
+            markIntent();
         };
         const onSeekKey = event => {
-            if (!SEEK_INTENT_KEY_RE.test(event.key || '')) return;
-            state.resumeUserSeekAt = Date.now();
+            if (!event.isTrusted) return;
+            if (isEditableTarget(event)) return;
+            const key = String(event.key || '');
+            const lower = key.toLowerCase();
+            const keys = (settings && settings.keys) || {};
+            const forward = String(keys.forward || '').toLowerCase();
+            const backward = String(keys.backward || '').toLowerCase();
+            if (!SEEK_INTENT_KEY_RE.test(key) && lower !== forward && lower !== backward) return;
+            markIntent();
         };
-        for (const type of ['pointerdown', 'mousedown', 'touchstart']) {
-            container.addEventListener(type, onSeekIntent, PASSIVE_CAPTURE);
+        for (const type of ['pointerdown', 'mousedown', 'touchstart', 'input', 'change']) {
+            document.addEventListener(type, onSeekIntent, PASSIVE_CAPTURE);
         }
-        container.addEventListener('keydown', onSeekKey, PASSIVE_CAPTURE);
+        document.addEventListener('keydown', onSeekKey, PASSIVE_CAPTURE);
     }
     function resumeTick() {
         if (isPageHidden()) return;
@@ -23030,7 +23065,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             clearResume(resumePageCode());
         };
         const onSeeked = () => {
-            if (Date.now() - state.resumeUserSeekAt < 1000) resumeStopGuard();
+            if (Date.now() - state.resumeUserSeekAt < 2000) resumeStopGuard();
             else resumeKeepGuard();
             resumeSaveCurrent(true);
         };
