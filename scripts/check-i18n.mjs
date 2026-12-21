@@ -91,3 +91,27 @@ if (errors) {
     process.exit(1);
 }
 console.log(`检查通过${warnings ? `（${warnings} 个警告）` : ''}`);
+
+if (en) {
+    const leftover = [];
+    const tplRe = /`((?:\\.|[^`\\])*)`/g;
+    const digitRe = /\d+(?:[.,]\d+)?/g;
+    let tm;
+    while ((tm = tplRe.exec(src))) {
+        const body = tm[1];
+        if (!/[\u4e00-\u9fff]/.test(body)) continue;
+        if (!body.includes('${')) continue;
+        if (/^[\s(]*(?:\\d|\\w|\[|\(|\^|\|)/.test(body)) continue;
+        const normalized = body.replace(/\$\{[^}]*\}/g, '0').replace(digitRe, (_, i) => `{${i}}`);
+        let idx = 0;
+        const probe = body.replace(/\$\{[^}]*\}/g, '0').replace(digitRe, () => `{${idx++}}`);
+        if (en.has(probe)) continue;
+        if (/\blog\s*\(|pushLog\s*\(/.test(src.slice(Math.max(0, tm.index - 40), tm.index))) continue;
+        leftover.push(body.slice(0, 70).replace(/\s+/g, ' '));
+    }
+    if (leftover.length) {
+        warn(`含插值的未翻译中文模板（${leftover.length} 处，仅供参考）：\n    ` + leftover.slice(0, 5).join('\n    '));
+    } else {
+        pass('含插值的模板均已覆盖词条');
+    }
+}
