@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      3.1.0
+// @version      3.2.0
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -97,8 +97,7 @@
         try {
             const first = String(location.pathname || '').split('/').filter(Boolean)[0] || '';
             if (AV_LOCALES.includes(first.toLowerCase())) return `/${first.toLowerCase()}`;
-        } catch (_) {
-        }
+        } catch (_) { debugLog(_, 'avLocalePrefix'); }
         return '/en';
     }
 
@@ -215,8 +214,7 @@
                 if (body && body.className && /cf-browser-verification|cf-im-under-attack/i.test(body.className)) return true;
                 if (CF_TITLE_RE.test(String(document.title || '').trim())) return true;
                 if (document.querySelector && document.querySelector(CF_CHALLENGE_SEL)) return true;
-            } catch (_) {
-            }
+            } catch (_) { debugLog(_, 'avIsCfChallengePage'); }
             return false;
         })();
         return cfProbeHit;
@@ -229,8 +227,7 @@
                     if (isChallengeWidgetVisible(node)) return true;
                 }
             }
-        } catch (_) {
-        }
+        } catch (_) { debugLog(_, 'avHasChallengeWidget'); }
         return false;
     }
 
@@ -267,8 +264,80 @@
         debugSeen.add(line);
         try {
             console.warn(line, error);
-        } catch (_) {
+        } catch (_) { debugLog(_, 'debugLog'); }
+    }
+
+    function activeDeepElement() {
+        let active = document.activeElement;
+        for (let depth = 0; depth < 8 && active && active.shadowRoot && active.shadowRoot.activeElement; depth += 1) {
+            active = active.shadowRoot.activeElement;
         }
+        return active;
+    }
+
+    function dialogFocusables(container) {
+        if (!container || typeof container.querySelectorAll !== 'function') return [];
+        return Array.from(container.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+            .filter(node => !node.hidden && node.getAttribute('aria-hidden') !== 'true');
+    }
+
+    function trapDialogFocus(container, options = {}) {
+        const doc = (container && container.ownerDocument) || document;
+        const previous = options.returnFocus !== undefined ? options.returnFocus : activeDeepElement();
+        const onEscape = typeof options.onEscape === 'function' ? options.onEscape : null;
+        const onKey = event => {
+            if (event.key === 'Escape' && onEscape) {
+                event.preventDefault();
+                event.stopPropagation();
+                onEscape(event);
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const focusables = dialogFocusables(container);
+            if (!focusables.length) {
+                event.preventDefault();
+                return;
+            }
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const active = activeDeepElement();
+            const root = typeof container.getRootNode === 'function' ? container.getRootNode() : doc;
+            const inside = Boolean(active && (active === container || (container.contains && container.contains(active)) || (root && root.host && active === root.host)));
+            if (event.shiftKey) {
+                if (!inside || active === first) {
+                    event.preventDefault();
+                    last.focus();
+                }
+            } else if (!inside || active === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        };
+        doc.addEventListener('keydown', onKey, true);
+        if (options.autoFocus !== false) {
+            const target = options.initialFocus || (() => {
+                if (container && !container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
+                return container;
+            })();
+            try {
+                if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+            } catch (error) {
+                debugLog(error, 'focus-trap');
+            }
+        }
+        let released = false;
+        return {
+            release() {
+                if (released) return;
+                released = true;
+                doc.removeEventListener('keydown', onKey, true);
+                try {
+                    if (previous && previous.isConnected && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
+                } catch (error) {
+                    debugLog(error, 'focus-release');
+                }
+            }
+        };
     }
 
     const avxReflowJobs = new Map();
@@ -555,8 +624,7 @@
             flush: persistFlush,
             peek: persistPeek
         };
-    } catch (_) {
-    }
+    } catch (_) { debugLog(_, 'script'); }
 
     const PLATFORM_MODE_KEY = `${STORAGE_PREFIX}platformMode`;
     const PLATFORM_MODES = ['auto', 'mobile', 'desktop'];
@@ -567,14 +635,12 @@
             const param = new URLSearchParams(location.search).get('avplat');
             const value = String(param || '').toLowerCase();
             if (PLATFORM_MODES.includes(value)) forced = value;
-        } catch (_) {
-        }
+        } catch (_) { debugLog(_, 'platformForcedMode'); }
         if (!forced) {
             try {
                 const stored = String(persistRead(PLATFORM_MODE_KEY) || '').toLowerCase();
                 if (PLATFORM_MODES.includes(stored)) forced = stored;
-            } catch (_) {
-            }
+            } catch (_) { debugLog(_, 'platformForcedMode'); }
         }
         return forced;
     }
@@ -590,8 +656,7 @@
                 noHover = matchMedia('(hover: none)').matches;
                 finePointer = matchMedia('(any-pointer: fine)').matches;
             }
-        } catch (_) {
-        }
+        } catch (_) { debugLog(_, 'AV_PLATFORM'); }
         const uaMobile = PLATFORM_UA_MOBILE.test(ua);
         const iPadOS = /Macintosh|Mac OS X/i.test(ua) && touchPoints > 1;
         const viewportWidth = Math.min(Number(window.innerWidth) || 0, Number(screen?.width) || 0);
@@ -1189,7 +1254,7 @@
         const same = Array.isArray(raw) && raw.length === list.length && raw.every((item, index) => item && String(item.name || '').trim() === list[index].name);
         if (!same) {
             actressFavSave(site, list);
-            if (before > list.length) log(`🧹 女优收藏已清理重复/异常 ${before - list.length} 条（${itemLabel(site)}）`);
+            if (before > list.length) log(tv('🧹 女优收藏已清理重复/异常 {0} 条（{1}）', [before - list.length, itemLabel(site)]));
         }
         return list;
     }
@@ -1425,7 +1490,7 @@
         if (!head) return;
         for (const node of injectedStyleNodes) {
             if (node) {
-                try { head.appendChild(node); } catch (_) { }
+                try { head.appendChild(node); } catch (_) { debugLog(_, 'reappendInjectedStyles'); }
             }
         }
     };
@@ -1434,7 +1499,7 @@
         styleQueue.length = 0;
         while (trackedStyleNodes.length) {
             const node = trackedStyleNodes.pop();
-            try { if (node && typeof node.remove === 'function') node.remove(); } catch (_) { }
+            try { if (node && typeof node.remove === 'function') node.remove(); } catch (_) { debugLog(_, 'removeInjectedStyles'); }
         }
         injectedStyleNodes.length = 0;
     };
@@ -1470,15 +1535,13 @@
                 document.addEventListener('DOMContentLoaded', mountAuthorStyle, { once: true });
                 return null;
             }
-        } catch (_) {
-        }
+        } catch (_) { debugLog(_, 'injectStyle'); }
         if (gmApi && typeof gmApi.addStyle === 'function') {
             try {
                 const node = gmApi.addStyle(text);
                 if (node && typeof node.remove === 'function') trackedStyleNodes.push(node);
                 return node;
-            } catch (_) {
-            }
+            } catch (_) { debugLog(_, 'injectStyle'); }
         }
         return null;
     };
@@ -1488,19 +1551,19 @@
         if (typeof GM_openInTab === 'function') {
             try {
                 return GM_openInTab(target, options || { active: true });
-            } catch (_) { }
+            } catch (_) { debugLog(_, 'openTabCompat'); }
         }
         if (gmApi && typeof gmApi.openInTab === 'function') {
             try {
                 return gmApi.openInTab(target, options || { active: true });
-            } catch (_) { }
+            } catch (_) { debugLog(_, 'openTabCompat'); }
         }
         try {
             const origRec = window.open && window.open[Symbol.for('av-helper.windowOpenOrig')];
             const rawOpen = origRec && typeof origRec.original === 'function' ? origRec.original : window.open;
             const opened = typeof rawOpen === 'function' ? rawOpen.call(window, target, '_blank', 'noopener,noreferrer') : null;
             if (opened) return opened;
-        } catch (_) { }
+        } catch (_) { debugLog(_, 'openTabCompat'); }
         try {
             const anchor = document.createElement('a');
             anchor.href = target;
@@ -1510,7 +1573,7 @@
             (document.body || document.documentElement).appendChild(anchor);
             anchor.click();
             setTimeout(() => anchor.remove(), 600);
-        } catch (_) { }
+        } catch (_) { debugLog(_, 'openTabCompat'); }
         return null;
     };
     const styleQueue = [];
@@ -1590,7 +1653,7 @@
         };
     })();
     const pad2 = value => String(value).padStart(2, '0');
-    const formatSeconds = seconds => (seconds >= 60 ? `${seconds / 60}分钟` : `${seconds}秒`);
+    const formatSeconds = seconds => (seconds >= 60 ? tv('{0} 分钟', [seconds / 60]) : tv('{0} 秒', [seconds]));
     const formatSpan = seconds => (seconds >= 60 ? `${seconds / 60}m` : `${seconds}s`);
     const isEditableTarget = event => {
         if (!event) return false;
@@ -1600,7 +1663,7 @@
                 const path = event.composedPath();
                 if (path && path.length) node = path[0];
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'isEditableTarget'); }
         return Boolean(node instanceof Element && node.closest('input,textarea,select,[contenteditable="true"]'));
     };
     function throttle(fn, delay) {
@@ -1989,13 +2052,13 @@
         }
         try {
             javdbDetailMemo.clear();
-        } catch (_) {}
+        } catch (_) { debugLog(_, 'clearScriptCache'); }
         try {
             javDbIdMemo.clear();
-        } catch (_) {}
+        } catch (_) { debugLog(_, 'clearScriptCache'); }
         try {
             whosFrameMemo = null;
-        } catch (_) {}
+        } catch (_) { debugLog(_, 'clearScriptCache'); }
         return { count: entries.length, bytes };
     }
     function stripTags(html) {
@@ -3459,7 +3522,178 @@
         "⚠️ {0} 失败：{1}": "⚠️ {0} failed: {1}",
         "遇到站点验证，已暂停": "Site challenge encountered — paused",
         "收藏数据只保存在本机（GM 存储），不会上传": "Favorite data is stored only on this device (GM storage) and never uploaded",
-        "可在「跨站同步」里把其他站点收藏合并显示或同步到本站": "Use Cross-site sync to merge or sync favorites from other sites"
+        "可在「跨站同步」里把其他站点收藏合并显示或同步到本站": "Use Cross-site sync to merge or sync favorites from other sites",
+        "自动识别 · {0} 分": "Auto · {0} pts",
+        "强制：{0}": "Forced: {0}",
+        "打开详情页": "Open details page",
+        "{0}循环": "Loop {0}",
+        "🔊 输出已切到 {0}": "🔊 Output switched to {0}",
+        "原声音量 {0}，无需增益": "Original volume {0}; no boost needed",
+        "已生效 · 播放增益 {0}": "Active · playback gain {0}",
+        "已启用：{0} · {1} · 音量 {2}": "Enabled: {0} · {1} · Volume {2}",
+        "未启用声音设备路由 · 音量 {0}": "Audio device routing off · Volume {0}",
+        "输出设备 {0}": "Output device {0}",
+        "{0}加入": "Added {0}",
+        "已看 {0} 部": "Watched {0}",
+        "本站 {0} 部": "This site: {0}",
+        "JavBus {0} 部": "JavBus {0}",
+        "JavDB {0} 部": "JavDB {0}",
+        "别名：{0}": "Aliases: {0}",
+        "JavDB 收录 {0} 部": "JavDB: {0} works",
+        "维基百科 {0}": "Wikipedia {0}",
+        "{0}加入收藏": "Favorited {0}",
+        "{0} 岁": "Age {0}",
+        "{0} 杯": "{0} cup",
+        "收藏列表已于 {0}从 {1} 女优收藏页同步。每次打开本页都会自动同步一次。": "Favorites synced {0} from {1}'s actress favorites page. Auto-syncs each time this page opens.",
+        "正在等待首次同步。打开 {0} 女优收藏页后，脚本会自动把该页女优同步过来。": "Waiting for the first sync. Open the {0} actress favorites page and the script will sync those actresses here automatically.",
+        "给选中的 {0} 位女优打上标签（多个用逗号分隔）": "Tag {0} selected actresses (comma-separated)",
+        "（新增 {0} 位）": " (+{0} new)",
+        "剧照 {0}": "Still {0}",
+        "前往 JavDB 原站查看完整影单（共 {0} 部）↗": "View the full list on JavDB (total {0}) ↗",
+        "{0} 小时 {1} 分": "{0} h {1} min",
+        "{0} 分 {1} 秒": "{0} min {1} s",
+        "登录接口返回异常：{0}": "Login API error: {0}",
+        "登录失败：{0}": "Login failed: {0}",
+        "补全 {0} 部影片缺失的标题与片商": "Fill in missing titles and studios for {0} videos",
+        "{0} · 剩 {1}": "{0} · {1} left",
+        "{0} 阵营": "{0} camp",
+        "（常驻 {0}）": " (mostly {0})",
+        "，特别钟情于 {0} 的作品": ", with a particular fondness for {0}'s works",
+        "观影集中在{0}（占比 {1}%），节奏呈现{2}（平均单部停留 {3} 分钟，完播率 {4}%）。": "Viewing centers on {0} ({1}%), with a {2} pace (avg. {3} min per video, {4}% completion).",
+        "核心题材基因聚焦于 {0}{1}{2}，展现出鲜明且专注的个人品味取向。": "Core genre DNA centers on {0}{1}{2}, showing a distinct and focused taste.",
+        "{0} (占比 {1}%)": "{0} ({1}%)",
+        "单部均长 {0} 分钟": "Avg. {0} min per video",
+        "{0} · 完播率 {1}": "{0} · {1} completion",
+        "未找到匹配「{0}」的观影记录": "No viewing records match \"{0}\"",
+        "近一年累计活跃 {0} 天": "Active {0} days in the past year",
+        "近一年累计活跃 {0} 天 · 本范围 {1} 天": "Active {0} days in the past year · {1} days in this range",
+        "{0}：观看 {1} 部 · {2}": "{0}: {1} videos · {2}",
+        "观看标记 {0} 条": "Watched marks: {0}",
+        "播放记录 {0} 条": "Playback records: {0}",
+        "MissAV 第 {0} 页 · 已收录 {1} 部": "MissAV page {0} · {1} collected",
+        "Jable 第 {0} 页 · 已收录 {1} 部": "Jable page {0} · {1} collected",
+        "123AV 第 {0} 页 · 已收录 {1} 部": "123AV page {0} · {1} collected",
+        "新增 {0} · 更新 {1}": "Added {0} · Updated {1}",
+        "共收录 {0} 部": "{0} collected in total",
+        "站点拒绝请求（HTTP {0}），请在本站确认登录或完成页面验证后再试": "Site refused the request (HTTP {0}). Make sure you're signed in or complete the site's verification, then try again.",
+        "补全 {0}/{1}": "Filling {0}/{1}",
+        "补全 {0}/{1} · {2}": "Filling {0}/{1} · {2}",
+        "公开资料补全 {0}/{1}": "Filling public profiles {0}/{1}",
+        "最近 12 个月的新增节奏 · 累计 {0} 小时": "Additions over the last 12 months · {0} hours total",
+        " · 新增 {0} · 更新 {1}": " · Added {0} · Updated {1}",
+        "上次同步 {0}{1} · 共 {2} 页 · 数据仅存本机": "Last sync {0}{1} · {2} pages · stored locally only",
+        "已清空 · 上次同步 {0}，可重新同步": "Cleared · last sync {0}; you can sync again",
+        "已选 {0} 部": "{0} selected",
+        "未找到收藏按钮{0}": "Favorite button not found{0}",
+        "（候选：{0}）": " (candidates: {0})",
+        "点击后状态未变化（按钮：{0}）": "State unchanged after click (button: {0})",
+        "取消收藏 {0}/{1}": "Unfavoriting {0}/{1}",
+        "同步 {0}/{1}": "Syncing {0}/{1}",
+        "{0} 周前": "{0} weeks ago",
+        "{0} 部影片 · 墙内可见 {1} 部（其余同番号或未收藏）· 更新于 {2}": "{0} videos · {1} visible on site (others share a code or are not favorited) · updated {2}",
+        "{0} 部影片 · 更新于 {1}": "{0} videos · updated {1}",
+        "「{0}」将被删除，影片本身不会取消收藏。": "\"{0}\" will be deleted; the videos stay in your favorites.",
+        "新片单（{0} 部）": "New playlist ({0})",
+        "片单最多 {0} 个": "Up to {0} playlists",
+        "未找到「加入片單」入口{0}": "\"Add to playlist\" entry not found{0}",
+        "（页面候选：{0}）": " (page candidates: {0})",
+        "弹出的片单里没找到「{0}」": "Playlist \"{0}\" not found in the popup",
+        "🔄 平台档位已切换为「{0}」，正在刷新…": "🔄 Platform mode switched to \"{0}\", reloading…",
+        "本地字幕：{0}": "Local subtitle: {0}",
+        "🧹 女优收藏已清理重复/异常 {0} 条（{1}）": "🧹 Removed {0} duplicate/invalid actress favorites ({1})",
+        "{0}已开启": "{0} enabled",
+        "{0} 双击跳转 {1} 秒": "{0} Double-tap seek {1}s",
+        "{0} 跳转 {1} 秒": "{0} Seek {1}s",
+        "⌨️ {0}快捷键已改为 {1}": "⌨️ {0} shortcut changed to {1}",
+        "🧹 已重置 {0} 本站偏移为 0": "🧹 Reset {0} offset to 0 for this site",
+        "🧹 已清除本站脚本缓存 {0} 项，释放约 {1}": "🧹 Cleared {0} cached script entries, freed about {1}",
+        "🔧 快捷条命中修正：控件层遮挡，已转发给「{0}」": "🔧 Quick-bar hit fix: control layer blocked it, forwarded to \"{0}\"",
+        "🔂 已开启区间循环：从当前起 {0}": "🔂 Loop enabled: from now for {0}",
+        "⚡ 跨帧设置倍速 {0}×": "⚡ Cross-frame speed set to {0}×",
+        "{0} 跨帧跳转 {1} 秒": "{0} Cross-frame seek {1}s",
+        "🎬 进入剧场模式（已收起 {0} 个侧栏）": "🎬 Theater mode (collapsed {0} sidebars)",
+        "⏩ 临时加速 {0}x": "⏩ Temporary speed {0}x",
+        "ℹ️ 已应用字幕偏移 {0}s": "ℹ️ Subtitle offset applied: {0}s",
+        "✅ {0}加载成功：{1} 条{2}": "✅ {0} loaded: {1} items{2}",
+        "（{0}）": " ({0})",
+        "🔍 {0} 搜索: {1}": "🔍 Searching {0}: {1}",
+        "⚠️ {0} 未找到字幕": "⚠️ {0}: no subtitles found",
+        "✅ {0} 找到 {1} 条": "✅ {0}: found {1} items",
+        "❌ {0} 失败: {1}": "❌ {0} failed: {1}",
+        "🌐 已打开 {0} 搜索页": "🌐 Opened {0} search page",
+        "⬇️ 正在下载字幕{0}…": "⬇️ Downloading subtitle{0}…",
+        "：{0}": ": {0}",
+        "✅ 字幕已下发到嵌入页播放器（{0}）": "✅ Subtitle sent to the embedded player ({0})",
+        "❌ 下载失败: {0}": "❌ Download failed: {0}",
+        "❌ 下载失败: 网络错误{0}，自定义源不经过公共代理，请确认该地址可直连，或改用「加载本地」": "❌ Download failed: network error{0}. Custom sources bypass the public proxy; make sure the URL is directly reachable or use \"Load local\".",
+        "⬇️ 正在下载字幕文件{0}…": "⬇️ Downloading subtitle file{0}…",
+        "❌ 下载失败: 无法获取内容{0}，可换一个源再试": "❌ Download failed: could not fetch content{0}. Try another source.",
+        "🧩 已从压缩包解出字幕，按 .{0} 保存": "🧩 Extracted subtitle from archive, saving as .{0}",
+        "💾 已保存 {0}（{1}）": "💾 Saved {0} ({1})",
+        "🔊 音量已提升到 {0}": "🔊 Volume boosted to {0}",
+        "🔊 音量增益 {0} 已下发到嵌入页": "🔊 Volume gain {0} sent to the embedded player",
+        "🔊 音量已设为 {0}": "🔊 Volume set to {0}",
+        "⚠️ 未找到播放器，音量 {0} 已保存": "⚠️ Player not found; volume {0} saved",
+        "💾 {0} 音频设置已保存": "💾 {0} audio settings saved",
+        "🗑 已移除女优收藏：{0}": "🗑 Removed actress favorite: {0}",
+        "📇 已更新 {0} 的档案{1}": "📇 Updated profile for {0}{1}",
+        "⚠️ 未取到 {0} 的档案": "⚠️ Could not fetch profile for {0}",
+        "🏷 已给 {0} 位女优添加标签：{1}": "🏷 Tagged {0} actresses: {1}",
+        "🗑 已清空 {0} 女优收藏（{1} 位）": "🗑 Cleared {0} actress favorites ({1})",
+        "🗑 已取消收藏女优：{0}": "🗑 Unfavorited actress: {0}",
+        "⭐ 已收藏女优：{0}": "⭐ Favorited actress: {0}",
+        "⭐ 已从 {0} 女优收藏页同步 {1} 位女优": "⭐ Synced {1} actresses from the {0} actress favorites page",
+        "📇 已记录本站女优档案：{0}{1}": "📇 Saved this site's actress profile: {0}{1}",
+        " · {0} 部作品": " · {0} works",
+        "🔎 正在获取情报: {0}": "🔎 Fetching info: {0}",
+        "🪞 画面锐化：{0}（已下发到嵌入页）": "🪞 Sharpening: {0} (sent to embedded player)",
+        "🪞 画面锐化：{0}": "🪞 Sharpening: {0}",
+        "⏱️ 已从上次位置继续：{0}": "⏱️ Resumed from last position: {0}",
+        "✅ {0} 登录成功，正在刷新页面": "✅ {0} login succeeded, reloading…",
+        "🔐 {0} 已处于登录状态": "🔐 {0} is already signed in",
+        "❌ {0} 登录失败：{1}": "❌ {0} login failed: {1}",
+        "🔐 {0} 未登录，正在自动登录": "🔐 {0} not signed in; logging in automatically",
+        "🧹 已清除 {0} 保存的登录账号": "🧹 Cleared saved login for {0}",
+        "🧭 已记录嵌入页番号映射 {0} → {1}": "🧭 Recorded embed code mapping {0} → {1}",
+        "🎬 观影记录番号已校正为 {0}": "🎬 Watch record code corrected to {0}",
+        "{0} 已补全 {1} 部影片{2}": "{0} Filled missing info for {1} videos{2}",
+        "🎞 whos.tv 共 {0} 帧 · {1}": "🎞 whos.tv: {0} frames · {1}",
+        "🎞 whos.tv 未找到关键帧 · {0}": "🎞 whos.tv: no keyframes found · {0}",
+        "🎞 whos.tv 关键帧 {0} 张 · {1}": "🎞 whos.tv: {0} keyframes · {1}",
+        "🎞 whos.tv 关键帧查询失败 · {0}": "🎞 whos.tv: keyframe query failed · {0}",
+        "🗑 已移除观影记录 {0}": "🗑 Removed watch record {0}",
+        "✅ 历史备份已导入：{0}": "✅ History backup imported: {0}",
+        "⚠️ 直连失败（{0}），改用页内框架": "⚠️ Direct request failed ({0}); falling back to in-page frame",
+        "⚠️ 直连失败：{0}": "⚠️ Direct request failed: {0}",
+        "📥 MissAV 第 {0} 页{1}": "📥 MissAV page {0}{1}",
+        "↪️ 异步接口无新内容（{0} 字节 / {1} 条）{2}": "↪️ Async API: no new content ({0} bytes / {1} items){2}",
+        "↪️ 按{0}加载第 {1} 页": "↪️ Loading page {1} by {0}",
+        "↪️ {0}没有返回新内容（{1} 条）": "↪️ {0} returned no new content ({1} items)",
+        "➡️ 后台点「{0}」翻到第 {1} 页": "➡️ Clicked \"{0}\" in background: page {1}",
+        "🔍 站内翻页响应没有新卡片（{0} 条）{1}": "🔍 In-site pagination response: no new cards ({0} items){1}",
+        "⚠️ 123AV 第 {0} 页读取失败：{1}": "⚠️ 123AV page {0} failed to load: {1}",
+        " · 未处理 {0}": " · {0} pending",
+        " · 失败 {0}": " · {0} failed",
+        "💾 收藏备份完成：{0} 条": "💾 Favorite backup complete: {0} items",
+        "📦 已导出 {0} 位女优收藏": "📦 Exported {0} actress favorites",
+        "📥 导入完成：新增 {0} 位女优": "📥 Import complete: {0} new actresses",
+        "🗑 已批量移除 {0} 位女优收藏": "🗑 Bulk removed {0} actress favorites",
+        "🧹 女优收藏已按收藏页校正：移除 {0} 个不在收藏中的条目": "🧹 Actress favorites reconciled with the favorites page: removed {0} entries not in favorites",
+        "⚡ 情报首屏：{0} 剧照，{1} 短评，{2} 影单": "⚡ Info first screen: {0} stills, {1} reviews, {2} lists",
+        "✅ 情报加载完成：{0} 剧照，{1} 短评，{2} 影单": "✅ Info loaded: {0} stills, {1} reviews, {2} lists",
+        "💬 已加载更多短评（共 {0} 条）": "💬 Loaded more reviews ({0} total)",
+        "⚠️ 强锐化掉帧（{0} fps），已自动降为「中」": "⚠️ Strong sharpening dropped frames ({0} fps); lowered to Medium",
+        "🛡 过滤完成：共 {0} 个条目，屏蔽 {1} 个": "🛡 Filter complete: {0} items, {1} blocked",
+        "🗑 已清理 {0} 条未识别观影记录": "🗑 Cleaned {0} unrecognized watch records",
+        "📄 第 {0} 页解析 {1} 条 · 新增 {2} · 更新 {3}": "📄 Page {0}: parsed {1} items · added {2} · updated {3}",
+        "⚠️ 第 {0} 页加载超时": "⚠️ Page {0} timed out",
+        "↻ 第 {0} 页没读到卡片，重试 {1}/2": "↻ No cards on page {0}; retry {1}/2",
+        "↻ 123AV 第 {0} 页没读到卡片，重试 {1}/2": "↻ No cards on 123AV page {0}; retry {1}/2",
+        "🧭 MissAV 收藏共 {0} 页": "🧭 MissAV favorites: {0} pages",
+        "🧭 123AV 收藏共 {0} 页": "🧭 123AV favorites: {0} pages",
+        "🪟 后台已打开收藏页，首屏 {0} 条": "🪟 Opened favorites page in background: {0} items on first screen",
+        "↪️ 按分页链接加载第 {0} 页": "↪️ Loading page {0} via pagination link",
+        "✅ 已接管站内翻页响应（第 {0} 页）": "✅ Captured in-site pagination response (page {0})"
         },
         ja: {
         "播放": "再生",
@@ -4878,7 +5112,178 @@
         "⚠️ {0} 失败：{1}": "⚠️ {0} 失敗：{1}",
         "遇到站点验证，已暂停": "サイト検証を検知したため一時停止しました",
         "收藏数据只保存在本机（GM 存储），不会上传": "お気に入りデータはこの端末（GM ストレージ）にのみ保存され、アップロードされません",
-        "可在「跨站同步」里把其他站点收藏合并显示或同步到本站": "「クロスサイト同期」から他サイトのお気に入りを統合表示・同期できます"
+        "可在「跨站同步」里把其他站点收藏合并显示或同步到本站": "「クロスサイト同期」から他サイトのお気に入りを統合表示・同期できます",
+        "自动识别 · {0} 分": "自動認識 · {0} 点",
+        "强制：{0}": "強制：{0}",
+        "打开详情页": "詳細ページを開く",
+        "{0}循环": "{0}ループ",
+        "🔊 输出已切到 {0}": "🔊 出力先を {0} に変更",
+        "原声音量 {0}，无需增益": "元の音量 {0}、増幅は不要",
+        "已生效 · 播放增益 {0}": "有効 · 再生ゲイン {0}",
+        "已启用：{0} · {1} · 音量 {2}": "有効：{0} · {1} · 音量 {2}",
+        "未启用声音设备路由 · 音量 {0}": "音声出力先ルーティング無効 · 音量 {0}",
+        "输出设备 {0}": "出力デバイス {0}",
+        "{0}加入": "{0}に追加",
+        "已看 {0} 部": "視聴済み {0} 作品",
+        "本站 {0} 部": "当サイト {0} 作品",
+        "JavBus {0} 部": "JavBus {0} 作品",
+        "JavDB {0} 部": "JavDB {0} 作品",
+        "别名：{0}": "別名：{0}",
+        "JavDB 收录 {0} 部": "JavDB 収録 {0} 作品",
+        "维基百科 {0}": "ウィキペディア {0}",
+        "{0}加入收藏": "{0} にお気に入り登録",
+        "{0} 岁": "{0} 歳",
+        "{0} 杯": "{0} カップ",
+        "收藏列表已于 {0}从 {1} 女优收藏页同步。每次打开本页都会自动同步一次。": "お気に入りは {0}に {1} の女優お気に入りページから同期されました。このページを開くたびに自動同期されます。",
+        "正在等待首次同步。打开 {0} 女优收藏页后，脚本会自动把该页女优同步过来。": "初回同期を待っています。{0} の女優お気に入りページを開くと、そのページの女優が自動的にここへ同期されます。",
+        "给选中的 {0} 位女优打上标签（多个用逗号分隔）": "選択した {0} 人の女優にタグを付ける（カンマ区切り）",
+        "（新增 {0} 位）": "（{0} 人追加）",
+        "剧照 {0}": "場面写真 {0}",
+        "前往 JavDB 原站查看完整影单（共 {0} 部）↗": "JavDB 本家で全リストを見る（全 {0} 作品）↗",
+        "{0} 小时 {1} 分": "{0} 時間 {1} 分",
+        "{0} 分 {1} 秒": "{0} 分 {1} 秒",
+        "登录接口返回异常：{0}": "ログイン API 異常：{0}",
+        "登录失败：{0}": "ログイン失敗：{0}",
+        "补全 {0} 部影片缺失的标题与片商": "{0} 作品の不足タイトルとメーカーを補完",
+        "{0} · 剩 {1}": "{0} · 残り {1}",
+        "{0} 阵营": "{0} 陣営",
+        "（常驻 {0}）": "（常連 {0}）",
+        "，特别钟情于 {0} 的作品": "、特に {0} の作品を好む",
+        "观影集中在{0}（占比 {1}%），节奏呈现{2}（平均单部停留 {3} 分钟，完播率 {4}%）。": "視聴は{0}に集中（{1}%）、ペースは{2}（1作品平均 {3} 分、完走率 {4}%）。",
+        "核心题材基因聚焦于 {0}{1}{2}，展现出鲜明且专注的个人品味取向。": "核心ジャンルは {0}{1}{2} に集中し、明確でこだわりのある嗜好が伺えます。",
+        "{0} (占比 {1}%)": "{0}（{1}%）",
+        "单部均长 {0} 分钟": "1 作品平均 {0} 分",
+        "{0} · 完播率 {1}": "{0} · 完走率 {1}",
+        "未找到匹配「{0}」的观影记录": "「{0}」に一致する視聴記録はありません",
+        "近一年累计活跃 {0} 天": "過去 1 年のアクティブ {0} 日",
+        "近一年累计活跃 {0} 天 · 本范围 {1} 天": "過去 1 年のアクティブ {0} 日 · この範囲 {1} 日",
+        "{0}：观看 {1} 部 · {2}": "{0}：視聴 {1} 作品 · {2}",
+        "观看标记 {0} 条": "視聴マーク {0} 件",
+        "播放记录 {0} 条": "再生記録 {0} 件",
+        "MissAV 第 {0} 页 · 已收录 {1} 部": "MissAV {0} ページ · {1} 作品収録",
+        "Jable 第 {0} 页 · 已收录 {1} 部": "Jable {0} ページ · {1} 作品収録",
+        "123AV 第 {0} 页 · 已收录 {1} 部": "123AV {0} ページ · {1} 作品収録",
+        "新增 {0} · 更新 {1}": "新規 {0} · 更新 {1}",
+        "共收录 {0} 部": "合計 {0} 作品収録",
+        "站点拒绝请求（HTTP {0}），请在本站确认登录或完成页面验证后再试": "サイトにリクエストを拒否されました（HTTP {0}）。ログイン状態またはサイトの認証完了を確認してから再試行してください。",
+        "补全 {0}/{1}": "補完 {0}/{1}",
+        "补全 {0}/{1} · {2}": "補完 {0}/{1} · {2}",
+        "公开资料补全 {0}/{1}": "公開情報の補完 {0}/{1}",
+        "最近 12 个月的新增节奏 · 累计 {0} 小时": "直近 12 か月の追加ペース · 累計 {0} 時間",
+        " · 新增 {0} · 更新 {1}": " · 新規 {0} · 更新 {1}",
+        "上次同步 {0}{1} · 共 {2} 页 · 数据仅存本机": "前回の同期 {0}{1} · 合計 {2} ページ · データはこの端末のみ",
+        "已清空 · 上次同步 {0}，可重新同步": "クリア済み · 前回の同期 {0}、再同期できます",
+        "已选 {0} 部": "{0} 作品選択中",
+        "未找到收藏按钮{0}": "お気に入りボタンが見つかりません{0}",
+        "（候选：{0}）": "（候補：{0}）",
+        "点击后状态未变化（按钮：{0}）": "クリック後も状態が変わりません（ボタン：{0}）",
+        "取消收藏 {0}/{1}": "お気に入り解除 {0}/{1}",
+        "同步 {0}/{1}": "同期 {0}/{1}",
+        "{0} 周前": "{0} 週間前",
+        "{0} 部影片 · 墙内可见 {1} 部（其余同番号或未收藏）· 更新于 {2}": "{0} 作品 · サイト内表示 {1} 作品（残りは同番号または未お気に入り）· {2} 更新",
+        "{0} 部影片 · 更新于 {1}": "{0} 作品 · {1} 更新",
+        "「{0}」将被删除，影片本身不会取消收藏。": "「{0}」は削除されますが、作品のお気に入りは解除されません。",
+        "新片单（{0} 部）": "新規プレイリスト（{0} 作品）",
+        "片单最多 {0} 个": "プレイリストは最大 {0} 個",
+        "未找到「加入片單」入口{0}": "「プレイリストに追加」の入口が見つかりません{0}",
+        "（页面候选：{0}）": "（ページ候補：{0}）",
+        "弹出的片单里没找到「{0}」": "表示されたプレイリストに「{0}」が見つかりません",
+        "🔄 平台档位已切换为「{0}」，正在刷新…": "🔄 プラットフォーム設定を「{0}」に切り替えました。再読み込み中…",
+        "本地字幕：{0}": "ローカル字幕：{0}",
+        "🧹 女优收藏已清理重复/异常 {0} 条（{1}）": "🧹 女優お気に入りの重複・異常 {0} 件を整理しました（{1}）",
+        "{0}已开启": "{0} が有効になりました",
+        "{0} 双击跳转 {1} 秒": "{0} ダブルタップで {1} 秒移動",
+        "{0} 跳转 {1} 秒": "{0} {1} 秒移動",
+        "⌨️ {0}快捷键已改为 {1}": "⌨️ {0} のショートカットを {1} に変更",
+        "🧹 已重置 {0} 本站偏移为 0": "🧹 {0} のこのサイト用オフセットを 0 にリセットしました",
+        "🧹 已清除本站脚本缓存 {0} 项，释放约 {1}": "🧹 このサイトのスクリプトキャッシュ {0} 件を削除し、約 {1} を解放しました",
+        "🔧 快捷条命中修正：控件层遮挡，已转发给「{0}」": "🔧 クイックバーのヒット修正：コントロール層が遮っていたため「{0}」へ転送",
+        "🔂 已开启区间循环：从当前起 {0}": "🔂 区間ループを有効化：現在位置から {0}",
+        "⚡ 跨帧设置倍速 {0}×": "⚡ フレーム間で倍速を {0}× に設定",
+        "{0} 跨帧跳转 {1} 秒": "{0} フレーム間で {1} 秒移動",
+        "🎬 进入剧场模式（已收起 {0} 个侧栏）": "🎬 シアターモード（サイドバー {0} 個を折りたたみ）",
+        "⏩ 临时加速 {0}x": "⏩ 一時加速 {0}x",
+        "ℹ️ 已应用字幕偏移 {0}s": "ℹ️ 字幕オフセット {0}s を適用",
+        "✅ {0}加载成功：{1} 条{2}": "✅ {0} の読み込み成功：{1} 件{2}",
+        "（{0}）": "（{0}）",
+        "🔍 {0} 搜索: {1}": "🔍 {0} で検索：{1}",
+        "⚠️ {0} 未找到字幕": "⚠️ {0}：字幕が見つかりません",
+        "✅ {0} 找到 {1} 条": "✅ {0}：{1} 件見つかりました",
+        "❌ {0} 失败: {1}": "❌ {0} 失敗：{1}",
+        "🌐 已打开 {0} 搜索页": "🌐 {0} の検索ページを開きました",
+        "⬇️ 正在下载字幕{0}…": "⬇️ 字幕をダウンロード中{0}…",
+        "：{0}": "：{0}",
+        "✅ 字幕已下发到嵌入页播放器（{0}）": "✅ 字幕を埋め込みプレイヤーに送信しました（{0}）",
+        "❌ 下载失败: {0}": "❌ ダウンロード失敗：{0}",
+        "❌ 下载失败: 网络错误{0}，自定义源不经过公共代理，请确认该地址可直连，或改用「加载本地」": "❌ ダウンロード失敗：ネットワークエラー{0}。カスタムソースは公共プロキシを通りません。URL に直接接続できるか確認するか、「ローカルを読み込む」を使用してください。",
+        "⬇️ 正在下载字幕文件{0}…": "⬇️ 字幕ファイルをダウンロード中{0}…",
+        "❌ 下载失败: 无法获取内容{0}，可换一个源再试": "❌ ダウンロード失敗：内容を取得できません{0}。別のソースを試してください。",
+        "🧩 已从压缩包解出字幕，按 .{0} 保存": "🧩 アーカイブから字幕を展開し、.{0} として保存",
+        "💾 已保存 {0}（{1}）": "💾 {0} を保存しました（{1}）",
+        "🔊 音量已提升到 {0}": "🔊 音量を {0} にブースト",
+        "🔊 音量增益 {0} 已下发到嵌入页": "🔊 音量ゲイン {0} を埋め込みプレイヤーに送信しました",
+        "🔊 音量已设为 {0}": "🔊 音量を {0} に設定しました",
+        "⚠️ 未找到播放器，音量 {0} 已保存": "⚠️ プレイヤーが見つかりません。音量 {0} は保存されました",
+        "💾 {0} 音频设置已保存": "💾 {0} の音声設定を保存しました",
+        "🗑 已移除女优收藏：{0}": "🗑 女優お気に入りを削除：{0}",
+        "📇 已更新 {0} 的档案{1}": "📇 {0} のプロフィールを更新しました{1}",
+        "⚠️ 未取到 {0} 的档案": "⚠️ {0} のプロフィールを取得できませんでした",
+        "🏷 已给 {0} 位女优添加标签：{1}": "🏷 {0} 人の女優にタグを追加：{1}",
+        "🗑 已清空 {0} 女优收藏（{1} 位）": "🗑 {0} の女優お気に入りをクリアしました（{1} 人）",
+        "🗑 已取消收藏女优：{0}": "🗑 女優のお気に入りを解除：{0}",
+        "⭐ 已收藏女优：{0}": "⭐ 女優をお気に入りに追加：{0}",
+        "⭐ 已从 {0} 女优收藏页同步 {1} 位女优": "⭐ {0} の女優お気に入りページから {1} 人を同期しました",
+        "📇 已记录本站女优档案：{0}{1}": "📇 当サイトの女優プロフィールを記録：{0}{1}",
+        " · {0} 部作品": " · {0} 作品",
+        "🔎 正在获取情报: {0}": "🔎 情報を取得中：{0}",
+        "🪞 画面锐化：{0}（已下发到嵌入页）": "🪞 シャープネス：{0}（埋め込みプレイヤーへ送信済み）",
+        "🪞 画面锐化：{0}": "🪞 シャープネス：{0}",
+        "⏱️ 已从上次位置继续：{0}": "⏱️ 前回の位置から再開：{0}",
+        "✅ {0} 登录成功，正在刷新页面": "✅ {0} にログインしました。再読み込み中…",
+        "🔐 {0} 已处于登录状态": "🔐 {0} はログイン済みです",
+        "❌ {0} 登录失败：{1}": "❌ {0} のログインに失敗：{1}",
+        "🔐 {0} 未登录，正在自动登录": "🔐 {0} は未ログインのため自動ログイン中",
+        "🧹 已清除 {0} 保存的登录账号": "🧹 {0} の保存済みログイン情報を削除しました",
+        "🧭 已记录嵌入页番号映射 {0} → {1}": "🧭 埋め込みページの品番対応を記録 {0} → {1}",
+        "🎬 观影记录番号已校正为 {0}": "🎬 視聴記録の品番を {0} に修正しました",
+        "{0} 已补全 {1} 部影片{2}": "{0} {1} 作品を補完しました{2}",
+        "🎞 whos.tv 共 {0} 帧 · {1}": "🎞 whos.tv：{0} フレーム · {1}",
+        "🎞 whos.tv 未找到关键帧 · {0}": "🎞 whos.tv：キーフレームが見つかりません · {0}",
+        "🎞 whos.tv 关键帧 {0} 张 · {1}": "🎞 whos.tv：キーフレーム {0} 枚 · {1}",
+        "🎞 whos.tv 关键帧查询失败 · {0}": "🎞 whos.tv：キーフレーム取得失敗 · {0}",
+        "🗑 已移除观影记录 {0}": "🗑 視聴記録を削除：{0}",
+        "✅ 历史备份已导入：{0}": "✅ 履歴バックアップを読み込みました：{0}",
+        "⚠️ 直连失败（{0}），改用页内框架": "⚠️ 直接接続に失敗（{0}）。ページ内フレームに切り替えます",
+        "⚠️ 直连失败：{0}": "⚠️ 直接接続に失敗：{0}",
+        "📥 MissAV 第 {0} 页{1}": "📥 MissAV {0} ページ{1}",
+        "↪️ 异步接口无新内容（{0} 字节 / {1} 条）{2}": "↪️ 非同期 API：新しい内容なし（{0} バイト / {1} 件）{2}",
+        "↪️ 按{0}加载第 {1} 页": "↪️ {0} で {1} ページ目を読み込み",
+        "↪️ {0}没有返回新内容（{1} 条）": "↪️ {0} は新しい内容を返しませんでした（{1} 件）",
+        "➡️ 后台点「{0}」翻到第 {1} 页": "➡️ バックグラウンドで「{0}」をクリックし {1} ページ目へ",
+        "🔍 站内翻页响应没有新卡片（{0} 条）{1}": "🔍 サイト内ページ送り応答：新しいカードなし（{0} 件）{1}",
+        "⚠️ 123AV 第 {0} 页读取失败：{1}": "⚠️ 123AV {0} ページの読み込みに失敗：{1}",
+        " · 未处理 {0}": " · 未処理 {0}",
+        " · 失败 {0}": " · 失敗 {0}",
+        "💾 收藏备份完成：{0} 条": "💾 お気に入りバックアップ完了：{0} 件",
+        "📦 已导出 {0} 位女优收藏": "📦 女優お気に入り {0} 人をエクスポートしました",
+        "📥 导入完成：新增 {0} 位女优": "📥 インポート完了：女優 {0} 人を追加",
+        "🗑 已批量移除 {0} 位女优收藏": "🗑 女優お気に入りを一括削除：{0} 人",
+        "🧹 女优收藏已按收藏页校正：移除 {0} 个不在收藏中的条目": "🧹 女優お気に入りをページに合わせて修正：お気に入りにない {0} 件を削除",
+        "⚡ 情报首屏：{0} 剧照，{1} 短评，{2} 影单": "⚡ 情報ファーストビュー：{0} 場面写真、{1} レビュー、{2} リスト",
+        "✅ 情报加载完成：{0} 剧照，{1} 短评，{2} 影单": "✅ 情報読み込み完了：{0} 場面写真、{1} レビュー、{2} リスト",
+        "💬 已加载更多短评（共 {0} 条）": "💬 レビューを追加読み込み（合計 {0} 件）",
+        "⚠️ 强锐化掉帧（{0} fps），已自动降为「中」": "⚠️ 強シャープネスでフレーム低下（{0} fps）。「中」に自動変更しました",
+        "🛡 过滤完成：共 {0} 个条目，屏蔽 {1} 个": "🛡 フィルター完了：{0} 件中 {1} 件をブロック",
+        "🗑 已清理 {0} 条未识别观影记录": "🗑 未識別の視聴記録 {0} 件を整理しました",
+        "📄 第 {0} 页解析 {1} 条 · 新增 {2} · 更新 {3}": "📄 {0} ページ目を解析：{1} 件 · 新規 {2} · 更新 {3}",
+        "⚠️ 第 {0} 页加载超时": "⚠️ {0} ページ目の読み込みがタイムアウトしました",
+        "↻ 第 {0} 页没读到卡片，重试 {1}/2": "↻ {0} ページ目でカードを取得できず、再試行 {1}/2",
+        "↻ 123AV 第 {0} 页没读到卡片，重试 {1}/2": "↻ 123AV {0} ページ目でカードを取得できず、再試行 {1}/2",
+        "🧭 MissAV 收藏共 {0} 页": "🧭 MissAV お気に入り：全 {0} ページ",
+        "🧭 123AV 收藏共 {0} 页": "🧭 123AV お気に入り：全 {0} ページ",
+        "🪟 后台已打开收藏页，首屏 {0} 条": "🪟 バックグラウンドでお気に入りページを開きました：初回 {0} 件",
+        "↪️ 按分页链接加载第 {0} 页": "↪️ ページ送りリンクで {0} ページ目を読み込み",
+        "✅ 已接管站内翻页响应（第 {0} 页）": "✅ サイト内のページ送り応答を取得（{0} ページ目）"
         }
     };
     let currentLang = (() => {
@@ -4913,7 +5318,7 @@
         '.custom-control-panel', '.custom-quick-controls', '.custom-ui-layer',
         '#fav-screen-root', '.av-cockpit-page', '.av-analytics-page', '.av-actress-page',
         '.av-info-section',
-        '.lightbox-layer', '.av-sheet', '.avx-follow-input',
+        '.lightbox-layer', '.av-sheet', '.av-actress-sheet', '.avx-follow-input',
         '.av-filter-host', '.av-follow-page-btn'
     ].join(', ');
 
@@ -5328,7 +5733,7 @@
                     I18N_LAST_LANG.set(node, 'zh');
                 }
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'restoreOriginals'); }
     }
 
     function refreshLangChips() {
@@ -5340,7 +5745,7 @@
                 const next = langLabel(code);
                 if (chip.textContent !== next) chip.textContent = next;
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'refreshLangChips'); }
     }
 
     function refreshTabLabels() {
@@ -5357,7 +5762,7 @@
                     if (label && label.textContent !== next) label.textContent = next;
                 }
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'refreshTabLabels'); }
     }
 
     function collectOwnRoots() {
@@ -5379,8 +5784,7 @@
             const roots = collectOwnRoots();
             for (const root of roots) if (root) translateElement(root, hintLang);
             refreshTabLabels();
-        } catch (error) {
-        } finally {
+        } catch (error) { debugLog(error, 'applyLanguage'); } finally {
             if (autoTranslateCtrl && typeof autoTranslateCtrl.drain === 'function') autoTranslateCtrl.drain();
             i18nApplying = false;
         }
@@ -5408,8 +5812,8 @@
         let fastTimer = 0;
         let fastStop = 0;
         const drainObservers = () => {
-            try { if (observer) observer.takeRecords(); } catch (_) { }
-            try { if (shadowObserver) shadowObserver.takeRecords(); } catch (_) { }
+            try { if (observer) observer.takeRecords(); } catch (_) { debugLog(_, 'drainObservers'); }
+            try { if (shadowObserver) shadowObserver.takeRecords(); } catch (_) { debugLog(_, 'drainObservers'); }
         };
         const run = () => {
             if (stopped || queued || currentLang === 'zh') return;
@@ -5430,6 +5834,48 @@
                 applyLanguage();
             });
         };
+        const handleRecords = records => {
+            if (stopped || i18nApplying || currentLang === 'zh') return;
+            let hit = false;
+            let dirty = false;
+            i18nApplying = true;
+            try {
+                for (const rec of records) {
+                    if (rec.type === 'characterData') {
+                        const parent = rec.target && rec.target.parentElement;
+                        if (parent && parent.closest && parent.closest(I18N_OWN_ROOTS) && !i18nIsSkipped(parent)) {
+                            translateElement(rec.target);
+                            hit = true;
+                        }
+                        continue;
+                    }
+                    const target = rec.target;
+                    const targetEl = target ? (target.nodeType === 1 ? target : target.parentElement) : null;
+                    const targetOwned = Boolean(targetEl && targetEl.closest && targetEl.closest(I18N_OWN_ROOTS) && !i18nIsSkipped(targetEl));
+                    for (const node of rec.addedNodes) {
+                        if (node.nodeType === 1) {
+                            if (node.id === 'fav-screen-root' || (node.querySelector && node.querySelector('#fav-screen-root'))) attachShadow();
+                            if (!targetOwned && !node.matches(I18N_OWN_ROOTS) && !node.closest(I18N_OWN_ROOTS)) continue;
+                            if (i18nIsSkipped(node)) continue;
+                            translateElement(node);
+                            hit = true;
+                        } else if (node.nodeType === 3 && targetOwned) {
+                            translateElement(node);
+                            hit = true;
+                        } else if (node.nodeType === 11 && targetOwned) {
+                            translateElement(node);
+                            hit = true;
+                        }
+                    }
+                    if (!rec.addedNodes.length && targetOwned) dirty = true;
+                }
+                if (hit) refreshTabLabels();
+            } finally {
+                drainObservers();
+                i18nApplying = false;
+            }
+            if (dirty && !hit) markDirty();
+        };
         const attachShadow = () => {
             if (stopped) return;
             const host = document.getElementById('fav-screen-root');
@@ -5442,62 +5888,17 @@
             if (shadowHost === host.shadowRoot) return;
             if (shadowObserver) shadowObserver.disconnect();
             shadowHost = host.shadowRoot;
-            shadowObserver = new MutationObserver(() => {
-                if (!i18nApplying) markDirty();
-            });
+            shadowObserver = new MutationObserver(handleRecords);
             shadowObserver.observe(shadowHost, { childList: true, subtree: true, characterData: true });
             run();
         };
         const startObserving = () => {
             if (stopped || observer || !document.body) return;
             try {
-                observer = new MutationObserver((records) => {
-                    if (stopped || i18nApplying || currentLang === 'zh') return;
-                    let hit = false;
-                    i18nApplying = true;
-                    try {
-                        for (const rec of records) {
-                            if (rec.type === 'characterData') {
-                                const parent = rec.target && rec.target.parentElement;
-                                if (parent && parent.closest && parent.closest(I18N_OWN_ROOTS) && !i18nIsSkipped(parent)) {
-                                    i18nApplying = false;
-                                    markDirty();
-                                    return;
-                                }
-                                continue;
-                            }
-                            for (const node of rec.addedNodes) {
-                                if (node.nodeType !== 1 && node.nodeType !== 11) continue;
-                                if (node.nodeType === 1 && (node.id === 'fav-screen-root' || (node.querySelector && node.querySelector('#fav-screen-root')))) {
-                                    attachShadow();
-                                }
-                                if (node.nodeType === 1 && !node.matches(I18N_OWN_ROOTS) && !node.closest(I18N_OWN_ROOTS)) continue;
-                                translateElement(node);
-                                hit = true;
-                            }
-                        }
-                        if (hit) {
-                            refreshTabLabels();
-                            return;
-                        }
-                    } finally {
-                        drainObservers();
-                        i18nApplying = false;
-                    }
-                    for (const rec of records) {
-                        if (rec.type === 'characterData') continue;
-                        const target = rec.target;
-                        if (!target) continue;
-                        const el = target.nodeType === 1 ? target : target.parentElement;
-                        if (el && el.closest && el.closest(I18N_OWN_ROOTS) && !i18nIsSkipped(el)) {
-                            markDirty();
-                            return;
-                        }
-                    }
-                });
+                observer = new MutationObserver(handleRecords);
                 observer.observe(document.body, { childList: true, subtree: true, characterData: true });
                 attachShadow();
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'startObserving'); }
         };
         if (document.readyState === 'loading') {
             bodyWatcher = () => {
@@ -5555,7 +5956,7 @@
             document.documentElement.setAttribute('lang', 'zh-Hans');
             try {
                 document.dispatchEvent(new CustomEvent('av-lang-change', { detail: { from: previous, to: lang } }));
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'setLanguage'); }
             return;
         }
         applyLanguage(previous);
@@ -5563,7 +5964,7 @@
         document.documentElement.setAttribute('lang', lang === 'en' ? 'en' : 'ja');
         try {
             document.dispatchEvent(new CustomEvent('av-lang-change', { detail: { from: previous, to: lang } }));
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'setLanguage'); }
     }
 
     scheduleAutoTranslate();
@@ -5957,13 +6358,13 @@
         if (favFrames && typeof favFrames.contains === 'function' && favFrames.contains(node)) return;
         if (isLiveWidgetRoot(node)) {
             disposeAdMedia(node);
-            try { node.remove(); } catch (_) { }
+            try { node.remove(); } catch (_) { debugLog(_, 'purgeRogueDashboardMedia'); }
             return;
         }
         if (node.tagName === 'VIDEO' || node.tagName === 'AUDIO') {
             const root = node.closest && node.closest(LIVE_WIDGET_ROOT_SEL);
             disposeAdMedia(root || node);
-            if (root && !isOwnUiNode(root)) { try { root.remove(); } catch (_) { } }
+            if (root && !isOwnUiNode(root)) { try { root.remove(); } catch (_) { debugLog(_, 'purgeRogueDashboardMedia'); } }
             return;
         }
         if (node.tagName === 'IFRAME' && !isProtectedFrame(node)) {
@@ -5974,7 +6375,7 @@
             for (const widget of node.querySelectorAll(LIVE_WIDGET_ROOT_SEL + ', ' + LIVE_WIDGET_SEL)) {
                 if (isOwnUiNode(widget) || !isLiveWidgetRoot(widget)) continue;
                 disposeAdMedia(widget);
-                try { widget.remove(); } catch (_) { }
+                try { widget.remove(); } catch (_) { debugLog(_, 'purgeRogueDashboardMedia'); }
             }
             for (const media of node.querySelectorAll('video, audio')) purgeRogueDashboardMedia(media);
             for (const frame of node.querySelectorAll('iframe')) {
@@ -6216,7 +6617,7 @@
             } catch (error) {
                 try {
                     if (protectInstance.hasFocus) target.hasFocus = protectInstance.hasFocus;
-                } catch (_) { }
+                } catch (_) { debugLog(_, 'patchFocusApi'); }
                 debugLog(error);
             }
             protectInstance.hasFocus = null;
@@ -6583,14 +6984,14 @@
                 }
                 if (typeof media.load === 'function') media.load();
                 media.remove();
-            } catch (_) { }
+            } catch (_) { debugLog(_, 'killMedia'); }
         };
         const killFrame = frame => {
             if (!frame || isProtectedNode(frame) || isProtectedFrame(frame)) return;
             try {
                 frame.setAttribute('src', 'about:blank');
                 frame.remove();
-            } catch (_) { }
+            } catch (_) { debugLog(_, 'killFrame'); }
         };
         if (root.tagName === 'VIDEO' || root.tagName === 'AUDIO') {
             killMedia(root);
@@ -6835,10 +7236,6 @@
     const LOG_LIMIT = 80;
     const pageLifecycle = [];
     const trackInterval = (id, dispose = () => runtime.cancel(id)) => {
-        pageLifecycle.push(dispose);
-        return id;
-    };
-    const trackFrame = (id, dispose = () => cancelAnimationFrame(id)) => {
         pageLifecycle.push(dispose);
         return id;
     };
@@ -8133,7 +8530,7 @@
             } catch (error) {
                 debugLog(error);
             }
-            log(`${WAKE_LOCK_LOG}已开启`);
+            log(tv('{0}已开启', [t(WAKE_LOCK_LOG)]));
             return true;
         } catch (_) {
             state.wakePending = false;
@@ -8368,7 +8765,7 @@
                 const delta = zone === 'left' ? -10 : 10;
                 seek(delta);
                 showTapHud(container, delta > 0 ? '⏩ 10s' : '⏪ 10s');
-                log(`${delta > 0 ? '⏩' : '⏪'} 双击跳转 ${Math.abs(delta)} 秒`);
+                log(tv('{0} 双击跳转 {1} 秒', [delta > 0 ? '⏩' : '⏪', Math.abs(delta)]));
                 return;
             }
             state.tapLastAt = now;
@@ -8464,8 +8861,7 @@
             webFullscreenState = null;
             try {
                 document.dispatchEvent(new CustomEvent('av-webfs-change', { detail: { active: false } }));
-            } catch (_) {
-            }
+            } catch (_) { debugLog(_, 'setWebFullscreen'); }
             syncFrameLayers();
             syncSubtitleGeometry(true);
             fitQuickControls();
@@ -8485,8 +8881,7 @@
                 video.playsInline = true;
                 video.setAttribute('playsinline', '');
                 video.setAttribute('webkit-playsinline', '');
-            } catch (_) {
-            }
+            } catch (_) { debugLog(_, 'setWebFullscreen'); }
         }
         const ancestors = [];
         let parent = host.parentElement;
@@ -8540,8 +8935,7 @@
         scheduleWebFullscreenBarFade();
         try {
             document.dispatchEvent(new CustomEvent('av-webfs-change', { detail: { active: true } }));
-        } catch (_) {
-        }
+        } catch (_) { debugLog(_, 'setWebFullscreen'); }
         syncFrameLayers();
         syncSubtitleGeometry(true);
         fitQuickControls();
@@ -8642,7 +9036,7 @@
         button.title = tv('{0} {1} 秒', [direction === 'back' ? '后退' : '前进', seconds]);
         button.addEventListener('click', () => {
             seek(delta);
-            log(`${delta > 0 ? '⏩' : '⏪'} 跳转 ${Math.abs(delta)} 秒`);
+            log(tv('{0} 跳转 {1} 秒', [delta > 0 ? '⏩' : '⏪', Math.abs(delta)]));
         });
         return button;
     }
@@ -9921,7 +10315,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     store.set({ accelerate: 'keyAccelerate', forward: 'keyForward', backward: 'keyBackward' }[slot], next);
                     chip.textContent = next.toUpperCase();
                     chip.classList.remove('cap');
-                    log(`⌨️ ${name}快捷键已改为 ${next.toUpperCase()}`);
+                    log(tv('⌨️ {0}快捷键已改为 {1}', [name, next.toUpperCase()]));
                     document.removeEventListener('keydown', finish, true);
                 };
                 document.addEventListener('keydown', finish, true);
@@ -10027,14 +10421,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const btnPlatform = createButton('');
         btnPlatform.classList.add('av-platform-btn');
         const platformLabel = () => {
-            const modeName = AV_PLATFORM.mode === 'mobile' ? '移动端' : '桌面端';
-            return AV_PLATFORM.forced === 'auto' ? `自动识别 · ${AV_PLATFORM.score} 分` : `强制：${modeName}`;
+            const modeName = AV_PLATFORM.mode === 'mobile' ? t('移动端') : t('桌面端');
+            return AV_PLATFORM.forced === 'auto' ? tv('自动识别 · {0} 分', [AV_PLATFORM.score]) : tv('强制：{0}', [modeName]);
         };
         btnPlatform.textContent = platformLabel();
         btnPlatform.title = t('点击切换：自动识别 → 强制移动端 → 强制桌面端（切换后自动刷新页面）');
         btnPlatform.addEventListener('click', () => {
             const next = AV_PLATFORM.forced === 'auto' ? 'mobile' : AV_PLATFORM.forced === 'mobile' ? 'desktop' : 'auto';
-            const nextName = next === 'auto' ? '自动识别' : next === 'mobile' ? '强制移动端' : '强制桌面端';
+            const nextName = next === 'auto' ? t('自动识别') : next === 'mobile' ? t('强制移动端') : t('强制桌面端');
             try {
                 if (next === 'auto') localStorage.removeItem(PLATFORM_MODE_KEY);
                 else localStorage.setItem(PLATFORM_MODE_KEY, next);
@@ -10042,7 +10436,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 log('⚠️ 当前环境无法写入本地存储，平台档位未保存');
                 return;
             }
-            log(`🔄 平台档位已切换为「${nextName}」，正在刷新…`);
+            log(tv('🔄 平台档位已切换为「{0}」，正在刷新…', [nextName]));
             location.reload();
         });
         return { resetPosBtn, btnClearLib, btnPlatform, btnSave, btnBackup };
@@ -10134,7 +10528,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (!file) return;
             try {
                 const text = await file.text();
-                applySubtitleText(text, `本地字幕：${file.name}`, file.name);
+                applySubtitleText(text, tv('本地字幕：{0}', [file.name]), file.name);
             } catch (_) {
                 log('❌ 字幕读取失败');
             }
@@ -10176,7 +10570,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 if (num) num.value = '0';
             }
             store.remove(siteOffsetKey());
-            log(`🧹 已重置 ${SITE_LABEL} 本站偏移为 0`);
+            log(tv('🧹 已重置 {0} 本站偏移为 0', [SITE_LABEL]));
         });
         styleBox.append(
             createSettingSlider(t('字幕偏移'), 'subtitleOffset', OFFSET_MIN, OFFSET_MAX, 0.5, applySubtitleOffset, value => `${value}s`),
@@ -11494,7 +11888,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             event.preventDefault();
             tabPickedByUser = true;
             selectTab(list[next].dataset.tab);
-            try { list[next].focus(); } catch (error) { }
+            try { list[next].focus(); } catch (error) { debugLog(error, 'createPanel'); }
         });
         const layoutPanel = () => {
             const box = viewportBox();
@@ -11569,7 +11963,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const cancelPanelMotion = () => {
             while (panelMotions.length) {
                 const anim = panelMotions.pop();
-                try { anim.cancel(); } catch (e) {}
+                try { anim.cancel(); } catch (e) { debugLog(e, 'cancelPanelMotion'); }
             }
             panelMotion = null;
         };
@@ -11774,7 +12168,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             onClick: () => {
                 applySubtitleOffset(0);
                 store.remove(siteOffsetKey());
-                log(`🧹 已重置 ${SITE_LABEL} 本站偏移为 0`);
+                log(tv('🧹 已重置 {0} 本站偏移为 0', [SITE_LABEL]));
                 selectTab('sub');
             }
         });
@@ -12069,7 +12463,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 log('🧹 本站没有需要清理的脚本缓存');
                 return;
             }
-            log(`🧹 已清除本站脚本缓存 ${result.count} 项，释放约 ${formatBytes(result.bytes)}`);
+            log(tv('🧹 已清除本站脚本缓存 {0} 项，释放约 {1}', [result.count, formatBytes(result.bytes)]));
         });
         cacheCard.append(mkActionRow(t('清除本站缓存'), t('剧照 / 短评 / 关键帧等，不动大屏数据'), t('清除'), cacheBtn), cacheNote);
         setupPane.appendChild(cacheCard);
@@ -12379,7 +12773,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         event.preventDefault();
         event.stopPropagation();
         if (event.type !== 'click') return;
-        log(`🔧 快捷条命中修正：控件层遮挡，已转发给「${button.title || button.textContent.trim()}」`);
+        log(tv('🔧 快捷条命中修正：控件层遮挡，已转发给「{0}」', [button.title || button.textContent.trim()]));
         button.click();
     }
     function quickPointerInsidePlayer() {
@@ -12557,9 +12951,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             item.style.setProperty(prop, '0px', 'important');
         }
         return record;
-    }
-    function clearDockPadding(host) {
-        return applyDockPadding(readDockPadding(host));
     }
     function restoreDockPadding() {
         const record = state.dockPadRestore;
@@ -13070,7 +13461,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             state.loopBtn.textContent = '↻';
             state.loopBtn.title = tv('区间循环 {0}（点击关闭）', [formatSpan(seconds)]);
         }
-        log(`🔂 已开启区间循环：从当前起 ${formatSeconds(seconds)}`);
+        log(tv('🔂 已开启区间循环：从当前起 {0}', [formatSeconds(seconds)]));
     }
     function stopLoop() {
         state.loopActive = false;
@@ -13181,7 +13572,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             });
             state.loopMenu.appendChild(option);
         };
-        LOOP_PRESETS.forEach(seconds => addMenuOption(`${formatSeconds(seconds)}循环`, () => startLoop(seconds)));
+        LOOP_PRESETS.forEach(seconds => addMenuOption(tv('{0}循环', [formatSeconds(seconds)]), () => startLoop(seconds)));
         addMenuOption(t('自定义时间…'), () => {
             const input = window.prompt(t('请输入自定义循环时间（秒）:'), '15');
             if (input === null) return;
@@ -13359,7 +13750,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         } else if (action === 'rate') {
             const rate = clamp(Number(data.rate) || 1, 0.1, 16);
             if (video) video.playbackRate = rate;
-            log(`⚡ 跨帧设置倍速 ${rate}×`);
+            log(tv('⚡ 跨帧设置倍速 {0}×', [rate]));
         } else if (action === 'loop-start') {
             const seconds = Number(data.seconds);
             if (Number.isFinite(seconds) && seconds > 0) startLoop(seconds);
@@ -13571,7 +13962,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         button.title = tv('{0} {1} 秒', [direction === 'back' ? '后退' : '前进', seconds]);
         button.addEventListener('click', () => {
             av123BridgeSend({ action: 'seek', delta });
-            log(`${delta > 0 ? '⏩' : '⏪'} 跨帧跳转 ${Math.abs(delta)} 秒`);
+            log(tv('{0} 跨帧跳转 {1} 秒', [delta > 0 ? '⏩' : '⏪', Math.abs(delta)]));
         });
         return button;
     }
@@ -14146,7 +14537,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         syncTheaterSwitch(true);
         if (!options.silent) {
             const hidden = geometry.others.length;
-            log(hidden ? `🎬 进入剧场模式（已收起 ${hidden} 个侧栏）` : '🎬 进入剧场模式');
+            log(hidden ? tv('🎬 进入剧场模式（已收起 {0} 个侧栏）', [hidden]) : t('🎬 进入剧场模式'));
         }
         return true;
     }
@@ -14189,7 +14580,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 state.speedBeforeAccelerate = Number.isFinite(video.playbackRate) ? video.playbackRate : 1;
                 video.playbackRate = settings.accelerationRate;
                 state.acceleratePressed = true;
-                log(`⏩ 临时加速 ${settings.accelerationRate}x`);
+                log(tv('⏩ 临时加速 {0}x', [settings.accelerationRate]));
                 return;
             }
             if (key !== forward && key !== backward) return;
@@ -14411,14 +14802,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         state.cueIndex = { items, starts };
         state.cueCursor = -1;
         state.activeCueText = '';
-        if (settings.subtitleOffset !== 0) log(`ℹ️ 已应用字幕偏移 ${settings.subtitleOffset}s`);
+        if (settings.subtitleOffset !== 0) log(tv('ℹ️ 已应用字幕偏移 {0}s', [settings.subtitleOffset]));
         closeSubtitlePicker();
         renderSubtitle(true);
         startSubtitleLoop();
 
         const snapshotName = fileName || label;
         if (saveSubtitleSnapshot(text, snapshotName)) state.subtitleSnapshotRestored = subtitleSnapshotKey();
-        log(`✅ ${label}加载成功：${items.length} 条${fileName && fileName !== label ? `（${fileName}）` : ''}`);
+        log(tv('✅ {0}加载成功：{1} 条{2}', [label, items.length, fileName && fileName !== label ? tv('（{0}）', [fileName]) : '']));
         return true;
     }
 
@@ -14670,22 +15061,22 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const fetcher = SUBTITLE_FETCHERS[key];
         if (!fetcher || btn?.classList.contains('is-busy')) return;
         setSourceButtonState(btn, 'is-busy');
-        log(`🔍 ${source.label} 搜索: ${code}`);
+        log(tv('🔍 {0} 搜索: {1}', [source.label, code]));
         try {
             const items = await fetcher(code);
             if (!items.length) {
                 setSourceButtonState(btn, 'has-none');
-                log(`⚠️ ${source.label} 未找到字幕`);
+                log(tv('⚠️ {0} 未找到字幕', [source.label]));
                 return;
             }
             setSourceButtonState(btn, 'has-hit');
-            log(`✅ ${source.label} 找到 ${items.length} 条`);
+            log(tv('✅ {0} 找到 {1} 条', [source.label, items.length]));
             showSubtitlePicker(items);
         } catch (error) {
             setSourceButtonState(btn, 'has-error');
-            log(`❌ ${source.label} 失败: ${error.message}`);
+            log(tv('❌ {0} 失败: {1}', [source.label, error.message]));
             if (source.web && key !== 'xunlei') {
-                log(`🌐 已打开 ${source.label} 搜索页`);
+                log(tv('🌐 已打开 {0} 搜索页', [source.label]));
                 openTabCompat(subtitleSourceSearchUrl(source, code), { active: true });
             }
         }
@@ -14929,7 +15320,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 if (!response || !response.ok) {
                     let body = '';
                     if (response && (status === 403 || status === 429 || status === 503)) {
-                        try { body = await response.text(); } catch (_) { }
+                        try { body = await response.text(); } catch (_) { debugLog(_, 'sameOriginFetch'); }
                     }
                     const challenge = cfMitigated || status === 403 || status === 429 || status === 503 || isChallengeHtml(body);
                     return { crossOrigin: false, status, text: '', challenge };
@@ -15334,7 +15725,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         if (av123OuterRemote()) {
             state.subtitleLoading = true;
-            log(`⬇️ 正在下载字幕${name ? `：${name}` : ''}…`);
+            log(tv('⬇️ 正在下载字幕{0}…', [name ? tv('：{0}', [name]) : '']));
             try {
                 const payload = await fetchSubtitlePayload(url);
                 if (payload === null) {
@@ -15344,21 +15735,21 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const text = await decodeSubtitleBuffer(payload);
                 const sent = av123BridgeSend({ action: 'subtitle', text, name: name || url.split('/').pop() || '' });
                 closeSubtitlePicker();
-                log(sent ? `✅ 字幕已下发到嵌入页播放器（${name || '未命名'}）` : '⚠️ 嵌入页还没就绪，字幕未应用');
+                log(sent ? tv('✅ 字幕已下发到嵌入页播放器（{0}）', [name || t('未命名')]) : t('⚠️ 嵌入页还没就绪，字幕未应用'));
             } catch (error) {
-                log(`❌ 下载失败: ${error.message}`);
+                log(tv('❌ 下载失败: {0}', [error.message]));
             } finally {
                 state.subtitleLoading = false;
             }
             return;
         }
         state.subtitleLoading = true;
-        log(`⬇️ 正在下载字幕${name ? `：${name}` : ''}…`);
+        log(tv('⬇️ 正在下载字幕{0}…', [name ? tv('：{0}', [name]) : '']));
         const host = hostOf(url);
         try {
             const payload = await fetchSubtitlePayload(url);
             if (payload === null) {
-                log(`❌ 下载失败: 网络错误${host ? ` (${host})` : ''}，自定义源不经过公共代理，请确认该地址可直连，或改用「加载本地」`);
+                log(tv('❌ 下载失败: 网络错误{0}，自定义源不经过公共代理，请确认该地址可直连，或改用「加载本地」', [host ? ` (${host})` : '']));
                 return;
             }
             const text = await decodeSubtitleBuffer(payload);
@@ -15369,7 +15760,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 log('❌ 字幕内容无法解析，可能不是有效的字幕文件');
             }
         } catch (error) {
-            log(`❌ 下载失败: ${error.message}`);
+            log(tv('❌ 下载失败: {0}', [error.message]));
         } finally {
             state.subtitleLoading = false;
         }
@@ -15404,11 +15795,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             button.textContent = '···';
         }
         const host = hostOf(url);
-        log(`⬇️ 正在下载字幕文件${label ? `：${label}` : ''}…`);
+        log(tv('⬇️ 正在下载字幕文件{0}…', [label ? tv('：{0}', [label]) : '']));
         try {
             const payload = await fetchSubtitlePayload(url);
             if (payload === null) {
-                log(`❌ 下载失败: 无法获取内容${host ? ` (${host})` : ''}，可换一个源再试`);
+                log(tv('❌ 下载失败: 无法获取内容{0}，可换一个源再试', [host ? ` (${host})` : '']));
                 reset();
                 return;
             }
@@ -15431,7 +15822,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 if (inner) {
                     ext = subtitleExtFromText(inner) || 'srt';
                     blob = new Blob([inner], { type: 'text/plain;charset=utf-8' });
-                    log(`🧩 已从压缩包解出字幕，按 .${ext} 保存`);
+                    log(tv('🧩 已从压缩包解出字幕，按 .{0} 保存', [ext]));
                 } else {
                     ext = 'zip';
                     blob = new Blob([bytes], { type: 'application/zip' });
@@ -15445,7 +15836,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const base = sanitizeBackupName(label.replace(/\.[a-z0-9]{2,5}$/i, ''), 'subtitle');
             const filename = `${base}.${ext}`;
             triggerBlobDownload(blob, filename);
-            log(`💾 已保存 ${filename}（${formatBytes(blob.size)}）`);
+            log(tv('💾 已保存 {0}（{1}）', [filename, formatBytes(blob.size)]));
         } catch (error) {
             log(`❌ 下载失败: ${error && error.message ? error.message : error}`);
         } finally {
@@ -15488,7 +15879,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             drag = null;
             grip.classList.remove('is-active');
             picker.classList.remove('is-resizing');
-            try { grip.releasePointerCapture(id); } catch (_) {}
+            try { grip.releasePointerCapture(id); } catch (_) { debugLog(_, 'finish'); }
             const rect = picker.getBoundingClientRect();
             if (!AV_PLATFORM.isMobile) {
                 settings.pickerW = Math.round(rect.width);
@@ -15506,7 +15897,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             drag = { id: event.pointerId, x: event.clientX, y: event.clientY, w: rect.width, h: rect.height };
             grip.classList.add('is-active');
             picker.classList.add('is-resizing');
-            try { grip.setPointerCapture(event.pointerId); } catch (_) {}
+            try { grip.setPointerCapture(event.pointerId); } catch (_) { debugLog(_, 'setupPickerResize'); }
         });
         grip.addEventListener('pointermove', event => {
             if (!drag || event.pointerId !== drag.id) return;
@@ -15565,7 +15956,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const name = document.createElement('span');
             name.className = 'avx-subtitle-picker-name';
             name.textContent = `${item.external ? '🌐' : '📄'} ${item.name}`;
-            name.title = item.external ? `${item.name} · 打开详情页` : item.name;
+            name.title = item.external ? `${item.name} · ${t('打开详情页')}` : item.name;
             const acts = document.createElement('span');
             acts.className = 'avx-subtitle-picker-acts';
             const makeAct = (text, primary, hint, onClick) => {
@@ -15950,7 +16341,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         audioResumeContext();
         audioApplySink(target, { silent: true });
-        if (!options.silent) log(`🔊 音量已提升到 ${audioGainText(gain)}`);
+        if (!options.silent) log(tv('🔊 音量已提升到 {0}', [audioGainText(gain)]));
         return { ok: true, boosted: true };
     }
     function audioSinkSupported(video = state.video) {
@@ -15982,7 +16373,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         if (!options.silent) {
             log(applied
-                ? (sinkId ? `🔊 输出已切到 ${settings.audioDeviceLabel || '所选设备'}` : '🔊 输出已恢复系统默认')
+                ? (sinkId ? tv('🔊 输出已切到 {0}', [settings.audioDeviceLabel || t('所选设备')]) : t('🔊 输出已恢复系统默认'))
                 : '⚠️ 当前浏览器不支持声音设备路由');
         }
         return applied;
@@ -15992,9 +16383,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const target = video || audioActiveVideo();
         const gain = clamp(Number(settings.audioGain) || 0, AUDIO_GAIN_MIN, AUDIO_GAIN_MAX);
         if (!target) return { level: '', text: '等待播放器就绪后自动套用' };
-        if (gain <= 1) return { level: '', text: `原声音量 ${audioGainText(gain)}，无需增益` };
+        if (gain <= 1) return { level: '', text: tv('原声音量 {0}，无需增益', [audioGainText(gain)]) };
         if (!audioContextCtor()) return { level: 'is-off', text: '当前浏览器不支持音量增益' };
-        if (audioGraphReady(target)) return { level: 'is-on', text: `已生效 · 播放增益 ${audioGainText(gain)}` };
+        if (audioGraphReady(target)) return { level: 'is-on', text: tv('已生效 · 播放增益 {0}', [audioGainText(gain)]) };
         const error = audioGraphError(target);
         if (error === 'InvalidStateError') {
             return { level: 'is-off', text: '未生效 · 播放器音频通道已被其他脚本占用' };
@@ -16064,13 +16455,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const gain = clamp(Number(settings.audioGain) || 0, AUDIO_GAIN_MIN, AUDIO_GAIN_MAX);
         if (av123OuterRemote()) {
             const sent = av123BridgeSend({ action: 'gain', gain });
-            log(sent ? `🔊 音量增益 ${audioGainText(gain)} 已下发到嵌入页` : '⚠️ 嵌入页还没就绪，音量设置已保存');
+            log(sent ? tv('🔊 音量增益 {0} 已下发到嵌入页', [audioGainText(gain)]) : t('⚠️ 嵌入页还没就绪，音量设置已保存'));
             audioPaintPanel();
             return { ok: sent, reason: sent ? 'remote' : 'deferred' };
         }
         const result = await audioApplyGain(audioActiveVideo());
         if (result.ok) {
-            log(result.boosted ? `🔊 音量已提升到 ${audioGainText(gain)}` : `🔊 音量已设为 ${audioGainText(gain)}`);
+            log(result.boosted ? tv('🔊 音量已提升到 {0}', [audioGainText(gain)]) : tv('🔊 音量已设为 {0}', [audioGainText(gain)]));
         } else if (result.reason === 'claimed') {
             log('⚠️ 播放器音频通道已被其他脚本占用，无法提升音量，已保持原生音量');
         } else if (result.reason === 'cors') {
@@ -16078,7 +16469,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         } else if (result.reason === 'unsupported') {
             log('⚠️ 当前浏览器不支持音量增益，已保持原生音量');
         } else if (result.reason !== 'deferred') {
-            log(`⚠️ 未找到播放器，音量 ${audioGainText(gain)} 已保存`);
+            log(tv('⚠️ 未找到播放器，音量 {0} 已保存', [audioGainText(gain)]));
         }
         audioPaintPanel();
         return result;
@@ -16089,8 +16480,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     function audioDefaultStatus() {
         return settings.audioRoute
-            ? `已启用：${audioSiteName()} · ${settings.audioDeviceLabel || '系统默认输出'} · 音量 ${audioGainText(settings.audioGain)}`
-            : `未启用声音设备路由 · 音量 ${audioGainText(settings.audioGain)}`;
+            ? tv('已启用：{0} · {1} · 音量 {2}', [audioSiteName(), settings.audioDeviceLabel || t('系统默认输出'), audioGainText(settings.audioGain)])
+            : tv('未启用声音设备路由 · 音量 {0}', [audioGainText(settings.audioGain)]);
     }
     function audioRenderDevices(items) {
         const list = state.audioDeviceList;
@@ -16160,7 +16551,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             index += 1;
             items.push({
                 deviceId,
-                label: device.label || `输出设备 ${index}`,
+                label: device.label || tv('输出设备 {0}', [index]),
                 tag: deviceId === settings.audioDeviceId ? '已选' : ''
             });
         }
@@ -16226,7 +16617,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         store.set(siteAudioKey('Device'), settings.audioDeviceId);
         store.set(siteAudioKey('DeviceLabel'), settings.audioDeviceLabel);
         audioSetStatus(audioDefaultStatus(), t('已保存到本站，切到另一个站点互不影响'));
-        log(`💾 ${audioSiteName()} 音频设置已保存`);
+        log(tv('💾 {0} 音频设置已保存', [audioSiteName()]));
     }
     function clampAudioWinPosition(win) {
         if (!win) return;
@@ -16584,8 +16975,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             try {
                 const htmlInfo = await fetchJavDbHtmlInfo(clean);
                 if (htmlInfo) return htmlInfo;
-            } catch (_) {
-            }
+            } catch (_) { debugLog(_, 'task'); }
             let movie = null;
             try {
                 movie = await searchJavDbMovie(clean);
@@ -17720,18 +18110,18 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function actressMetaLine(item) {
         const parts = [];
         const added = Number(item.addAt) || 0;
-        parts.push(added ? `${actressFavAgo(added)}加入` : '已收藏');
+        parts.push(added ? tv('{0}加入', [actressFavAgo(added)]) : t('已收藏'));
         const stats = actressWatchStats(item.name);
         if (stats.works > 0) {
-            parts.push(`已看 ${stats.works} 部`);
+            parts.push(tv('已看 {0} 部', [stats.works]));
             if (stats.seconds >= 60) parts.push(formatDuration(stats.seconds));
         } else {
             parts.push('未看过');
         }
         const profile = actressProfileOf(item.name);
-        if (profile && profile.siteWorks) parts.push(`本站 ${profile.siteWorks} 部`);
-        else if (profile && profile.busWorks) parts.push(`JavBus ${profile.busWorks} 部`);
-        else if (profile && profile.works) parts.push(`JavDB ${profile.works} 部`);
+        if (profile && profile.siteWorks) parts.push(tv('本站 {0} 部', [profile.siteWorks]));
+        else if (profile && profile.busWorks) parts.push(tv('JavBus {0} 部', [profile.busWorks]));
+        else if (profile && profile.works) parts.push(tv('JavDB {0} 部', [profile.works]));
         return parts.join(' · ');
     }
     function actressFavRow(site, item) {
@@ -17794,7 +18184,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         del.title = t('从女优收藏中移除');
         del.addEventListener('click', () => {
             actressFavRemove(owner, item.name);
-            log(`🗑 已移除女优收藏：${item.name}`);
+            log(tv('🗑 已移除女优收藏：{0}', [item.name]));
         });
         actions.append(detail, del);
         row.append(check, avatar, info, social, actions);
@@ -17934,28 +18324,24 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!sheet) return;
         state.actressSheet = null;
         sheet.remove();
-        document.removeEventListener('keydown', closeActressSheet.onKey, true);
+        const trap = closeActressSheet.trap;
+        closeActressSheet.trap = null;
+        if (trap) trap.release();
     }
     function openActressSheet(site, item) {
         closeActressSheet();
+        const prevFocus = activeDeepElement();
         const sheet = document.createElement('div');
         sheet.className = 'av-actress-sheet';
         const card = document.createElement('div');
         card.className = 'av-actress-sheet-card';
         card.setAttribute('role', 'dialog');
         card.setAttribute('aria-modal', 'true');
+        card.setAttribute('aria-label', item.name || '');
         sheet.appendChild(card);
         sheet.addEventListener('click', event => {
             if (event.target === sheet) closeActressSheet();
         });
-        const onKey = event => {
-            if (event.key !== 'Escape') return;
-            event.stopPropagation();
-            event.preventDefault();
-            closeActressSheet();
-        };
-        closeActressSheet.onKey = onKey;
-        document.addEventListener('keydown', onKey, true);
         const profile = actressProfileOf(item.name);
         const stats = actressWatchStats(item.name);
         const head = document.createElement('div');
@@ -17978,12 +18364,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const info = actressProfileOf(item.name);
             const aliases = info && Array.isArray(info.aliases) ? info.aliases : [];
             const parts = [];
-            if (aliases.length) parts.push(`别名：${aliases.join(' / ')}`);
-            if (info && info.busWorks) parts.push(`JavBus ${info.busWorks} 部`);
-            else if (info && info.works) parts.push(`JavDB 收录 ${info.works} 部`);
-            if (info && info.wikiTitle) parts.push(`维基百科 ${info.wikiTitle}`);
-            if (added) parts.push(`${actressFavAgo(added)}加入收藏`);
-            sub.textContent = parts.join(' · ') || '本地档案，暂无站外数据';
+            if (aliases.length) parts.push(tv('别名：{0}', [aliases.join(' / ')]));
+            if (info && info.busWorks) parts.push(tv('JavBus {0} 部', [info.busWorks]));
+            else if (info && info.works) parts.push(tv('JavDB 收录 {0} 部', [info.works]));
+            if (info && info.wikiTitle) parts.push(tv('维基百科 {0}', [info.wikiTitle]));
+            if (added) parts.push(tv('{0}加入收藏', [actressFavAgo(added)]));
+            sub.textContent = parts.join(' · ') || t('本地档案，暂无站外数据');
         };
         paintSub();
         names.append(nameEl, sub, actressStarRow(item.name));
@@ -18012,13 +18398,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const paintProfile = () => {
             const info = actressProfileOf(item.name) || {};
             profileGrid.replaceChildren();
-            const born = [info.birthday, info.age ? `${info.age} 岁` : ''].filter(Boolean).join(' · ');
+            const born = [info.birthday, info.age ? tv('{0} 岁', [info.age]) : ''].filter(Boolean).join(' · ');
             if (born) {
                 const cell = actressSheetStat(t('出生'), born);
                 cell.classList.add('is-wide');
                 profileGrid.appendChild(cell);
             }
-            const shape = [info.height, info.cup ? `${info.cup} 杯` : '', info.bust, info.waist, info.hip].filter(Boolean).join(' · ');
+            const shape = [info.height, info.cup ? tv('{0} 杯', [info.cup]) : '', info.bust, info.waist, info.hip].filter(Boolean).join(' · ');
             if (shape) {
                 const cell = actressSheetStat(t('身型'), shape);
                 cell.classList.add('is-wide');
@@ -18085,7 +18471,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     }
                     const hit = actressProfileFilled(info);
                     const via = sourceSet.length ? `（${sourceSet.map(key => ACTRESS_PROFILE_SOURCE_LABELS[key] || key).join(' → ')}）` : '';
-                    log(hit ? `📇 已更新 ${item.name} 的档案${via}` : `⚠️ 未取到 ${item.name} 的档案`);
+                    log(hit ? tv('📇 已更新 {0} 的档案{1}', [item.name, via]) : tv('⚠️ 未取到 {0} 的档案', [item.name]));
                 })
                 .catch(error => {
                     debugLog(error, 'actress-profile');
@@ -18132,6 +18518,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         card.appendChild(workSection);
         state.actressSheet = sheet;
         (state.actressPage || document.body).appendChild(sheet);
+        closeActressSheet.trap = trapDialogFocus(card, {
+            onEscape: () => closeActressSheet(),
+            returnFocus: prevFocus
+        });
         return sheet;
     }
     function actressPaintAvatarTo(host, name, url) {
@@ -18150,12 +18540,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     function actressFavAgo(stamp) {
         const diff = Date.now() - Number(stamp || 0);
-        if (!Number.isFinite(diff) || diff < 0) return '刚刚';
+        if (!Number.isFinite(diff) || diff < 0) return t('刚刚');
         const minute = 60000;
-        if (diff < minute) return '刚刚';
-        if (diff < 60 * minute) return `${Math.floor(diff / minute)} 分钟前`;
-        if (diff < 24 * 60 * minute) return `${Math.floor(diff / (60 * minute))} 小时前`;
-        return `${Math.floor(diff / (24 * 60 * minute))} 天前`;
+        if (diff < minute) return t('刚刚');
+        if (diff < 60 * minute) return tv('{0} 分钟前', [Math.floor(diff / minute)]);
+        if (diff < 24 * 60 * minute) return tv('{0} 小时前', [Math.floor(diff / (60 * minute))]);
+        return tv('{0} 天前', [Math.floor(diff / (24 * 60 * minute))]);
     }
     function actressFavSyncKey(site) {
         return `actressSyncAt@${site}`;
@@ -18253,15 +18643,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!state.actressPage) return null;
         return state.actressPage.querySelector('.av-actress-main');
     }
-    function refreshActressPage() {
-        const host = actressPageMain();
-        if (!host) return;
-        const site = SITE_TAG;
-        const list = actressFavRepair(site);
-        const label = itemLabel(site);
-        host.replaceChildren();
-        const card = document.createElement('section');
-        card.className = 'av-cockpit-card';
+    function buildActressFavHeader(site, list, label) {
         const head = document.createElement('div');
         head.className = 'av-card-head';
         const titleRow = document.createElement('div');
@@ -18306,8 +18688,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const syncAt = actressFavSyncAt(site);
         if (site === 'missav' || site === '123av') {
             status.textContent = syncAt
-                ? `收藏列表已于 ${actressFavAgo(syncAt)}从 ${itemLabel(site)} 女优收藏页同步。每次打开本页都会自动同步一次。`
-                : `正在等待首次同步。打开 ${itemLabel(site)} 女优收藏页后，脚本会自动把该页女优同步过来。`;
+                ? tv('收藏列表已于 {0}从 {1} 女优收藏页同步。每次打开本页都会自动同步一次。', [actressFavAgo(syncAt), itemLabel(site)])
+                : tv('正在等待首次同步。打开 {0} 女优收藏页后，脚本会自动把该页女优同步过来。', [itemLabel(site)]);
             if (!syncAt) status.classList.add('is-warn');
         } else {
             status.textContent = t('Jable 没有官方女优收藏。请在任意 Jable 女优页点「收藏女优」加入，数据保存在本地。');
@@ -18353,6 +18735,20 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             watchedNote.textContent = tv('这些女优的影片在本机累计观看 {0}', [formatDuration(watchedSeconds)]);
             kpis.appendChild(watchedNote);
         }
+        return { head, ops, status, kpis, mkKpi, kpiTotal, kpiLatest };
+    }
+
+    function refreshActressPage() {
+        const host = actressPageMain();
+        if (!host) return;
+        const site = SITE_TAG;
+        const list = actressFavRepair(site);
+        const label = itemLabel(site);
+        host.replaceChildren();
+        const card = document.createElement('section');
+        card.className = 'av-cockpit-card';
+        const headerParts = buildActressFavHeader(site, list, label);
+        const { head, ops, status, kpis, mkKpi, kpiTotal, kpiLatest } = headerParts;
         card.append(head, ops, status, kpis);
         if (!list.length) {
             const empty = document.createElement('div');
@@ -18657,7 +19053,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         });
         batchTag.addEventListener('click', () => {
             if (!selected.size) return;
-            const raw = window.prompt(`给选中的 ${selected.size} 位女优打上标签（多个用逗号分隔）`, '');
+            const raw = window.prompt(tv('给选中的 {0} 位女优打上标签（多个用逗号分隔）', [selected.size]), '');
             if (raw === null) return;
             const tags = raw.split(/[,，、\s]+/).map(item => item.trim()).filter(Boolean);
             if (!tags.length) return;
@@ -18666,7 +19062,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const current = actressMetaOf(name).tags;
                 actressMetaPatch(name, { tags: current.concat(tags) });
             }
-            log(`🏷 已给 ${names.length} 位女优添加标签：${tags.join('、')}`);
+            log(tv('🏷 已给 {0} 位女优添加标签：{1}', [names.length, tags.join(currentLang === 'zh' ? '、' : ', ')]));
             selected.clear();
             paintTagBar();
             renderGrid();
@@ -18686,7 +19082,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         bulk.addEventListener('click', () => {
             if (!window.confirm(tv('确定清空{0}的全部 {1} 位女优收藏？此操作不可撤销。', [label, list.length]))) return;
             const removed = actressFavClear(site);
-            log(`🗑 已清空 ${label} 女优收藏（${removed} 位）`);
+            log(tv('🗑 已清空 {0} 女优收藏（{1} 位）', [label, removed]));
             refreshActressPage();
         });
         card.append(toolbar, tagBar, batchBar, grid);
@@ -18876,12 +19272,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             event.stopPropagation();
             if (actressFavHas('jable', header.name)) {
                 actressFavRemove('jable', header.name);
-                log(`🗑 已取消收藏女优：${header.name}`);
+                log(tv('🗑 已取消收藏女优：{0}', [header.name]));
             } else {
                 const snapshot = actressSiteSnapshot();
                 const avatar = snapshot && foldActressName(snapshot.name) === foldActressName(header.name) ? snapshot.avatar : '';
                 actressFavAdd('jable', { name: header.name, url, slug, avatar });
-                log(`⭐ 已收藏女优：${header.name}`);
+                log(tv('⭐ 已收藏女优：{0}', [header.name]));
             }
             syncLabel();
         });
@@ -18961,7 +19357,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (!note.isConnected) return;
             const total = actressFavList(site).length;
             if (result && result.ok) {
-                note.textContent = tv('已同步最新收藏：当前共 {0} 位女优{1}', [total, result.added ? `（新增 ${result.added} 位）` : '，没有新增']);
+                note.textContent = tv('已同步最新收藏：当前共 {0} 位女优{1}', [total, result.added ? tv('（新增 {0} 位）', [result.added]) : t('，没有新增')]);
             } else {
                 note.classList.add('is-warn');
                 note.textContent = site === 'missav'
@@ -19044,7 +19440,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }
             const added = ingestSavedActressAnchors(anchors);
             actressFavMarkSync('123av');
-            if (added) log(`⭐ 已从 123AV 女优收藏页同步 ${added} 位女优`);
+            if (added) log(tv('⭐ 已从 {0} 女优收藏页同步 {1} 位女优', ['123AV', added]));
             actressSyncReturn();
             return added;
         }
@@ -19052,7 +19448,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         actressFavRepair('missav');
         const added = ingestSavedActressAnchors(document.querySelectorAll('a[href*="/actresses/"]'));
         actressFavMarkSync('missav');
-        if (added) log(`⭐ 已从 MissAV 女优收藏页同步 ${added} 位女优`);
+        if (added) log(tv('⭐ 已从 {0} 女优收藏页同步 {1} 位女优', ['MissAV', added]));
         actressSyncReturn();
         return added;
     }
@@ -19580,7 +19976,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (actressSiteCaptureUrl === location.href) return null;
         actressSiteCaptureUrl = location.href;
         const fields = captureActressSiteProfile(snapshot.name);
-        if (fields) log(`\u{1F4C7} 已记录本站女优档案：${snapshot.name}${fields.siteWorks ? ` · ${fields.siteWorks} 部作品` : ''}`);
+        if (fields) log(tv('📇 已记录本站女优档案：{0}{1}', [snapshot.name, fields.siteWorks ? tv(' · {0} 部作品', [fields.siteWorks]) : '']));
         return fields;
     }
     async function fetchActressJavdbProfile(name, force) {
@@ -19790,7 +20186,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             return cached;
         }
         if (cached) cacheForget(cacheKey);
-        log(`🔎 正在获取情报: ${code}`);
+        log(tv('🔎 正在获取情报: {0}', [code]));
         const merged = [...pageReviews];
         const seenStills = [];
         const seenLists = [];
@@ -20319,7 +20715,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 img.loading = 'lazy';
                 img.decoding = 'async';
                 img.referrerPolicy = 'no-referrer';
-                img.alt = `剧照 ${index + 1}`;
+                img.alt = tv('剧照 {0}', [index + 1]);
                 img.addEventListener('error', () => {
                     if (!figure.isConnected) return;
                     reportStillError(url, figure);
@@ -20580,7 +20976,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             strong.textContent = title;
             const p = document.createElement('p');
             p.textContent = text;
-            const link = buildListAction(item.shareUrl, `前往 JavDB 原站查看完整影单（共 ${item.movieCount} 部）↗`);
+            const link = buildListAction(item.shareUrl, tv('前往 JavDB 原站查看完整影单（共 {0} 部）↗', [item.movieCount]));
             wrap.append(strong, p, link);
             return wrap;
         };
@@ -21005,8 +21401,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         counter.className = 'lightbox-counter';
         const hint = document.createElement('span');
         hint.className = 'lightbox-hint';
-        hint.textContent = AV_PLATFORM.isMobile ? '点左右按钮切换 · 点空白关闭' : '← → 切换 · Esc 关闭';
+        hint.textContent = AV_PLATFORM.isMobile ? t('点左右按钮切换 · 点空白关闭') : t('← → 切换 · Esc 关闭');
         const close = createButton('✕', 'lightbox-close');
+        close.setAttribute('aria-label', t('关闭'));
         close.addEventListener('click', closeLightbox);
         topbar.append(meta, counter, hint, close);
         const stage = document.createElement('div');
@@ -21049,14 +21446,21 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }, { passive: true });
             layer.addEventListener('touchcancel', () => { swipeAt = 0; }, { passive: true });
         }
+        layer.setAttribute('role', 'dialog');
+        layer.setAttribute('aria-modal', 'true');
+        layer.setAttribute('aria-label', t('剧照画廊'));
+        const prevFocus = activeDeepElement();
         document.body.appendChild(layer);
         state.lightbox = { layer, img, counter };
         const keyHandler = event => {
-            if (event.key === 'Escape') closeLightbox();
-            else if (event.key === 'ArrowLeft') stepLightbox(-1);
+            if (event.key === 'ArrowLeft') stepLightbox(-1);
             else if (event.key === 'ArrowRight') stepLightbox(1);
         };
         layer._keyHandler = keyHandler;
+        layer._trap = trapDialogFocus(layer, {
+            onEscape: () => closeLightbox(),
+            returnFocus: prevFocus
+        });
         document.addEventListener('keydown', keyHandler);
         updateLightbox();
     }
@@ -21075,8 +21479,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function closeLightbox() {
         if (state.lightbox) {
             document.removeEventListener('keydown', state.lightbox.layer._keyHandler);
+            const trap = state.lightbox.layer._trap;
             state.lightbox.layer.remove();
             state.lightbox = null;
+            if (trap) trap.release();
         }
     }
     function loadActressSocialFromPage() {
@@ -21364,14 +21770,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             av123BridgeSend({ action: 'sharpness', mode: next });
             syncSharpnessChips();
             if (!options.silent) {
-                log(next === 'off' ? '🪞 画面锐化已关闭（已下发到嵌入页）' : `🪞 画面锐化：${SHARPNESS_LABELS[next]}（已下发到嵌入页）`);
+                log(next === 'off' ? t('🪞 画面锐化已关闭（已下发到嵌入页）') : tv('🪞 画面锐化：{0}（已下发到嵌入页）', [t(SHARPNESS_LABELS[next])]));
             }
             return next;
         }
         applySharpness();
         syncSharpnessChips();
         if (!options.silent) {
-            log(next === 'off' ? '🪞 画面锐化已关闭' : `🪞 画面锐化：${SHARPNESS_LABELS[next]}`);
+            log(next === 'off' ? t('🪞 画面锐化已关闭') : tv('🪞 画面锐化：{0}', [t(SHARPNESS_LABELS[next])]));
         }
         return next;
     }
@@ -22992,7 +23398,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             resumeStopGuard();
             clearResume(code);
         });
-        log(`⏱️ 已从上次位置继续：${formatDuration(jump)}`);
+        log(tv('⏱️ 已从上次位置继续：{0}', [formatDuration(jump)]));
         return true;
     }
     const RESUME_NOTE_LIMIT = 40;
@@ -23002,7 +23408,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             resumeNotes.push({ at: Date.now(), code: String(code || ''), reason: String(reason || '') });
             if (resumeNotes.length > RESUME_NOTE_LIMIT) resumeNotes.shift();
             unsafeWindow.__avResumeNotes = resumeNotes;
-        } catch (e) {}
+        } catch (e) { debugLog(e, 'resumeNote'); }
     }
     function resumeRecordEntry(code) {
         const key = resumeCodeKey(code);
@@ -23186,9 +23592,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const total = Math.max(0, Math.round(Number(seconds) || 0));
         const hours = Math.floor(total / 3600);
         const minutes = Math.floor((total % 3600) / 60);
-        if (hours > 0) return `${hours} 小时 ${minutes} 分`;
-        if (minutes > 0) return `${minutes} 分 ${total % 60} 秒`;
-        return `${total} 秒`;
+        if (hours > 0) return tv('{0} 小时 {1} 分', [hours, minutes]);
+        if (minutes > 0) return tv('{0} 分 {1} 秒', [minutes, total % 60]);
+        return tv('{0} 秒', [total]);
     }
     function resolveCardCodeFromHref(href, baseHref) {
         try {
@@ -24430,23 +24836,23 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 data = null;
             }
             if (!response.ok) throw new Error(loginErrorText(data) || `HTTP ${response.status}`);
-            if (!data || typeof data !== 'object') throw new Error(`登录接口返回异常：${String(text).trim().slice(0, 80) || '空响应'}`);
+            if (!data || typeof data !== 'object') throw new Error(tv('登录接口返回异常：{0}', [String(text).trim().slice(0, 80) || t('空响应')]));
             const reason = loginFailReason(data);
             if (reason) throw new Error(reason);
             store.set(loginStorageKey('loginTryAt'), Date.now());
             setLoginStatus(t('登录成功，正在刷新页面'), 'ok');
-            log(`✅ ${loginSiteName()} 登录成功，正在刷新页面`);
+            log(tv('✅ {0} 登录成功，正在刷新页面', [loginSiteName()]));
             setTimeout(() => location.reload(), manual ? 500 : 800);
         } catch (error) {
             store.set(loginStorageKey('loginTryAt'), Date.now());
             if (hostFrozenRemain(location.origin) <= 0 && await detectLogin() === true) {
                 setLoginStatus(t('已登录'), 'ok');
-                log(`🔐 ${loginSiteName()} 已处于登录状态`);
+                log(tv('🔐 {0} 已处于登录状态', [loginSiteName()]));
                 return;
             }
             const message = error && error.message ? error.message : String(error);
-            setLoginStatus(`登录失败：${message}`, 'fail');
-            log(`❌ ${loginSiteName()} 登录失败：${message}`);
+            setLoginStatus(tv('登录失败：{0}', [message]), 'fail');
+            log(tv('❌ {0} 登录失败：{1}', [loginSiteName(), message]));
         } finally {
             state.loginBusy = false;
         }
@@ -24477,10 +24883,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         if (logged === true) {
             setLoginStatus(t('已登录'), 'ok');
-            log(`🔐 ${loginSiteName()} 已处于登录状态`);
+            log(tv('🔐 {0} 已处于登录状态', [loginSiteName()]));
             return;
         }
-        log(`🔐 ${loginSiteName()} 未登录，正在自动登录`);
+        log(tv('🔐 {0} 未登录，正在自动登录', [loginSiteName()]));
         await submitLogin(false);
     }
     function buildLoginPanel() {
@@ -24566,7 +24972,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             loginVault.remove('loginPass');
             store.remove(loginStorageKey('loginTryAt'));
             setLoginStatus(t('账号已清除'));
-            log(`🧹 已清除 ${loginSiteName()} 保存的登录账号`);
+            log(tv('🧹 已清除 {0} 保存的登录账号', [loginSiteName()]));
         });
         actions.append(loginBtn, clearBtn);
         wrap.append(userField, passField, autoRow, status, actions);
@@ -24780,7 +25186,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             debugLog(error, 'embed-code-map-write');
             return false;
         }
-        log(`🧭 已记录嵌入页番号映射 ${hash} → ${code}`);
+        log(tv('🧭 已记录嵌入页番号映射 {0} → {1}', [hash, code]));
         return true;
     }
     function isEmbedHashCode(codeValue) {
@@ -25367,7 +25773,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const watchUrl = siteWatchUrl(real);
         if (watchUrl) session.url = watchUrl;
         state.analyticsHashTries = 0;
-        log(`🎬 观影记录番号已校正为 ${real}`);
+        log(tv('🎬 观影记录番号已校正为 {0}', [real]));
     }
     function startAnalyticsTracking() {
         const video = state.video;
@@ -25884,7 +26290,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         saveAnalyticsRecords();
         if (filled) {
             renderAnalytics();
-            log(`${config.icon} 已补全 ${filled} 部影片${config.label}`);
+            log(tv('{0} 已补全 {1} 部影片{2}', [config.icon, filled, t(config.label)]));
         }
     }
     let refillAllBusy = false;
@@ -25904,7 +26310,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (label && label !== button) label.textContent = count ? `补全信息（${count}）` : '补全信息';
         button.disabled = refillAllBusy || count === 0;
         button.classList.toggle('is-busy', refillAllBusy);
-        button.title = refillAllBusy ? '正在补全，请稍候' : (count ? `补全 ${count} 部影片缺失的标题与片商` : '暂无缺失信息');
+        button.title = refillAllBusy ? t('正在补全，请稍候') : (count ? tv('补全 {0} 部影片缺失的标题与片商', [count]) : t('暂无缺失信息'));
     }
     async function runRefillAll() {
         if (refillAllBusy) return;
@@ -26413,7 +26819,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return Promise.all(lanes).then(() => {
             if (acc.length > seed.length) {
                 acc.sort((a, b) => a.t - b.t);
-                log(`🎞 whos.tv 共 ${acc.length} 帧 · ${key.toUpperCase()}`);
+                log(tv('🎞 whos.tv 共 {0} 帧 · {1}', [acc.length, key.toUpperCase()]));
             }
             return acc;
         });
@@ -26455,18 +26861,18 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             .then(frames => {
                 whosFrameInflight.delete(key);
                 if (!frames.length) {
-                    log(`🎞 whos.tv 未找到关键帧 · ${norm}`);
+                    log(tv('🎞 whos.tv 未找到关键帧 · {0}', [norm]));
                     return [];
                 }
                 cache.set(key, { at: Date.now(), v: WHOS_CACHE_VERSION, frames });
                 saveWhosFrameCache();
-                log(`🎞 whos.tv 关键帧 ${frames.length} 张 · ${norm}`);
+                log(tv('🎞 whos.tv 关键帧 {0} 张 · {1}', [frames.length, norm]));
                 return frames;
             })
             .catch(error => {
                 debugLog(error, 'whos-fetch');
                 whosFrameInflight.delete(key);
-                log(`🎞 whos.tv 关键帧查询失败 · ${norm}`);
+                log(tv('🎞 whos.tv 关键帧查询失败 · {0}', [norm]));
                 return [];
             });
         whosFrameInflight.set(key, job);
@@ -26729,7 +27135,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const seek = seekOf(frame);
                 if (img.getAttribute('src') !== frame.src) img.setAttribute('src', frame.src);
                 const remain = Math.max(0, (video.duration || 0) - seek);
-                avxWriteText(label, `${formatDuration(Math.round(seek))} · 剩 ${formatDuration(remain)}`);
+                avxWriteText(label, tv('{0} · 剩 {1}', [formatDuration(Math.round(seek)), formatDuration(remain)]));
                 const frameRatio = tickRatioOf.has(frame.t) ? tickRatioOf.get(frame.t) : ratioOf(frame);
                 const spanWidth = host.getBoundingClientRect().width || 0;
                 const tipWidth = tip.offsetWidth || 236;
@@ -27079,7 +27485,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             loyaltyLabel = tv('聚焦偏好 ({0})', [topActress.name]);
             actressDiversityText = tv('偏爱 {0}', [topActress.name]);
         }
-        const topMakerText = topMaker ? `${topMaker.name} 阵营` : '多元厂牌';
+        const topMakerText = topMaker ? tv('{0} 阵营', [topMaker.name]) : t('多元厂牌');
         const signatureTags = summary.topGenres.slice(0, 4).map(item => item.name).filter(Boolean);
         let archetype = '专注品味鉴赏家';
         if (pacingType === 'immersive') {
@@ -27100,17 +27506,17 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             archetype = '敏慧平衡探索者';
         }
         const genreStr = signatureTags.length ? signatureTags.map(name => `「${name}」`).join('、') : '';
-        const makerStr = topMaker ? `（常驻 ${topMaker.name}）` : '';
-        const actressStr = topActress ? `，特别钟情于 ${topActress.name} 的作品` : '';
-        let summaryText = `观影集中在${dominantSlot.name}（占比 ${slotPercent}%），节奏呈现${pacingLabel}（平均单部停留 ${avgMinutes} 分钟，完播率 ${completionRate}%）。`;
+        const makerStr = topMaker ? tv('（常驻 {0}）', [topMaker.name]) : '';
+        const actressStr = topActress ? tv('，特别钟情于 {0} 的作品', [topActress.name]) : '';
+        let summaryText = tv('观影集中在{0}（占比 {1}%），节奏呈现{2}（平均单部停留 {3} 分钟，完播率 {4}%）。', [dominantSlot.name, slotPercent, pacingLabel, avgMinutes, completionRate]);
         summaryText += genreStr
-            ? `核心题材基因聚焦于 ${genreStr}${makerStr}${actressStr}，展现出鲜明且专注的个人品味取向。`
-            : '整体鉴赏习惯稳定，展现出专注的个人品味取向。';
+            ? tv('核心题材基因聚焦于 {0}{1}{2}，展现出鲜明且专注的个人品味取向。', [genreStr, makerStr, actressStr])
+            : t('整体鉴赏习惯稳定，展现出专注的个人品味取向。');
         return {
             archetype,
             summary: summaryText,
-            timeSlotTrait: { label: dominantSlot.label, percentage: slotPercent, description: `${dominantSlot.desc} (占比 ${slotPercent}%)` },
-            pacingTrait: { label: pacingLabel, avgDurationText: `单部均长 ${avgMinutes} 分钟`, completionBadge: `${completionRate}%` },
+            timeSlotTrait: { label: dominantSlot.label, percentage: slotPercent, description: tv('{0} (占比 {1}%)', [dominantSlot.desc, slotPercent]) },
+            pacingTrait: { label: pacingLabel, avgDurationText: tv('单部均长 {0} 分钟', [avgMinutes]), completionBadge: `${completionRate}%` },
             tasteLoyalty: { label: loyaltyLabel, actressDiversityText, topMakerText },
             signatureTags
         };
@@ -27162,7 +27568,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         traits.className = 'av-persona-traits';
         const traitRows = [
             ['活跃时段型态', persona.timeSlotTrait.label, persona.timeSlotTrait.description],
-            ['观影节奏偏好', persona.pacingTrait.label, `${persona.pacingTrait.avgDurationText} · 完播率 ${persona.pacingTrait.completionBadge}`],
+            ['观影节奏偏好', persona.pacingTrait.label, tv('{0} · 完播率 {1}', [persona.pacingTrait.avgDurationText, persona.pacingTrait.completionBadge])],
             ['专属偏好专注度', persona.tasteLoyalty.label, `${persona.tasteLoyalty.actressDiversityText} · ${persona.tasteLoyalty.topMakerText}`]
         ];
         for (const [label, value, sub] of traitRows) {
@@ -27308,7 +27714,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (!confirm(tv('确定要移除番号 {0} 的观看记录吗？', [record.code]))) return;
             deleteAnalyticsRecord(record.code);
             renderAnalytics();
-            log(`🗑 已移除观影记录 ${record.code}`);
+            log(tv('🗑 已移除观影记录 {0}', [record.code]));
         });
         actions.append(play, remove);
         const codeCell = document.createElement('div');
@@ -27396,7 +27802,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (!found.length) {
                 const empty = document.createElement('div');
                 empty.className = 'av-records-empty';
-                empty.textContent = query ? `未找到匹配「${state.analyticsQuery}」的观影记录` : '本时间范围内暂无观影记录';
+                empty.textContent = query ? tv('未找到匹配「{0}」的观影记录', [state.analyticsQuery]) : t('本时间范围内暂无观影记录');
                 list.appendChild(empty);
             } else {
                 const batch = document.createDocumentFragment();
@@ -27449,40 +27855,25 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         paint();
         return section;
     }
-    function buildAnalyticsBody(data, range) {
-        const main = document.createElement('main');
-        main.className = 'av-cockpit-main';
-        if (!data.totalCount) {
-            const empty = document.createElement('div');
-            empty.className = 'av-empty';
-            const icon = document.createElement('div');
-            icon.className = 'av-empty-icon';
-            icon.append(iconSvg('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'));
-            const heading = document.createElement('h2');
-            heading.textContent = t('暂无行为数据');
-            const text = document.createElement('p');
-            text.textContent = t('正常观看视频时，脚本会在后台自动记录有效播放时长、番号、女优及题材标签，并实时在此大屏生成数据图表。');
-            empty.append(icon, heading, text);
-            main.appendChild(empty);
-            return main;
-        }
-        const kpiGrid = document.createElement('div');
-        kpiGrid.className = 'av-kpi-grid';
-        kpiGrid.append(
-            buildKpi(t('累计观影部数'), data.totalCount, t('部'), t('独立番号记录库'), '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>', 'cyan'),
-            buildKpi(t('真实有效时长'), formatDuration(data.totalWatchedSeconds), '', t('心跳累计，排除挂机与暂停'), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'emerald'),
-            buildKpi(t('平均单片投入'), data.avgWatchedMinutes, t('分钟'), t('单部作品平均停留'), '<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', 'violet'),
-            buildKpi(t('深度完播率'), data.completionRate, '%', t('播放进度达 75% 以上'), '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="m9 15 2 2 4-4"/>', 'pink')
-        );
-        main.appendChild(kpiGrid);
-        main.appendChild(buildPersonaCard(computeUserPersona(data.records || [], data), range));
-        const resumeCard = buildResumeCard();
-        if (resumeCard) main.appendChild(resumeCard);
+    function buildAnalyticsEmpty() {
+        const empty = document.createElement('div');
+        empty.className = 'av-empty';
+        const icon = document.createElement('div');
+        icon.className = 'av-empty-icon';
+        icon.append(iconSvg('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'));
+        const heading = document.createElement('h2');
+        heading.textContent = t('暂无行为数据');
+        const text = document.createElement('p');
+        text.textContent = t('正常观看视频时，脚本会在后台自动记录有效播放时长、番号、女优及题材标签，并实时在此大屏生成数据图表。');
+        empty.append(icon, heading, text);
+        return empty;
+    }
+    function buildAnalyticsHeatmap(data, range) {
         const heat = document.createElement('section');
         heat.className = 'av-cockpit-card';
         const heatSubtitle = range === 'all'
-            ? `近一年累计活跃 ${data.activeDaysCount} 天`
-            : `近一年累计活跃 ${data.activeDaysCount} 天 · 本范围 ${data.rangeActiveDaysCount} 天`;
+            ? tv('近一年累计活跃 {0} 天', [data.activeDaysCount])
+            : tv('近一年累计活跃 {0} 天 · 本范围 {1} 天', [data.activeDaysCount, data.rangeActiveDaysCount]);
         heat.appendChild(buildCardTitle('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', t('观影节律热力图 (近 365 天)'), heatSubtitle));
         const weekdays = document.createElement('div');
         weekdays.className = 'av-heatmap-weekdays';
@@ -27508,7 +27899,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const box = tilePool[tileIndex];
             const boxClass = `av-heatmap-box level-${day.level}${day.isFuture ? ' is-future' : ''}`;
             if (box.className !== boxClass) box.className = boxClass;
-            const boxTip = `${day.date}：观看 ${day.count} 部 · ${formatDuration(day.seconds)}`;
+            const boxTip = tv('{0}：观看 {1} 部 · {2}', [day.date, day.count, formatDuration(day.seconds)]);
             if (box.title !== boxTip) box.title = boxTip;
             boxes.appendChild(box);
         }
@@ -27533,7 +27924,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         more.textContent = t('多');
         legend.appendChild(more);
         heat.appendChild(legend);
-        main.appendChild(heat);
+        return heat;
+    }
+    function buildAnalyticsHourmap(data) {
         const hourmap = document.createElement('section');
         hourmap.className = 'av-cockpit-card';
         hourmap.appendChild(buildCardTitle('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M12 17h.01"/>', t('周内时段热力图'), t('星期 × 小时，定位高效时段')));
@@ -27582,9 +27975,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         hourmap.append(hourmapToggle, hourmapWrap);
         hourmapWrap.appendChild(hourmapGrid);
         paintHourmap(state.analyticsHourmapMetric || 'count');
-        main.appendChild(hourmap);
-        const duo = document.createElement('div');
-        duo.className = 'av-duo-grid';
+        return hourmap;
+    }
+    function buildAnalyticsHourlyCard(data) {
         const hourly = document.createElement('section');
         hourly.className = 'av-cockpit-card';
         hourly.appendChild(buildCardTitle('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>', t('24 小时活跃时段分布'), t('作息节律洞察')));
@@ -27624,6 +28017,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         hourly.appendChild(toggle);
         paintHourly(state.analyticsHourlyMetric || 'count');
         hourly.appendChild(bars);
+        return hourly;
+    }
+    function buildAnalyticsHabitCard(data) {
         const habit = document.createElement('section');
         habit.className = 'av-cockpit-card';
         habit.appendChild(buildCardTitle('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>', t('单片投入时长分布模型'), t('观赏模式画像')));
@@ -27648,22 +28044,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             habitList.appendChild(row);
         }
         habit.appendChild(habitList);
-        duo.append(hourly, habit);
-        main.appendChild(duo);
-        const rankGrid = document.createElement('div');
-        rankGrid.className = 'av-duo-grid';
-        const actressCard = buildMetricRankCard({
-            icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-            title: '偏好女优 TOP 10',
-            subtitle: '频次与时长加权，条长为相对榜首',
-            crown: true,
-            items: data.topActresses,
-            itemsByTime: data.topActressesByTime,
-            unit: '次',
-            barClass: 'is-actress',
-            metricKey: 'analyticsActressMetric',
-            emptyText: '暂无女优信息（将在观看带演员标签的影片时更新）'
-        });
+        return habit;
+    }
+    function buildAnalyticsGenreCard(data) {
         const genreCard = document.createElement('section');
         genreCard.className = 'av-cockpit-card';
         genreCard.appendChild(buildCardTitle('<path d="M20.6 13.4 12 22l-9-9V3h10z"/><path d="M7.5 7.5h.01"/>', t('偏好题材 TOP 15'), t('出现频次，条长为相对榜首')));
@@ -27688,7 +28071,49 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 genreCard.appendChild(row);
             });
         }
-        rankGrid.append(actressCard, genreCard);
+        return genreCard;
+    }
+
+    function buildAnalyticsBody(data, range) {
+        const main = document.createElement('main');
+        main.className = 'av-cockpit-main';
+        if (!data.totalCount) {
+            main.appendChild(buildAnalyticsEmpty());
+            return main;
+        }
+        const kpiGrid = document.createElement('div');
+        kpiGrid.className = 'av-kpi-grid';
+        kpiGrid.append(
+            buildKpi(t('累计观影部数'), data.totalCount, t('部'), t('独立番号记录库'), '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/>', 'cyan'),
+            buildKpi(t('真实有效时长'), formatDuration(data.totalWatchedSeconds), '', t('心跳累计，排除挂机与暂停'), '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'emerald'),
+            buildKpi(t('平均单片投入'), data.avgWatchedMinutes, t('分钟'), t('单部作品平均停留'), '<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', 'violet'),
+            buildKpi(t('深度完播率'), data.completionRate, '%', t('播放进度达 75% 以上'), '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="m9 15 2 2 4-4"/>', 'pink')
+        );
+        main.appendChild(kpiGrid);
+        main.appendChild(buildPersonaCard(computeUserPersona(data.records || [], data), range));
+        const resumeCard = buildResumeCard();
+        if (resumeCard) main.appendChild(resumeCard);
+        main.appendChild(buildAnalyticsHeatmap(data, range));
+        main.appendChild(buildAnalyticsHourmap(data));
+        const duo = document.createElement('div');
+        duo.className = 'av-duo-grid';
+        duo.append(buildAnalyticsHourlyCard(data), buildAnalyticsHabitCard(data));
+        main.appendChild(duo);
+        const rankGrid = document.createElement('div');
+        rankGrid.className = 'av-duo-grid';
+        const actressCard = buildMetricRankCard({
+            icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+            title: '偏好女优 TOP 10',
+            subtitle: '频次与时长加权，条长为相对榜首',
+            crown: true,
+            items: data.topActresses,
+            itemsByTime: data.topActressesByTime,
+            unit: '次',
+            barClass: 'is-actress',
+            metricKey: 'analyticsActressMetric',
+            emptyText: '暂无女优信息（将在观看带演员标签的影片时更新）'
+        });
+        rankGrid.append(actressCard, buildAnalyticsGenreCard(data));
         main.appendChild(rankGrid);
         const makerCard = buildMetricRankCard({
             icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
@@ -27971,8 +28396,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const payload = JSON.parse(await file.text());
                 const imported = parseHistoryImport(payload);
                 const details = [];
-                if (imported.watched) details.push(`观看标记 ${imported.watched.length} 条`);
-                if (imported.records) details.push(`播放记录 ${imported.records.length} 条`);
+        if (imported.watched) details.push(tv('观看标记 {0} 条', [imported.watched.length]));
+        if (imported.records) details.push(tv('播放记录 {0} 条', [imported.records.length]));
                 if (!confirm(tv('将用备份覆盖当前数据：{0}。\n此操作无法撤销，确定继续吗？', [details.join('，')]))) return;
                 if (imported.watched) {
                     historyStorageSet(WATCHED_KEY, JSON.stringify(imported.watched));
@@ -27982,7 +28407,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 resetHistoryCaches();
                 refreshFilters();
                 refreshCockpit();
-                log(`✅ 历史备份已导入：${details.join('，')}`);
+                log(tv('✅ 历史备份已导入：{0}', [details.join(currentLang === 'zh' ? '，' : currentLang === 'ja' ? '、' : ', ')]));
             } catch (error) {
                 alert(tv('导入失败：{0}', [error.message || '文件格式错误']));
             }
@@ -28572,7 +28997,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     const value = GM_getValue(key, null);
                     if (value !== null && value !== undefined) return value;
                 }
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'get'); }
             try {
                 const raw = localStorage.getItem(key);
                 return raw ? JSON.parse(raw) : fallback;
@@ -28586,7 +29011,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     GM_setValue(key, value);
                     return true;
                 }
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'set'); }
             try {
                 localStorage.setItem(key, JSON.stringify(value));
                 return true;
@@ -28695,7 +29120,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 merged.enriched = enrichedBlob;
                 hasEnrichedBlob = true;
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'loadState'); }
         if (!hasEnrichedBlob && Object.keys(merged.enriched).length > 0) persistPendingEnriched = true;
         merged.meta = Object.assign({}, saved.meta || {});
         let savedSettings = null;
@@ -28744,6 +29169,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     let viewsCache = null;
     let viewsRev = -1;
     let viewsPlaybackAt = -1;
+    let viewsOtherRefs = [];
+    let viewsMerging = false;
 
     function bumpData() {
         dataRev++;
@@ -28853,7 +29280,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     return;
                 }
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'applyShadowCss'); }
         const style = document.createElement('style');
         style.textContent = css;
         root.appendChild(style);
@@ -29192,7 +29619,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         for (const scope of ['.pagination', '.pager', '.page-nav', '.paging', '[class*="pagination"]', '[class*="pager"]', 'nav']) {
             try {
                 push(Array.from(doc.querySelectorAll(`${scope} a, ${scope} button`)));
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'findNextLink'); }
         }
         push(Array.from(doc.querySelectorAll('a[rel="next"]')));
 
@@ -29202,7 +29629,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 for (const node of doc.querySelectorAll(`${scope} li, ${scope} span`)) {
                     if (!pools.includes(node) && !extras.includes(node)) extras.push(node);
                 }
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'findNextLink'); }
         }
         const pickNumber = (list, wanted) => list.find(node => usable(node) && !isLast(node) && !isFirst(node) && pagerNumber(node) === wanted);
 
@@ -29236,7 +29663,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!node) return false;
         try {
             if (node.scrollIntoView) node.scrollIntoView({ block: 'center', inline: 'nearest' });
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'humanClick'); }
         try {
             const doc = node.ownerDocument;
             const win = doc && (doc.defaultView || doc.parentWindow);
@@ -29253,11 +29680,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     }));
                 }
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'humanClick'); }
         try {
             node.click();
             return true;
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'humanClick'); }
         try {
             const doc = node.ownerDocument;
             const win = doc && (doc.defaultView || doc.parentWindow);
@@ -29387,7 +29814,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     if (Array.isArray(data)) jsonNodes.push(...data);
                     else if (data && Array.isArray(data['@graph'])) jsonNodes.push(...data['@graph']);
                     else if (data) jsonNodes.push(data);
-                } catch (error) { }
+                } catch (error) { debugLog(error, 'parseDetail'); }
             }
             for (const node of jsonNodes) {
                 if (!node || typeof node !== 'object') continue;
@@ -29647,8 +30074,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     function disposeHiddenFrame(frame) {
         if (!frame) return;
-        try { frame.setAttribute('src', 'about:blank'); } catch (_) { }
-        try { frame.remove(); } catch (_) { }
+        try { frame.setAttribute('src', 'about:blank'); } catch (_) { debugLog(_, 'disposeHiddenFrame'); }
+        try { frame.remove(); } catch (_) { debugLog(_, 'disposeHiddenFrame'); }
     }
 
     function frameDoc(frame) {
@@ -29767,7 +30194,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (doc) {
                 try {
                     if (collectCards(doc, site, frameUrl(frame) || location.href).length) return doc;
-                } catch (error) { }
+                } catch (error) { debugLog(error, 'waitForCards'); }
             }
             if (runToken && runToken.cancelled) return doc;
             await sleep(350);
@@ -29999,10 +30426,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         }
                     } catch (error) {
                         if (sameOrigin) {
-                            log(`⚠️ 直连失败（${error.message}），改用页内框架`);
+                            log(tv('⚠️ 直连失败（{0}），改用页内框架', [error.message]));
                             useFrame = true;
                         } else {
-                            log(`⚠️ 直连失败：${error.message}`);
+                            log(tv('⚠️ 直连失败：{0}', [error.message]));
                             break;
                         }
                     }
@@ -30036,7 +30463,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 let retried = 0;
                 while (!cards.length && retried < 2) {
                     retried++;
-                    log(`↻ 第 ${page} 页没读到卡片，重试 ${retried}/2`);
+                    log(tv('↻ 第 {0} 页没读到卡片，重试 {1}/2', [page, retried]));
                     await sleep(700 * retried);
                     const retryUrl = `${url}${url.includes('?') ? '&' : '?'}_av=${Date.now()}`;
                     if (useFrame && frame) {
@@ -30059,7 +30486,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     maxPage = declared;
                     log(`🧭 MissAV 收藏共 ${maxPage} 页`);
                 }
-                log(`📥 MissAV 第 ${page} 页${cards.length ? '' : '（空）'}`);
+                log(tv('📥 MissAV 第 {0} 页{1}', [page, cards.length ? '' : t('（空）')]));
 
                 if (cards.length) touched = true;
                 if (!cards.length) {
@@ -30079,7 +30506,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 }
 
                 const total = allItems().length;
-                setProgress(maxPage ? clamp(page / maxPage, 0, 1) : 0.35, `MissAV 第 ${page}${maxPage ? `/${maxPage}` : ''} 页 · 已收录 ${formatNumber(total)} 部`);
+                setProgress(maxPage ? clamp(page / maxPage, 0, 1) : 0.35, tv('MissAV 第 {0} 页 · 已收录 {1} 部', [maxPage ? `${page}/${maxPage}` : page, formatNumber(total)]));
                 if (page % 5 === 0) persist(false, { skipEnriched: true });
 
                 if (maxPage && page >= maxPage) break;
@@ -30128,7 +30555,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             prevSignature = signature;
             touched = true;
             totalNew += mergeCards(cards, 'jable', page, log);
-            setProgress(0.35, `Jable 第 ${page} 页 · 已收录 ${formatNumber(allItems().length)} 部`);
+            setProgress(0.35, tv('Jable 第 {0} 页 · 已收录 {1} 部', [page, formatNumber(allItems().length)]));
             if (page % 5 === 0) persist(false, { skipEnriched: true });
             await sleep(200);
         }
@@ -30146,7 +30573,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const origOpen = XHR.prototype.open;
                 const origSend = XHR.prototype.send;
                 XHR.prototype.open = function (method, url) {
-                    try { this.__avUrl = String(url || ''); } catch (error) { }
+                    try { this.__avUrl = String(url || ''); } catch (error) { debugLog(error, 'hookFramePager'); }
                     return origOpen.apply(this, arguments);
                 };
                 XHR.prototype.send = function () {
@@ -30157,9 +30584,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                                 if (typeof text === 'string' && text.length > 200) {
                                     bucket.push({ url: this.responseURL || this.__avUrl || '', text });
                                 }
-                            } catch (error) { }
+                            } catch (error) { debugLog(error, 'hookFramePager'); }
                         });
-                    } catch (error) { }
+                    } catch (error) { debugLog(error, 'hookFramePager'); }
                     return origSend.apply(this, arguments);
                 };
             }
@@ -30172,11 +30599,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         promise.then(response => response.clone().text().then(text => {
                             if (typeof text === 'string' && text.length > 200) bucket.push({ url, text });
                         }).catch(() => { })).catch(() => { });
-                    } catch (error) { }
+                    } catch (error) { debugLog(error, 'hookFramePager'); }
                     return promise;
                 };
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'hookFramePager'); }
     }
 
     function readDataAttrs(node) {
@@ -30185,7 +30612,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             for (const attr of Array.from(node.attributes || [])) {
                 if (attr.name.indexOf('data-') === 0) out[attr.name] = attr.value;
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'readDataAttrs'); }
         return out;
     }
 
@@ -30280,7 +30707,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const code = withOnclick.getAttribute('onclick') || '';
             const hit = /['"]([^'"]*[?&](?:page|from)=[^'"]*)['"]/i.exec(code);
             if (hit) return absUrl(hit[1], here);
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'pagerTargetUrl'); }
         return '';
     }
 
@@ -30382,7 +30809,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 seenSignatures.add(signature);
                 touched = true;
                 totalNew += mergeCards(cards, 'jable', page, log);
-                setProgress(0.35, `Jable 第 ${page} 页 · 已收录 ${formatNumber(allItems().length)} 部`);
+                setProgress(0.35, tv('Jable 第 {0} 页 · 已收录 {1} 部', [page, formatNumber(allItems().length)]));
                 if (page % 5 === 0) persist(false, { skipEnriched: true });
 
                 const next = findNextLink(doc, page + 1);
@@ -30428,7 +30855,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                             changed = true;
                             break;
                         }
-                        log(`↪️ 异步接口无新内容（${formatNumber(text.length)} 字节 / ${formatNumber(got.length)} 条）${got.length ? '' : ' · ' + text.replace(/\s+/g, ' ').slice(0, 60)}`);
+                        log(tv('↪️ 异步接口无新内容（{0} 字节 / {1} 条）{2}', [formatNumber(text.length), formatNumber(got.length), got.length ? '' : ' · ' + text.replace(/\s+/g, ' ').slice(0, 60)]));
                     }
                     if (changed) break;
                 }
@@ -30450,7 +30877,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 }
                 for (const [kind, url] of targets) {
                     if (changed) break;
-                    log(`↪️ 按${kind}加载第 ${page + 1} 页`);
+                    log(tv('↪️ 按{0}加载第 {1} 页', [kind, page + 1]));
                     const ok = await loadFrame(frame, url, 12000);
                     if (!ok) {
                         log('⚠️ 下一页加载超时');
@@ -30463,7 +30890,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         changed = true;
                         break;
                     }
-                    log(`↪️ ${kind}没有返回新内容（${formatNumber(afterCards.length)} 条）`);
+                    log(tv('↪️ {0}没有返回新内容（{1} 条）', [kind, formatNumber(afterCards.length)]));
                 }
 
                 if (!changed && next && targets.length) {
@@ -30487,7 +30914,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         }
                     }
                     if (!changed && !opensNewTab) {
-                        log(`➡️ 后台点「${label}」翻到第 ${page + 1} 页`);
+                        log(tv('➡️ 后台点「{0}」翻到第 {1} 页', [label, page + 1]));
                         try {
                             const liveDoc = frameDoc(frame);
                             const liveWin = liveDoc && liveDoc.defaultView;
@@ -30495,7 +30922,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                                 liveWin.scrollTo(0, liveDoc.body.scrollHeight);
                                 liveDoc.dispatchEvent(new liveWin.Event('scroll', { bubbles: true }));
                             }
-                        } catch (error) { }
+                        } catch (error) { debugLog(error, 'scrapeJableFrame'); }
                         await sleep(160);
                         const bucket = [];
                         hookFramePager(frame, bucket);
@@ -30520,18 +30947,18 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                                         frameDocNow.close();
                                         changed = true;
                                         log(`✅ 已接管站内翻页响应（第 ${page + 1} 页）`);
-                                    } catch (error) { }
+                                    } catch (error) { debugLog(error, 'scrapeJableFrame'); }
                                 }
                             } else {
                                 const lastUrl = String((bucket[bucket.length - 1] || {}).url || '').slice(0, 140);
-                                log(`🔍 站内翻页响应没有新卡片（${formatNumber(bucket.length)} 条）${lastUrl ? ' · ' + lastUrl : ''}`);
+                                log(tv('🔍 站内翻页响应没有新卡片（{0} 条）{1}', [formatNumber(bucket.length), lastUrl ? ' · ' + lastUrl : '']));
                             }
                         } else if (!changed) {
                             log('🔍 站点没有发出翻页请求');
                             try {
                                 const pairs = Object.entries(pagerAttrs).map(([key, value]) => `${key}=${value}`).join(' | ');
                                 log(`🔍 分页元素属性：${pairs.slice(0, 300) || '无 data-* 属性'}`);
-                            } catch (error) { }
+                            } catch (error) { debugLog(error, 'scrapeJableFrame'); }
                         }
                     }
                 }
@@ -30578,7 +31005,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 res = await httpGetMeta(url);
                 html = res.text;
             } catch (error) {
-                log(`⚠️ 123AV 第 ${page} 页读取失败：${error.message}`);
+                log(tv('⚠️ 123AV 第 {0} 页读取失败：{1}', [page, error.message]));
                 break;
             }
             if (isBlockedHtml(html)) {
@@ -30594,7 +31021,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             let retried = 0;
             while (!cards.length && retried < 2) {
                 retried++;
-                log(`↻ 123AV 第 ${page} 页没读到卡片，重试 ${retried}/2`);
+                log(tv('↻ 123AV 第 {0} 页没读到卡片，重试 {1}/2', [page, retried]));
                 await sleep(700 * retried);
                 try {
                     doc = toDoc(await httpGet(`${url}&_av=${Date.now()}`));
@@ -30618,7 +31045,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const declared = detectMaxPage(doc);
             if (declared > maxPage) {
                 maxPage = declared;
-                log(`🧭 123AV 收藏共 ${maxPage} 页`);
+                log(tv('🧭 123AV 收藏共 {0} 页', [maxPage]));
             }
             if (page > 1 && prevSignature && signature === prevSignature) {
                 log('🏁 分页返回了与上一页相同的内容，判定已到末页');
@@ -30628,7 +31055,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             touched = true;
             totalNew += mergeCards(cards, '123av', page, log);
             const total = allItems().length;
-            setProgress(maxPage ? clamp(page / maxPage, 0, 1) : 0.35, `123AV 第 ${page}${maxPage ? `/${maxPage}` : ''} 页 · 已收录 ${formatNumber(total)} 部`);
+            setProgress(maxPage ? clamp(page / maxPage, 0, 1) : 0.35, tv('123AV 第 {0} 页 · 已收录 {1} 部', [maxPage ? `${page}/${maxPage}` : page, formatNumber(total)]));
             if (page % 5 === 0) persist(false, { skipEnriched: true });
             if (maxPage && page >= maxPage) break;
             await sleep(180);
@@ -30654,7 +31081,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 pushLog(t('⏹ 已手动停止'));
             } else {
                 const diff = runStats.added || runStats.updated
-                    ? `新增 ${runStats.added} · 更新 ${runStats.updated}`
+                    ? tv('新增 {0} · 更新 {1}', [runStats.added, runStats.updated])
                     : '没有变化';
                 pushLog(tv('✅ 同步完成：{0} · 库内共 {1} 部', [diff, formatNumber(total)]));
             }
@@ -30676,7 +31103,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 total
             });
             if (state.syncs.length > 60) state.syncs = state.syncs.slice(-60);
-            setProgress(1, `共收录 ${formatNumber(allItems().length)} 部`);
+            setProgress(1, tv('共收录 {0} 部', [formatNumber(allItems().length)]));
         }, () => ({ skipEnriched: true, lightRefresh }));
     }
 
@@ -30696,7 +31123,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             });
             if (response.status === 429) throw enrichPause(t('站点限制请求频率（HTTP 429），请稍后再试'));
             if (response.status === 401 || response.status === 403) {
-                throw enrichPause(`站点拒绝请求（HTTP ${response.status}），请在本站确认登录或完成页面验证后再试`);
+                throw enrichPause(tv('站点拒绝请求（HTTP {0}），请在本站确认登录或完成页面验证后再试', [response.status]));
             }
             if (response.headers.get('cf-mitigated')?.toLowerCase() === 'challenge') {
                 throw enrichPause(t('站点返回验证页，请在本站完成验证后再试'));
@@ -30754,7 +31181,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         const p = src.startsWith('/') ? src : new URL(src, location.href).pathname;
                         const m = /^\/(?:dm\d+\/)?(cn|tw|ja|ko|en)(?:\/|$)/i.exec(p);
                         if (m) return `/${m[1].toLowerCase()}`;
-                    } catch (_) { }
+                    } catch (_) { debugLog(_, 'locale'); }
                 }
                 return '';
             })();
@@ -30826,7 +31253,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             let failedCount = 0;
             let paused = false;
             const failures = new Map();
-            setProgress(0, `补全 0/${slice.length}`);
+            setProgress(0, tv('补全 {0}/{1}', [0, slice.length]));
             for (const { code, item } of slice) {
                 if (token.cancelled) break;
                 try {
@@ -30870,7 +31297,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     state.enriched[code] = { ...state.enriched[code], wallEnrichFailedAt: Date.now() };
                 }
                 done++;
-                setProgress(done / slice.length, `补全 ${done}/${slice.length} · ${code}`);
+                setProgress(done / slice.length, tv('补全 {0}/{1} · {2}', [done, slice.length, code]));
                 if (done % 5 === 0) persistEnriched();
             }
             for (const [reason, { count, code }] of failures) {
@@ -30878,7 +31305,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }
             const status = paused ? '已暂停' : token.cancelled ? '已停止' : '已完成';
             const remaining = slice.length - done;
-            pushLog(tv('详情补全{0}：成功 {1} · 失败 {2}{3}', [status, done - failedCount, failedCount, remaining ? ` · 未处理 ${remaining}` : '']));
+            pushLog(tv('详情补全{0}：成功 {1} · 失败 {2}{3}', [status, done - failedCount, failedCount, remaining ? tv(' · 未处理 {0}', [remaining]) : '']));
             setProgress(done / slice.length, `${status} · ${done}/${slice.length}`);
         });
     }
@@ -31270,7 +31697,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             let done = 0;
             let dirtySincePersist = 0;
             pushLog(tv('公开资料补全：本轮 {0} / {1} 个番号（匿名查询，只补缺失字段）', [batch.length, pending.length]));
-            setProgress(0, `公开资料补全 0/${batch.length}`);
+            setProgress(0, tv('公开资料补全 {0}/{1}', [0, batch.length]));
             for (const code of batch) {
                 if (token.cancelled || unavailable.size === sources.length) break;
                 const prev = state.enriched[code] || {};
@@ -31322,7 +31749,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 else if (matched) counts.noFields++;
                 else counts.missing++;
                 done++;
-                setProgress(done / batch.length, `公开资料补全 ${done}/${batch.length}`);
+                setProgress(done / batch.length, tv('公开资料补全 {0}/{1}', [done, batch.length]));
                 if (dirtySincePersist >= 5) {
                     persistEnriched();
                     dirtySincePersist = 0;
@@ -31340,7 +31767,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const cover = String(item.cover || '');
         try {
             if (item.href && !isVideoPath(new URL(item.href), item.site || CURRENT_SITE)) return true;
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'isJunkEntry'); }
         if (JUNK_TITLE_RE.test(title.trim())) return true;
         if (!item.code && !item.duration && title.trim().length <= 8) return true;
         if (!item.duration && title.trim().length <= 24 && /^(?:繁體中文|繁体中文|簡體中文|简体中文|日本語|한국어|語言|语言)/.test(title.trim())) return true;
@@ -31471,7 +31898,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 try {
                     const blob = GM.get(enrichedKey(site), null);
                     if (blob && typeof blob === 'object') enriched = blob;
-                } catch (error) { }
+                } catch (error) { debugLog(error, 'readOtherSiteState'); }
                 value = { site, items, enriched };
             }
         } catch (error) {
@@ -31483,7 +31910,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     function viewItems() {
         const playbacks = playbackMap();
-        if (viewsRev === dataRev && viewsPlaybackAt === playbackCache.at) return viewsCache;
+        const merging = state.settings.mergeSites === true;
+        const otherSites = merging ? otherSiteIds() : [];
+        const otherSnaps = merging ? otherSites.map(site => readOtherSiteState(site)) : [];
+        const otherChanged = merging !== viewsMerging || otherSnaps.length !== viewsOtherRefs.length || otherSnaps.some((snap, index) => snap !== viewsOtherRefs[index]);
+        if (viewsRev === dataRev && viewsPlaybackAt === playbackCache.at && !otherChanged) return viewsCache;
         const list = [];
         const codeIndex = new Map();
         const push = (item, enriched, external) => {
@@ -31532,13 +31963,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             list.push(view);
         };
         for (const item of allItems()) push(item, state.enriched, false);
-        if (state.settings.mergeSites === true) {
-            for (const site of otherSiteIds()) {
-                const snap = readOtherSiteState(site);
+        if (merging) {
+            for (let index = 0; index < otherSites.length; index += 1) {
+                const snap = otherSnaps[index];
                 if (!snap) continue;
                 for (const item of Object.values(snap.items)) {
                     if (!item || !item.href) continue;
-                    push(Object.assign({}, item, { site }), snap.enriched, true);
+                    push(Object.assign({}, item, { site: otherSites[index] }), snap.enriched, true);
                 }
             }
         }
@@ -31548,6 +31979,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         viewsCache = list;
         viewsRev = dataRev;
         viewsPlaybackAt = playbackCache.at;
+        viewsOtherRefs = otherSnaps;
+        viewsMerging = merging;
         return list;
     }
 
@@ -31907,7 +32340,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     function buildTrendSection(stats, list) {
         const hours = Math.floor(stats.minutes / 60);
-        const section = card(t('收藏趋势'), `最近 12 个月的新增节奏 · 累计 ${formatNumber(hours)} 小时`, ICONS.chart);
+        const section = card(t('收藏趋势'), tv('最近 12 个月的新增节奏 · 累计 {0} 小时', [formatNumber(hours)]), ICONS.chart);
         const buckets = monthBuckets(list, 12);
         const max = Math.max(1, ...buckets.map(item => item.count));
         const wrap = el('div', 'fs-trend');
@@ -31940,11 +32373,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const sub = el('div', 'fs-source-meta');
         const lastRun = meta.lastRun;
         const runText = lastRun && (lastRun.added || lastRun.updated)
-            ? ` · 新增 ${lastRun.added} · 更新 ${lastRun.updated}`
+            ? tv(' · 新增 {0} · 更新 {1}', [lastRun.added, lastRun.updated])
             : '';
         sub.textContent = items.length
-            ? `上次同步 ${formatTime(meta.lastSync)}${runText} · 共 ${meta.pages || 0} 页 · 数据仅存本机`
-            : (meta.lastSync ? `已清空 · 上次同步 ${formatTime(meta.lastSync)}，可重新同步` : '尚未抓取，登录后点右侧按钮');
+            ? tv('上次同步 {0}{1} · 共 {2} 页 · 数据仅存本机', [formatTime(meta.lastSync), runText, meta.pages || 0])
+            : (meta.lastSync ? tv('已清空 · 上次同步 {0}，可重新同步', [formatTime(meta.lastSync)]) : t('尚未抓取，登录后点右侧按钮'));
         main.append(name, sub);
 
         const stat = el('div', 'fs-source-stat');
@@ -32390,7 +32823,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         bar.hidden = false;
         const count = bar.querySelector('[data-role="count"]');
-        if (count) count.textContent = ui.selected.size ? `已选 ${ui.selected.size} 部` : '未选择';
+        if (count) count.textContent = ui.selected.size ? tv('已选 {0} 部', [ui.selected.size]) : t('未选择');
         const exportLinks = bar.querySelector('[data-role="exportLinks"]');
         if (exportLinks) exportLinks.disabled = !ui.selected.size;
         const go = bar.querySelector('[data-role="go"]');
@@ -32511,7 +32944,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 win.alert = () => { };
                 win.onbeforeunload = null;
             }
-        } catch (error) {  }
+        } catch (error) { debugLog(error, 'unfavoriteOne'); }
 
         const readState = () => {
             const node = findFavoriteToggle(frameDoc(frame));
@@ -32528,8 +32961,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     .filter(text => /收藏|favorite|fav|save|heart/i.test(text))
                     .slice(0, 3)
                     .join(' / ');
-            } catch (error) {  }
-            return { ok: false, reason: `未找到收藏按钮${peek ? `（候选：${peek}）` : ''}` };
+            } catch (error) { debugLog(error, 'unfavoriteOne'); }
+            return { ok: false, reason: tv('未找到收藏按钮{0}', [peek ? tv('（候选：{0}）', [peek]) : '']) };
         }
 
         const hasCount = favoriteCount(current.node) !== null;
@@ -32577,7 +33010,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             if (favoriteSnapshot(reloaded.node) !== first) return { ok: true };
         }
         const peek = String((candidates[0] && candidates[0].outerHTML) || '').replace(/\s+/g, ' ').slice(0, 150);
-        return { ok: false, reason: `点击后状态未变化（按钮：${peek}）` };
+        return { ok: false, reason: tv('点击后状态未变化（按钮：{0}）', [peek]) };
     }
 
     function selectedExportLinks() {
@@ -32659,11 +33092,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         if (fail <= 5) pushLog(tv('⚠️ {0} 取消失败：{1}', [item.code || item.id, result.reason]));
                     }
                     processed++;
-                    setProgress(processed / items.length, `取消收藏 ${processed}/${items.length}`);
+                    setProgress(processed / items.length, tv('取消收藏 {0}/{1}', [processed, items.length]));
                     if (processed % 5 === 0) {
                         bumpData();
                         persist(false, { skipEnriched: true });
-                        pushLog(tv('🧾 已处理 {0}/{1} · 成功 {2}{3}', [processed, items.length, ok, fail ? ` · 失败 ${fail}` : '']));
+                        pushLog(tv('🧾 已处理 {0}/{1} · 成功 {2}{3}', [processed, items.length, ok, fail ? tv(' · 失败 {0}', [fail]) : '']));
                     }
                     if (!token.cancelled && processed < items.length) await sleep(320);
                 }
@@ -32749,12 +33182,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 if (CURRENT_SITE === 'jable') targetSearchGate.cooldownUntil = Date.now() + 120000;
                 return { status: 'failed', reason: t('目标站搜索受限，未能确认') };
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'searchTargetHref'); }
         let base = location.origin;
         try {
             const current = frameUrl(frame);
             if (current) base = new URL(current).origin;
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'searchTargetHref'); }
         const hits = [];
         for (const a of doc.querySelectorAll('a[href]')) {
             const raw = a.getAttribute('href') || '';
@@ -32814,7 +33247,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     win.alert = () => { };
                     win.onbeforeunload = null;
                 }
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'openDetail'); }
             const doc = frameDoc(frame);
             if (!doc) return { error: t('无法读取详情页') };
             try {
@@ -32823,7 +33256,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     || Boolean(doc.querySelector('#challenge-form, #challenge-stage, #cf-challenge-running, #cf-wrapper, #turnstile-wrapper'));
                 if (blockedPage) return { blocked: true, error: t('遇到站点验证，已暂停') };
                 if (isLoginPageDoc(doc, frameUrl(frame))) return { blocked: true, error: t('站点跳转到登录页，请先登录') };
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'openDetail'); }
             return { doc };
         };
 
@@ -32848,7 +33281,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         let node = missingPage ? null : findFavoriteToggle(doc);
         let searchBlocked = false;
         if (!node) {
-            // 直拼番号路径可能 404，或目标站使用带后缀的 slug（如 -uncensored-leaked），用站内搜索兜底
             const alt = await trySearch();
             if (alt && alt.searchFailed) {
                 searchBlocked = true;
@@ -32867,7 +33299,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (favoriteState(node) === 'on') return { ok: true, already: true, href: currentHref };
         const saveKind = isSaveToggleNode(node);
         if (saveKind) {
-            // Alpine 组件 preload 会异步回填已儲存状态，先等它就绪，避免把已收藏误判为未收藏再点掉
             const until = Date.now() + 1200;
             while (Date.now() < until) {
                 const cur = findFavoriteToggle(frameDoc(frame));
@@ -32892,7 +33323,6 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             }
             return { ok: false, reason: t('点击后未确认收藏成功') };
         }
-        // 轮询状态 / 计数，命中即返回；快照差异仍等满约 1.3s 再判定，避免过渡状态误报成功
         const deadline = Date.now() + 1400;
         let after = null;
         while (Date.now() < deadline) {
@@ -33029,7 +33459,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const deepActive = () => {
             try {
                 if (ui.root && ui.root.activeElement) return ui.root.activeElement;
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'deepActive'); }
             return document.activeElement;
         };
         const prevFocus = deepActive();
@@ -33119,9 +33549,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
         function closeDialog() {
             document.removeEventListener('keydown', onKey, true);
-            try { mask.remove(); } catch (error) { }
+            try { mask.remove(); } catch (error) { debugLog(error, 'closeDialog'); }
             ui.crossMask = null;
-            try { if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) prevFocus.focus({ preventScroll: true }); } catch (error) { }
+            try { if (prevFocus && typeof prevFocus.focus === 'function' && prevFocus.isConnected) prevFocus.focus({ preventScroll: true }); } catch (error) { debugLog(error, 'closeDialog'); }
         }
         function onKey(event) {
             if (event.key === 'Escape') {
@@ -33158,7 +33588,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         mask.appendChild(dlg);
         playlistLayerHost().appendChild(mask);
         setTimeout(() => {
-            try { startBtn.focus({ preventScroll: true }); } catch (error) { }
+            try { startBtn.focus({ preventScroll: true }); } catch (error) { debugLog(error, 'openCrossSyncDialog'); }
         }, 30);
     }
 
@@ -34640,12 +35070,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function designTokenCss() {
         return [
             ':root, .custom-ui-layer, .avx2, .fs-page {',
-            '  --av-bg: #090a0f; --av-surface: #0d1017; --av-raised: #131a26;',
+            '  --av-raised: #131a26;',
             '  --av-text: #e6ecf7; --av-sub: #9db0c7; --av-muted: #8494ab;',
-            '  --av-accent: #8fb2ff; --av-success: #34d399;',
-            '  --av-fs-12: 12px; --av-fs-13: 13px; --av-fs-16: 16px; --av-fs-20: 20px; --av-fs-24: 24px;',
+            '  --av-accent: #8fb2ff;',
             '  --av-font: "Inter","SF Pro Text","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;',
-            '  --av-float-bg: rgba(18, 21, 29, .93); --av-float-border: rgba(255,255,255,.075); --av-float-blur: 26px;',
+            '  --av-float-bg: rgba(18, 21, 29, .93);',
             '  --av-z-legacy-low: 10000; --av-z-legacy: 99999; --av-z-float: 2147480000; --av-z-panel: 2147483000; --av-z-panel2: 2147483200; --av-z-sheet: 2147483400; --av-z-overlay: 2147483500; --av-z-modal: 2147483600; --av-z-max: 2147483647;',
             '}',
             '.custom-ui-layer :where(button, a, input, select, textarea, [tabindex]):focus-visible,',
@@ -34719,28 +35148,35 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     function ensureDesignTokens() {
         const css = designTokenCss();
         try {
-            const exist = document.querySelector('style[data-av-design]');
-            if (exist) {
-                document.head.appendChild(exist);
-            } else {
-                const head = document.createElement('style');
-                head.setAttribute('data-av-design', '1');
-                head.textContent = css;
-                (document.head || document.documentElement).appendChild(head);
+            let exist = document.querySelector('style[data-av-design]');
+            if (!exist) {
+                exist = document.createElement('style');
+                exist.setAttribute('data-av-design', '1');
+                exist.textContent = css;
+                (document.head || document.documentElement).appendChild(exist);
+            } else if (!exist.isConnected) {
+                (document.head || document.documentElement).appendChild(exist);
+            } else if (exist.textContent !== css) {
+                exist.textContent = css;
             }
-        } catch (error) { }
+        } catch (error) {
+            debugLog(error, 'design-tokens');
+        }
         try {
             const host = playlistStyleHost();
-            const existShadow = host && host.querySelector ? host.querySelector('style[data-av-design]') : null;
-            if (host && existShadow) {
-                host.appendChild(existShadow);
-            } else if (host) {
-                const style = document.createElement('style');
-                style.setAttribute('data-av-design', '1');
-                style.textContent = css;
-                host.appendChild(style);
+            if (!host) return;
+            let shadowStyle = host.querySelector ? host.querySelector('style[data-av-design]') : null;
+            if (!shadowStyle) {
+                shadowStyle = document.createElement('style');
+                shadowStyle.setAttribute('data-av-design', '1');
+                shadowStyle.textContent = css;
+                host.appendChild(shadowStyle);
+            } else if (shadowStyle.textContent !== css) {
+                shadowStyle.textContent = css;
             }
-        } catch (error) { }
+        } catch (error) {
+            debugLog(error, 'design-tokens-shadow');
+        }
     }
 
     function ensurePlaylistStyle() {
@@ -35053,15 +35489,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     function agoText(stamp) {
         const diff = Date.now() - Number(stamp || 0);
-        if (!Number.isFinite(diff) || diff < 0) return '刚刚';
+        if (!Number.isFinite(diff) || diff < 0) return t('刚刚');
         const minute = 60000;
-        if (diff < minute) return '刚刚';
-        if (diff < 60 * minute) return `${Math.floor(diff / minute)} 分钟前`;
-        if (diff < 24 * 60 * minute) return `${Math.floor(diff / (60 * minute))} 小时前`;
+        if (diff < minute) return t('刚刚');
+        if (diff < 60 * minute) return tv('{0} 分钟前', [Math.floor(diff / minute)]);
+        if (diff < 24 * 60 * minute) return tv('{0} 小时前', [Math.floor(diff / (60 * minute))]);
         const days = Math.floor(diff / (24 * 60 * minute));
-        if (days === 1) return '昨天';
-        if (days < 7) return `${days} 天前`;
-        return `${Math.floor(days / 7)} 周前`;
+        if (days === 1) return t('昨天');
+        if (days < 7) return tv('{0} 天前', [days]);
+        return tv('{0} 周前', [Math.floor(days / 7)]);
     }
 
     function openPlaylistDetail(id) {
@@ -35772,8 +36208,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         ensureOverlayCss();
         const opts = options || {};
         return new Promise(resolve => {
+            const prevFocus = activeDeepElement();
             const mask = el('div', 'fs-pl-mask');
             const box = el('div', 'fs-pl-dialog');
+            box.setAttribute('role', 'dialog');
+            box.setAttribute('aria-modal', 'true');
+            if (opts.title) box.setAttribute('aria-label', opts.title);
             box.appendChild(el('h5', '', opts.title || ''));
             if (opts.text) box.appendChild(el('p', '', opts.text));
             let input = null;
@@ -35785,23 +36225,22 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 box.appendChild(input);
             }
             const foot = el('div', 'fs-pl-dialog-foot');
-            const cancel = el('button', 'fs-pl-dialog-cancel', opts.cancelText || '取消');
+            const cancel = el('button', 'fs-pl-dialog-cancel', opts.cancelText || t('取消'));
             cancel.type = 'button';
-            const ok = el('button', 'fs-pl-dialog-ok', opts.okText || '确定');
+            const ok = el('button', 'fs-pl-dialog-ok', opts.okText || t('确定'));
             ok.type = 'button';
             foot.append(cancel, ok);
             box.appendChild(foot);
             mask.appendChild(box);
+            let trap = null;
             const finish = value => {
                 document.removeEventListener('keydown', onKey, true);
+                if (trap) trap.release();
                 mask.remove();
                 resolve(value);
             };
             const onKey = event => {
-                if (event.key === 'Escape') {
-                    event.preventDefault();
-                    finish(null);
-                } else if (event.key === 'Enter' && input) {
+                if (event.key === 'Enter' && input) {
                     event.preventDefault();
                     finish(input.value);
                 }
@@ -35813,6 +36252,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             });
             document.addEventListener('keydown', onKey, true);
             playlistLayerHost().appendChild(mask);
+            trap = trapDialogFocus(box, {
+                onEscape: () => finish(null),
+                returnFocus: prevFocus,
+                autoFocus: false
+            });
             setTimeout(() => {
                 if (input) {
                     input.focus({ preventScroll: true });
@@ -36031,8 +36475,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const liveCodes = collectionCodes();
         const visibleCount = item.codes.filter(code => liveCodes.has(code)).length;
         const subText = item.codes.length > visibleCount
-            ? `${item.codes.length} 部影片 · 墙内可见 ${visibleCount} 部（其余同番号或未收藏）· 更新于 ${agoText(item.updatedAt)}`
-            : `${item.codes.length} 部影片 · 更新于 ${agoText(item.updatedAt)}`;
+            ? tv('{0} 部影片 · 墙内可见 {1} 部（其余同番号或未收藏）· 更新于 {2}', [item.codes.length, visibleCount, agoText(item.updatedAt)])
+            : tv('{0} 部影片 · 更新于 {1}', [item.codes.length, agoText(item.updatedAt)]);
         main.appendChild(el('div', 'fs-pl-detail-sub', subText));
         if (item.source === 'site') {
             const siteTip = el('p', 'fs-pl-tip');
@@ -36065,7 +36509,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const delBtn = el('button', 'fs-pl-act is-danger', t('删除片单'));
         delBtn.type = 'button';
         delBtn.addEventListener('click', async () => {
-            if (!(await askPlaylistConfirm(t('删除片单'), `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
+            if (!(await askPlaylistConfirm(t('删除片单'), tv('「{0}」将被删除，影片本身不会取消收藏。', [item.name])))) return;
             deletePlaylist(item.id);
             backToPlaylistOverview();
         });
@@ -36084,11 +36528,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 
     async function promptCreatePlaylist(codes) {
         const seed = Array.isArray(codes) && codes.length ? codes : [];
-        const name = await askPlaylistName(t('新建片单'), seed.length ? `新片单（${seed.length} 部）` : '', t('给片单起个名字'));
+        const name = await askPlaylistName(t('新建片单'), seed.length ? tv('新片单（{0} 部）', [seed.length]) : '', t('给片单起个名字'));
         if (name === null) return null;
         const item = createPlaylist(name, seed);
         if (!item) {
-            alert(loadPlaylists().length >= PLAYLIST_MAX ? `片单最多 ${PLAYLIST_MAX} 个` : '名称不能为空');
+            alert(loadPlaylists().length >= PLAYLIST_MAX ? tv('片单最多 {0} 个', [PLAYLIST_MAX]) : t('名称不能为空'));
             return null;
         }
         keepScrollPosition(() => {
@@ -36114,7 +36558,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 paintPlaylistSection();
             }],
             ['删除片单', async () => {
-                if (!(await askPlaylistConfirm(t('删除片单'), `「${item.name}」将被删除，影片本身不会取消收藏。`))) return;
+                if (!(await askPlaylistConfirm(t('删除片单'), tv('「{0}」将被删除，影片本身不会取消收藏。', [item.name])))) return;
                 deletePlaylist(item.id);
                 paintPlaylistSection();
                 paintWall();
@@ -36164,7 +36608,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const host = playlistStyleHost();
             const active = (host && host.activeElement) || document.activeElement;
             if (active && typeof active.blur === 'function') active.blur();
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'closePlaylistPicker'); }
         if (playlistPicker) {
             playlistPicker.remove();
             playlistPicker = null;
@@ -36374,13 +36818,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 win.confirm = () => true;
                 win.alert = () => { };
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'addCodeToSitePlaylist'); }
 
         const doc = frameDoc(frame);
         const buttons = findAddToPlaylistNodes(doc);
         if (!buttons.length) {
             const peek = describePlaylistTriggers(doc);
-            return { ok: false, reason: `未找到「加入片單」入口${peek ? `（页面候选：${peek}）` : '（页面无可点按钮）'}` };
+            return { ok: false, reason: tv('未找到「加入片單」入口{0}', [peek ? tv('（页面候选：{0}）', [peek]) : t('（页面无可点按钮）')]) };
         }
 
         let picked = null;
@@ -36416,7 +36860,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         if (!picked) {
             const options = findPlaylistOptionNodes(frameDoc(frame), playlistName);
-            if (!options.length) return { ok: false, reason: `弹出的片单里没找到「${playlistName}」` };
+            if (!options.length) return { ok: false, reason: tv('弹出的片单里没找到「{0}」', [playlistName]) };
             humanClick(options[0]);
             await sleep(1200);
             return { ok: true };
@@ -36471,9 +36915,9 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                         if (fail <= 5) pushLog(tv('⚠️ {0} 加入失败：{1}', [code, result.reason]));
                     }
                     processed++;
-                    setProgress(processed / todo.length, `同步 ${processed}/${todo.length}`);
+                    setProgress(processed / todo.length, tv('同步 {0}/{1}', [processed, todo.length]));
                     if (processed % 5 === 0) {
-                        pushLog(tv('🧾 已处理 {0}/{1} · 成功 {2}{3}', [processed, todo.length, ok, fail ? ` · 失败 ${fail}` : '']));
+                        pushLog(tv('🧾 已处理 {0}/{1} · 成功 {2}{3}', [processed, todo.length, ok, fail ? tv(' · 失败 {0}', [fail]) : '']));
                     }
                     if (!token.cancelled && processed < todo.length) await sleep(400);
                 }
@@ -36645,18 +37089,18 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             try {
                 GM_openInTab(url, { active: true, insert: true, setParent: true });
                 return;
-            } catch (error) { }
+            } catch (error) { debugLog(error, 'openInNewTab'); }
         }
         try {
             const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
             if (pageWin && typeof pageWin.open === 'function') {
                 const win = pageWin.open(url, '_blank');
                 if (win) {
-                    try { win.focus(); } catch (error) { }
+                    try { win.focus(); } catch (error) { debugLog(error, 'openInNewTab'); }
                     return;
                 }
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'openInNewTab'); }
         try {
             const anchor = document.createElement('a');
             anchor.href = url;
@@ -36666,7 +37110,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             (document.body || document.documentElement).appendChild(anchor);
             anchor.click();
             setTimeout(() => anchor.remove(), 1200);
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'openInNewTab'); }
     }
 
     function copyText(value) {
@@ -36692,7 +37136,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 navigator.clipboard.writeText(text).then(done, fallback);
                 return;
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'copyText'); }
         fallback();
     }
 
@@ -36715,7 +37159,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 const path = event.composedPath();
                 if (path && path.length) node = path[0];
             }
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'onShortcut'); }
         const tag = (node && node.tagName) || '';
         if (/^(?:INPUT|TEXTAREA|SELECT)$/.test(tag) || (node && node.isContentEditable) || event.metaKey || event.ctrlKey || event.altKey) return;
         if (event.key === '/') {
@@ -36801,7 +37245,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 }
             });
             favMediaObserver.observe(document.documentElement, { childList: true, subtree: true });
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'silenceFavScreenMedia'); }
     }
 
     function mountDashboard() {
@@ -36875,7 +37319,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         }
         try {
             window.close();
-        } catch (error) { }
+        } catch (error) { debugLog(error, 'closeDashboard'); }
         setTimeout(() => {
             if (!ui.root) return;
             if (CURRENT_SITE === 'jable') location.href = `${location.origin}${JABLE_FAVORITES_PATH}`;
@@ -36967,8 +37411,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         boot();
     }
 
-    // 令牌样式在主面板 / 所有浮层都依赖：加载即注入一次，不能只在收藏大屏构建时才注入
-    try { ensureDesignTokens(); } catch (error) { }
+    try { ensureDesignTokens(); } catch (error) { debugLog(error, 'FavScreen'); }
 
     return {
         open: openDashboardTab,
@@ -36980,7 +37423,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     })();
     try {
         window.__avFavScreen = FavScreen;
-    } catch (error) { }
+    } catch (error) { debugLog(error, 'script'); }
 
     bootstrapPage();
     registerPanelMenus();
