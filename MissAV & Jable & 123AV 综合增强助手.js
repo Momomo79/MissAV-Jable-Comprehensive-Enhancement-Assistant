@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      3.2.0
+// @version      3.3.0
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -1335,7 +1335,12 @@
         return list.length;
     }
     const JDFORREPAM_API = 'https://jdforrepam.com';
-    const JDSIGN_SUFFIX = '71cf27bb3c0bcdf207b64abecddc970098c7421ee7203b9cdae54478478a199e7d5a6e1a57691123c1a931c057842fb73ba3b3c83bcd69c17ccf174081e3d8aa';
+    const JD_APP_KEY_ID = 'zgderkluz0';
+    const JD_APP_KEY_SECRET = 'e1184d85e8e82e466ecc6d6932462eeae0ef6856f15288222234d107b1f812b6';
+    const JD_APP_VERSION = '1.9.44';
+    const JD_APP_VERSION_NUMBER = '10944';
+    const JD_DEVICE_CACHE_KEY = 'javdb_device_v2';
+    const JD_DEVICE_REGISTER_PATH = '/api/v2/devices';
     const JDFORREPAM_HEADERS = { 'User-Agent': 'Dart/3.5 (dart:io)', Accept: 'application/json' };
     const CORS_PROXIES = [
         'https://api.allorigins.win/raw?url=',
@@ -2253,6 +2258,8 @@
         "男优": "Actor",
         "题材": "Genre",
         "评分": "Rating",
+        "评分：{0}{1}": "Rating: {0}{1}",
+        "（{0} 人评价）": " ({0} ratings)",
         "评论": "Comments",
         "剧照": "Stills",
         "影单": "Lists",
@@ -3843,6 +3850,8 @@
         "男优": "男優",
         "题材": "ジャンル",
         "评分": "評価",
+        "评分：{0}{1}": "評価: {0}{1}",
+        "（{0} 人评价）": "（{0} 件の評価）",
         "评论": "コメント",
         "剧照": "スチル",
         "影单": "リスト",
@@ -7600,7 +7609,7 @@
         .av-actress-del { flex: 0 0 auto; padding: 4px 9px; border-radius: 8px; border: 1px solid rgba(248, 113, 113, .45); background: rgba(248, 113, 113, .14); color: #fca5a5; font: 600 12px/1.2 inherit; cursor: pointer; }
         .av-actress-del:hover { background: rgba(248, 113, 113, .28); color: #fee2e2; }
         .av-actress-row .av-actress-detail, .av-actress-row .av-actress-del { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 24px; padding: 0 9px; line-height: 1.2; }
-        .av-actress-fav-btn { display: inline-flex; align-items: center; justify-content: center; margin: 6px 0 0; padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(96,165,250,.55); background: rgba(59,130,246,.22); color: #bfdbfe; font: 600 12px/1.2 inherit; cursor: pointer; }
+        .av-actress-fav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin: 4px 4px 4px 12px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(96,165,250,.55); background: rgba(59,130,246,.22); color: #bfdbfe; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
         .av-actress-fav-btn:hover { background: rgba(59,130,246,.34); color: #fff; }
         .av-actress-fav-btn.is-on { border-color: rgba(52,211,153,.6); background: rgba(16,185,129,.24); color: #a7f3d0; }
         .av-actress-grid[data-view="grid"] { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
@@ -7917,7 +7926,9 @@
         .av-info-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 600; color: #f1f5f9; letter-spacing: -.01em; }
         .av-info-title svg { flex: 0 0 16px; width: 16px; height: 16px; fill: none; stroke: var(--avui-sub); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
         .av-info-meta { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--avui-sub); font-size: 12px; white-space: nowrap; }
-        .av-info-stats { display: flex; gap: 8px; }
+        .av-info-stats { display: flex; align-items: center; gap: 6px; }
+        .av-info-stat { display: inline-flex; align-items: center; height: 22px; font-size: 12px; line-height: 1; white-space: nowrap; }
+        .av-info-rating { padding: 0 8px; border-radius: 999px; border: 1px solid rgba(251,191,36,.42); background: rgba(251,191,36,.12); color: #fbbf24; font-weight: 700; box-sizing: border-box; }
         .av-ext-links { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; vertical-align: middle; }
         .av-ext-link { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; text-decoration: none; opacity: .9; transition: opacity .15s ease, transform .15s ease; }
         .av-ext-link img { display: block; width: 16px; height: 16px; border-radius: 4px; }
@@ -8210,7 +8221,6 @@
             .av-actress-sheet-card { padding: 12px; max-height: 90vh; }
             .av-actress-row { padding: 10px; }
             .av-actress-row .av-actress-detail, .av-actress-row .av-actress-del { min-height: 32px; padding: 0 12px; font-size: 12px; }
-            .av-actress-fav-btn { padding: 7px 14px; font-size: 13px; }
             .av-backup-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .av-audio .av-audio-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .av-audio-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -11004,10 +11014,22 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
 .avx-follow-fav:hover { background: rgba(244,114,182,.18); color: #f472b6; }
 .avx-follow-fav.is-on { color: #f472b6; }
 .avx-follow-empty { grid-column: 1 / -1; padding: 24px 12px; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.7; }
-.av-follow-page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin: 4px 4px 4px 12px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
+.av-follow-page-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; width: auto; max-width: max-content; min-width: 0; margin: 4px 4px 4px 12px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(244,114,182,.55); background: rgba(244,114,182,.14); color: #f472b6; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; vertical-align: middle; box-sizing: border-box; transition: background .15s, color .15s, border-color .15s; }
 .av-follow-page-btn:hover { background: rgba(244,114,182,.26); }
 .av-follow-page-btn.is-on { background: #f472b6; border-color: #f472b6; color: #45142c; }
 .av-follow-page-btn svg { width: 13px; height: 13px; }
+.av-follow-page-btn.av-follow-missav { margin: 12px 0 0 12px; height: 34px; vertical-align: top; padding: 8px 12px; border: 1px solid transparent; border-radius: 9999px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif; font-size: 14px; font-weight: 500; line-height: 16px; background: rgb(67,76,94); color: #fff; }
+.av-follow-page-btn.av-follow-missav:hover { background: rgb(76,86,106); }
+.av-follow-page-btn.av-follow-missav.is-on { background: rgb(254,98,142); border-color: transparent; color: #fff; }
+.av-follow-page-btn.av-follow-missav.is-on:hover { background: rgb(244,86,132); }
+.title-box > .av-actress-fav-btn { margin: 4px 0; }
+.title-box > .av-follow-page-btn { margin: 4px 8px; }
+.title-box .av-actress-fav-btn, .title-box .av-follow-page-btn { transform: translateX(var(--av-jable-actions-shift, 0px)); }
+.title-box .av-jable-count { display: inline-block; vertical-align: middle; transform: translateX(var(--av-jable-actions-shift, 0px)); }
+.ahero__actions > .av-follow-page-btn { margin: 0; height: 44px; padding: 0 22px; border: 0; border-radius: 999px; box-sizing: border-box; background: rgba(244,114,182,.16); color: #f472b6; font-size: 14px; font-weight: 700; line-height: normal; }
+.ahero__actions > .av-follow-page-btn:hover { background: rgba(244,114,182,.28); }
+.ahero__actions > .av-follow-page-btn.is-on { background: #f472b6; color: #45142c; }
+@media (max-width: 480px) { .ahero__actions > .av-follow-page-btn { width: 100%; justify-content: center; } }
 `;
         try {
             injectStyle(css);
@@ -11361,13 +11383,15 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 existing.classList.toggle('is-on', followed);
                 existing.textContent = followed ? t('已追番') : t('追番');
                 existing.title = followed ? t('点击取消追番') : t('关注这位女优，有新片时提醒');
+                if (IS_JABLE) requestAnimationFrame(layoutJableModelActions);
                 return;
             }
             existing.remove();
         }
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'av-follow-page-btn' + (followed ? ' is-on' : '');
+        const siteClass = IS_JABLE ? ' av-follow-jable' : IS_123AV_SITE ? ' av-follow-123av' : ' av-follow-missav';
+        btn.className = 'av-follow-page-btn' + siteClass + (followed ? ' is-on' : '');
         btn.dataset.followId = entry.id;
         btn.textContent = followed ? t('已追番') : t('追番');
         btn.title = followed ? t('点击取消追番') : t('关注这位女优，有新片时提醒');
@@ -11383,8 +11407,29 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             log(on ? tv('⭐ 已追番：{0}', [entry.name]) : tv('🗑 已取消追番：{0}', [entry.name]));
         });
         const actionAnchor = followPageActionAnchor(entry);
-        if (actionAnchor && actionAnchor.parentElement) actionAnchor.insertAdjacentElement('afterend', btn);
-        else entry.nameEl.insertAdjacentElement('afterend', btn);
+        if (actionAnchor && actionAnchor.parentElement) {
+            let target = actionAnchor;
+            if (!IS_JABLE && !IS_123AV_SITE) {
+                const anchorRect = actionAnchor.getBoundingClientRect ? actionAnchor.getBoundingClientRect() : null;
+                let last = null;
+                for (const node of actionAnchor.parentElement.children) {
+                    if (node === btn || (node.classList && node.classList.contains('av-follow-page-btn'))) continue;
+                    if (!(node.matches && (node.matches('button, a') || node.querySelector('button, a')))) continue;
+                    if (node.closest && node.closest('.custom-control-panel, .custom-ui-layer')) continue;
+                    const rect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
+                    if (anchorRect && rect && rect.width && Math.abs(rect.top - anchorRect.top) > Math.max(14, anchorRect.height * 0.6)) continue;
+                    last = node;
+                }
+                if (last) target = last;
+            }
+            target.insertAdjacentElement('afterend', btn);
+        } else {
+            entry.nameEl.insertAdjacentElement('afterend', btn);
+        }
+        if (IS_JABLE) {
+            requestAnimationFrame(layoutJableModelActions);
+            setTimeout(layoutJableModelActions, 300);
+        }
     }
     function buildFollowPane(pane) {
         ensureFollowStyle();
@@ -13028,6 +13073,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         fitLoopMenu();
         return true;
     }
+    function applyQuickSeekTier(quick, available) {
+        if (!quick) return;
+        const tiers = ['all', '300', '60', '10', 'play'];
+        for (const tier of tiers) {
+            quick.dataset.seekTier = tier;
+            if (quick.scrollWidth <= available) return;
+        }
+    }
     function fitQuickControls() {
         const quick = state.quick;
         if (!quick?.isConnected) return;
@@ -13078,6 +13131,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         } else {
             quick.classList.remove('quick-single', 'quick-narrow-1', 'quick-narrow-2', 'quick-narrow-3');
             const available = Math.max(120, box.width - 16);
+            applyQuickSeekTier(quick, available);
             if (quick.scrollWidth > available) {
                 quick.classList.add('quick-compact');
                 const stillTooWide = quick.scrollWidth;
@@ -15390,20 +15444,131 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             return '';
         }
     }
-    let jdSigCache = null;
-    function jdSignature() {
-        const ts = Math.floor(Date.now() / 1000);
-        if (jdSigCache && ts - jdSigCache.ts <= 300) return jdSigCache.value;
-        const value = `${ts}.lpw6vgqzsp.${md5(ts + JDSIGN_SUFFIX)}`;
-        jdSigCache = { ts, value };
-        return value;
+    const jdTextEncoder = new TextEncoder();
+    let jdDeviceMemory = null;
+    let jdDevicePromise = null;
+    function jdBytesToHex(bytes) {
+        let out = '';
+        for (let i = 0; i < bytes.length; i += 1) out += bytes[i].toString(16).padStart(2, '0');
+        return out;
     }
-    function jdApiFetch(url, timeout = 5000) {
-        return fetchHtml(url, {
-            headers: Object.assign({}, JDFORREPAM_HEADERS, { jdsignature: jdSignature() }),
+    function jdRandomHex(byteLength = 16) {
+        const buf = new Uint8Array(byteLength);
+        crypto.getRandomValues(buf);
+        return jdBytesToHex(buf);
+    }
+    async function jdSha256Hex(value) {
+        const digest = await crypto.subtle.digest('SHA-256', jdTextEncoder.encode(value));
+        return jdBytesToHex(new Uint8Array(digest));
+    }
+    async function jdHmacSha256Hex(secret, message) {
+        const key = await crypto.subtle.importKey('raw', jdTextEncoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const sig = await crypto.subtle.sign('HMAC', key, jdTextEncoder.encode(message));
+        return jdBytesToHex(new Uint8Array(sig));
+    }
+    async function signJdV2Request(params) {
+        const ts = String(params.ts ?? Math.floor(Date.now() / 1000));
+        const nonce = params.nonce ?? jdRandomHex(16);
+        const bodyHash = await jdSha256Hex(params.body ?? '');
+        const canonical = ['JD2', params.method, params.path, params.query ?? '', bodyHash, ts, nonce, params.id].join('\n');
+        return { ts, nonce, sign: await jdHmacSha256Hex(params.secret, canonical) };
+    }
+    function readCachedJdDevice() {
+        if (jdDeviceMemory) return jdDeviceMemory;
+        try {
+            const raw = store.get(JD_DEVICE_CACHE_KEY);
+            if (!raw) return null;
+            const cached = JSON.parse(raw);
+            if (cached && typeof cached.id === 'string' && cached.id && typeof cached.secret === 'string' && cached.secret) {
+                jdDeviceMemory = { id: cached.id, secret: cached.secret };
+                return jdDeviceMemory;
+            }
+        } catch (error) {
+            debugLog(error, 'jd-device-read');
+        }
+        return null;
+    }
+    function writeCachedJdDevice(device) {
+        jdDeviceMemory = device;
+        try {
+            store.set(JD_DEVICE_CACHE_KEY, JSON.stringify(device));
+        } catch (error) {
+            debugLog(error, 'jd-device-write');
+        }
+    }
+    function clearCachedJdDevice() {
+        jdDeviceMemory = null;
+        try {
+            store.remove(JD_DEVICE_CACHE_KEY);
+        } catch (error) {
+            debugLog(error, 'jd-device-clear');
+        }
+    }
+    async function registerJdDevice(timeout) {
+        const body = JSON.stringify({ platform: 'android', app_version: JD_APP_VERSION, app_version_number: JD_APP_VERSION_NUMBER });
+        const sig = await signJdV2Request({ id: JD_APP_KEY_ID, secret: JD_APP_KEY_SECRET, method: 'POST', path: JD_DEVICE_REGISTER_PATH, body });
+        const response = await gmSend(JDFORREPAM_API + JD_DEVICE_REGISTER_PATH, {
+            method: 'POST',
+            headers: Object.assign({}, JDFORREPAM_HEADERS, {
+                'Content-Type': 'application/json',
+                'X-JD-Key': JD_APP_KEY_ID,
+                'X-JD-Ts': sig.ts,
+                'X-JD-Nonce': sig.nonce,
+                'X-JD-Sign': sig.sign
+            }),
+            data: body,
+            timeout
+        });
+        if (!response || response.status < 200 || response.status >= 400) {
+            const error = new Error(`HTTP ${response ? response.status : 0}`);
+            error.status = response ? response.status : 0;
+            throw error;
+        }
+        const parsed = JSON.parse(response.responseText || '{}');
+        const deviceId = parsed?.data?.device_id;
+        const deviceSecret = parsed?.data?.device_secret;
+        if (!(parsed?.success === 1 || parsed?.success === true) || !deviceId || !deviceSecret) throw new Error(parsed?.message || parsed?.action || 'JavDB device registration failed');
+        const device = { id: String(deviceId), secret: String(deviceSecret) };
+        writeCachedJdDevice(device);
+        return device;
+    }
+    async function getJdDevice(timeout, forceRefresh = false) {
+        if (forceRefresh) {
+            clearCachedJdDevice();
+            jdDevicePromise = null;
+        } else {
+            const cached = readCachedJdDevice();
+            if (cached) return cached;
+        }
+        if (!jdDevicePromise) jdDevicePromise = registerJdDevice(timeout).finally(() => { jdDevicePromise = null; });
+        return jdDevicePromise;
+    }
+    async function jdApiFetch(url, timeout = 5000, deviceRetried = false) {
+        const parsedUrl = new URL(url);
+        parsedUrl.searchParams.sort();
+        const path = parsedUrl.pathname;
+        const query = parsedUrl.searchParams.toString();
+        const sortedUrl = parsedUrl.origin + path + (query ? `?${query}` : '');
+        const device = await getJdDevice(timeout);
+        const sig = await signJdV2Request({ id: device.id, secret: device.secret, method: 'GET', path, query });
+        const text = await fetchHtml(sortedUrl, {
+            headers: Object.assign({}, JDFORREPAM_HEADERS, {
+                'X-JD-Device': device.id,
+                'X-JD-Ts': sig.ts,
+                'X-JD-Nonce': sig.nonce,
+                'X-JD-Sign': sig.sign
+            }),
             timeout,
             skipProxy: true
         });
+        if (!deviceRetried && text) try {
+            const payload = JSON.parse(text);
+            if ((payload?.success === 0 || payload?.success === false) && (payload.action === 'DeviceExpired' || payload.action === 'InvalidDevice')) {
+                await getJdDevice(timeout, true);
+                return jdApiFetch(url, timeout, true);
+            }
+        } catch (error) {}
+        return text;
     }
     const JDFORREPAM_MOVIE_SEARCH = {
         page: '1',
@@ -19249,6 +19414,41 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!name) return null;
         return { box: titleBox, nameEl, name };
     }
+    function layoutJableModelActions() {
+        if (!IS_JABLE) return;
+        const header = jableModelHeader();
+        if (!header) return;
+        const box = header.box;
+        box.classList.remove('av-jable-model-shift');
+        box.style.removeProperty('--av-jable-actions-shift');
+        const favBtn = box.querySelector(':scope > .av-actress-fav-btn');
+        const followBtn = box.querySelector(':scope > .av-follow-page-btn');
+        const countSpan = box.querySelector(':scope > span');
+        if (countSpan && !countSpan.classList.contains('av-jable-count')) countSpan.classList.add('av-jable-count');
+        if (!favBtn || !followBtn || !countSpan) return;
+        const nameEl = header.nameEl;
+        let nameLeft = NaN;
+        try {
+            const range = document.createRange();
+            range.selectNodeContents(nameEl);
+            const rangeRect = range.getBoundingClientRect();
+            if (rangeRect && rangeRect.width) nameLeft = rangeRect.left;
+        } catch (error) {
+            debugLog(error, 'jable-shift-range');
+        }
+        if (!Number.isFinite(nameLeft)) {
+            const nameRect = nameEl.getBoundingClientRect();
+            if (!nameRect || !nameRect.width) return;
+            nameLeft = nameRect.left;
+        }
+        const favRect = favBtn.getBoundingClientRect();
+        const followRect = followBtn.getBoundingClientRect();
+        if (!favRect || !favRect.width || !followRect || Math.abs(favRect.top - followRect.top) > 6) return;
+        const shift = Math.round(nameLeft - favRect.left);
+        if (!Number.isFinite(shift)) return;
+        box.style.setProperty('--av-jable-actions-shift', shift + 'px');
+        box.classList.add('av-jable-model-shift');
+    }
     function injectJableModelFavButton() {
         if (!IS_JABLE) return;
         if (!/\/models\//i.test(location.pathname)) return;
@@ -19280,8 +19480,11 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 log(tv('⭐ 已收藏女优：{0}', [header.name]));
             }
             syncLabel();
+            requestAnimationFrame(layoutJableModelActions);
         });
         header.nameEl.insertAdjacentElement('afterend', btn);
+        requestAnimationFrame(layoutJableModelActions);
+        setTimeout(layoutJableModelActions, 300);
     }
     function ingestSavedActressAnchors(anchors, options) {
         const opts = options && typeof options === 'object' ? options : {};
@@ -19492,6 +19695,14 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
     }
     function parseJavLibraryHtml(html) {
         const reviews = [];
+        let rating = null;
+        const scoreMatch = html.match(/class=["']score["'][^>]*>\s*\(?([0-9.]+)\)?\s*<\/span>/i);
+        if (scoreMatch?.[1]) {
+            const score = Number.parseFloat(scoreMatch[1]);
+            const countMatch = html.match(/\(?([0-9,]+)\s*(?:人評價|人评价|votes|reviews)\)?/i);
+            const count = countMatch?.[1] ? Number.parseInt(countMatch[1].replace(/,/g, ''), 10) : undefined;
+            if (score > 0) rating = { score, count: count > 0 ? count : undefined, source: 'JAVLibrary' };
+        }
         let taken = 0;
         for (const block of html.matchAll(JL_COMMENT_RE)) {
             if (taken >= 12) break;
@@ -19509,7 +19720,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 taken++;
             }
         }
-        return { reviews };
+        return { reviews, rating };
     }
     function extractPageReviews() {
         const reviews = [];
@@ -19536,14 +19747,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         return out;
     }
     function parseJavDbMovieHtml(html, code) {
-        const out = { stills: [], reviews: [] };
+        const out = { stills: [], reviews: [], rating: null };
         const doc = parseHtmlDocument(html);
         if (!doc) return out;
         const key = javDbCodeKey(code);
-        const titleText = (doc.querySelector('h2.title strong.current-title')
-            || doc.querySelector('h2.title strong')
-            || doc.querySelector('.current-title')
-            || doc.querySelector('h2.title'))?.textContent?.trim() || '';
+        const titleText = (doc.querySelector('h2.title')?.textContent
+            || doc.querySelector('.current-title')?.textContent
+            || '')?.trim() || '';
         if (key && titleText && !javDbCodeKey(titleText).includes(key)) return out;
         const pushStill = href => {
             const raw = String(href || '').trim();
@@ -19570,6 +19780,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             const stars = item.querySelectorAll('.score-stars .icon-star.gr, .score-stars .icon-star:not(.gray)').length;
             out.reviews.push({ user, date, content, score: stars > 0 ? stars : undefined });
         }
+        out.rating = javDbRatingFromHtmlDoc(doc);
         return out;
     }
     async function fetchJavDbMovieHtml(code, movieId) {
@@ -19577,11 +19788,33 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const html = await fetchHtml(`${JAVDB_WEB_BASE}/v/${encodeURIComponent(String(movieId))}`, { timeout: 4500, skipProxy: true });
         if (!html) return null;
         const parsed = parseJavDbMovieHtml(html, code);
-        if (!parsed.stills.length && !parsed.reviews.length) return null;
+        if (!parsed.stills.length && !parsed.reviews.length && !parsed.rating) return null;
         return parsed;
     }
+    function javDbRatingFromMovie(movie) {
+        const raw = Number.parseFloat(movie?.score ?? '');
+        if (!(raw > 0 && raw <= 5)) return null;
+        const count = Number(movie?.watched_count);
+        return { score: Number((raw * 2).toFixed(1)), count: count > 0 ? count : undefined, source: 'JavDB' };
+    }
+    function javDbRatingFromHtmlDoc(doc) {
+        if (!doc) return null;
+        for (const block of doc.querySelectorAll('.movie-panel-info .panel-block')) {
+            const label = block.querySelector('strong')?.textContent?.trim() || '';
+            if (!block.querySelector('.score-stars') && !/^(?:評分|评分|score|rating):?$/i.test(label)) continue;
+            const valueText = (block.querySelector('.value')?.textContent || block.textContent || '').trim();
+            const scoreMatch = valueText.match(/([0-9]+(?:\.[0-9]+)?)/);
+            if (!scoreMatch?.[1]) continue;
+            const raw = Number.parseFloat(scoreMatch[1]);
+            if (!(raw > 0 && raw <= 5)) continue;
+            const countMatch = valueText.match(/([0-9,]+)\s*(?:人評價|人评价|reviews?|votes?|ratings?|users?)/i);
+            const count = countMatch?.[1] ? Number.parseInt(countMatch[1].replace(/,/g, ''), 10) : undefined;
+            return { score: Number((raw * 2).toFixed(1)), count: count > 0 ? count : undefined, source: 'JavDB' };
+        }
+        return null;
+    }
     async function fetchJavDbInfo(code, onPartial) {
-        const empty = { stills: [], reviews: [], lists: [], credits: null, javDbMovieId: '', reviewsPageCount: 0, reviewsLimit: 20 };
+        const empty = { stills: [], reviews: [], lists: [], credits: null, javDbMovieId: '', reviewsPageCount: 0, reviewsLimit: 20, rating: null };
         let movie = null;
         try {
             movie = await searchJavDbMovie(code);
@@ -19597,10 +19830,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const listsUrl = `${JDFORREPAM_API}/api/v1/lists/related?` +
             new URLSearchParams({ movie_id: movieId, page: '1', limit: '20' });
         let credits = null;
+        let rating = null;
         const stills = [];
         try {
             const detail = JSON.parse(await once(javDbMovieDetailUrl(movieId)))?.data?.movie;
             if (detail) {
+                rating = javDbRatingFromMovie(detail);
                 credits = javDbCreditsFrom(movie, detail);
                 rememberJavDbCredits(code, credits);
                 const push = url => {
@@ -19619,7 +19854,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         } catch (error) {
             debugLog(error, 'javdb-detail');
         }
-        onPartial?.({ stills: stills.slice() });
+        onPartial?.({ stills: stills.slice(), rating });
         const [reviewsRaw, listsRaw] = await Promise.all([once(reviewsUrl).catch(() => ''), once(listsUrl).catch(() => '')]);
         const reviews = [];
         let reviewsPageCount = 0;
@@ -19662,6 +19897,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!stills.length || !reviews.length) {
             const parsed = await fetchJavDbMovieHtml(code, movieId).catch(() => null);
             if (parsed) {
+                if (!rating && parsed.rating) rating = parsed.rating;
                 for (const url of parsed.stills) {
                     if (!stills.includes(url)) stills.push(url);
                 }
@@ -19670,7 +19906,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 }
             }
         }
-        const partial = { stills, reviews, lists, credits, javDbMovieId: movieId, reviewsPageCount, reviewsLimit: 20 };
+        const partial = { stills, reviews, lists, credits, javDbMovieId: movieId, reviewsPageCount, reviewsLimit: 20, rating };
         onPartial?.(partial);
         return partial;
     }
@@ -20174,10 +20410,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         beginStillSearch(code);
         const session = ++state.infoSession;
         const pageReviews = extractPageReviews();
-        state.infoData = { code, stills: [], reviews: pageReviews, lists: [] };
+        state.infoData = { code, stills: [], reviews: pageReviews, lists: [], rating: null };
         const cacheKey = `${INFO_CACHE_PREFIX}${code}`;
         const cached = readCache(cacheKey);
-        const cachedFilled = !!cached && !!((cached.stills || []).length || (cached.reviews || []).length || (cached.lists || []).length);
+        const cachedFilled = !!cached && !!((cached.stills || []).length || (cached.reviews || []).length || (cached.lists || []).length || cached.rating);
         if (cachedFilled) {
             stillState.current = usableStills(cached.stills ?? []);
             stillState.fallbacks = [];
@@ -20215,6 +20451,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 state.infoData.lists = [...seenLists];
             }
             if (partial.credits) state.infoData.credits = partial.credits;
+            if (partial.rating) state.infoData.rating = partial.rating;
             if (partial.javDbMovieId) state.infoData.javDbMovieId = partial.javDbMovieId;
             applyInfoToPage(state.infoData);
         };
@@ -20224,11 +20461,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             acceptLists(source.lists);
             if (source.reviews) merged.push(...source.reviews);
             if (source.credits) state.infoData.credits = source.credits;
+            if (source.rating) state.infoData.rating = source.rating;
             if (source.javDbMovieId) state.infoData.javDbMovieId = source.javDbMovieId;
         };
         const javDb = await fetchJavDbInfo(code, onPartial).catch(error => {
             debugLog(error, 'javdb-info');
-            return { stills: [], reviews: [], lists: [], credits: null, javDbMovieId: '', reviewsPageCount: 0, reviewsLimit: 20 };
+            return { stills: [], reviews: [], lists: [], credits: null, javDbMovieId: '', reviewsPageCount: 0, reviewsLimit: 20, rating: null };
         });
         if (session !== state.infoSession) return null;
         absorb(javDb);
@@ -20240,9 +20478,10 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             credits: state.infoData.credits || null,
             javDbMovieId: state.infoData.javDbMovieId || '',
             reviewsPageCount: javDb.reviewsPageCount || 0,
-            reviewsLimit: javDb.reviewsLimit || 20
+            reviewsLimit: javDb.reviewsLimit || 20,
+            rating: state.infoData.rating || null
         });
-        const hasContent = data => Boolean(data.stills.length || data.reviews.length || data.lists.length);
+        const hasContent = data => Boolean(data.stills.length || data.reviews.length || data.lists.length || data.rating);
         const finalData = buildData();
         state.infoData = finalData;
         applyInfoToPage(finalData);
@@ -20663,7 +20902,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const stills = usableStills(data.stills ?? []);
         const reviews = data.reviews ?? [];
         const lists = data.lists ?? [];
-        if (!stills.length && !reviews.length && !lists.length && !(IS_123AV && !IN_IFRAME)) {
+        const rating = data.rating && Number(data.rating.score) > 0 ? data.rating : null;
+        if (!stills.length && !reviews.length && !lists.length && !rating && !(IS_123AV && !IN_IFRAME)) {
             closeInfoSection();
             return;
         }
@@ -20671,7 +20911,8 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         if (!refs) return;
         if (refs.loading.parentElement) refs.loading.remove();
         const counts = { stills: stills.length, reviews: reviews.length, lists: lists.length };
-        const headSig = `${counts.stills}|${counts.reviews}|${counts.lists}`;
+        const ratingKey = rating ? `${Number(rating.score).toFixed(1)}|${rating.count ?? ''}|${rating.source ?? ''}` : '';
+        const headSig = `${counts.stills}|${counts.reviews}|${counts.lists}|${ratingKey}`;
         if (headSig !== INFO_RENDER_SIG.head) {
             INFO_RENDER_SIG.head = headSig;
             for (const tab of refs.tabs.children) {
@@ -20680,16 +20921,26 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                 tab.textContent = `${t(label)} (${counts[key] ?? 0})`;
             }
             const statNodes = [];
-            if (counts.stills) statNodes.push(tv('{0} 剧照', [counts.stills]));
-            if (counts.reviews) statNodes.push(tv('{0} 讨论', [counts.reviews]));
-            if (counts.lists) statNodes.push(tv('{0} 影单', [counts.lists]));
-            if (!statNodes.length && IS_123AV && !IN_IFRAME) statNodes.push(t('暂无情报'));
-            refs.stats.replaceChildren(...statNodes.map(text => {
+            if (rating) {
+                const chip = document.createElement('span');
+                chip.className = 'av-info-stat av-info-rating';
+                const scoreText = Number(rating.score).toFixed(1);
+                chip.textContent = `★ ${scoreText}`;
+                chip.title = tv('评分：{0}{1}', [scoreText, rating.count ? tv('（{0} 人评价）', [rating.count]) : '']);
+                statNodes.push(chip);
+            }
+            const statTexts = [];
+            if (counts.stills) statTexts.push(tv('{0} 剧照', [counts.stills]));
+            if (counts.reviews) statTexts.push(tv('{0} 讨论', [counts.reviews]));
+            if (counts.lists) statTexts.push(tv('{0} 影单', [counts.lists]));
+            if (!statNodes.length && !statTexts.length && IS_123AV && !IN_IFRAME) statTexts.push(t('暂无情报'));
+            for (const text of statTexts) {
                 const span = document.createElement('span');
                 span.className = 'av-info-stat';
                 span.textContent = text;
-                return span;
-            }));
+                statNodes.push(span);
+            }
+            refs.stats.replaceChildren(...statNodes);
         }
         const empty = text => {
             const p = document.createElement('p');
@@ -22262,6 +22513,13 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         .custom-quick-controls.quick-mobile .quick-play-btn:hover { background: #ffffff; }
         .custom-quick-controls.quick-mobile .quick-btn:active { background: #2b2b2b; color: #fff; }
         .custom-quick-controls.quick-mobile [data-seek="300"] { display: none !important; }
+        .custom-quick-controls[data-seek-tier="300"] [data-seek="600"],
+        .custom-quick-controls[data-seek-tier="60"] [data-seek="600"],
+        .custom-quick-controls[data-seek-tier="60"] [data-seek="300"],
+        .custom-quick-controls[data-seek-tier="10"] [data-seek="600"],
+        .custom-quick-controls[data-seek-tier="10"] [data-seek="300"],
+        .custom-quick-controls[data-seek-tier="10"] [data-seek="60"],
+        .custom-quick-controls[data-seek-tier="play"] [data-seek] { display: none !important; }
         .custom-quick-controls.quick-mobile.quick-fullscreen { height: 40px !important; padding: 4px 10px; gap: 4px; border: 1px solid #2a2a2a; border-radius: 12px; background: rgba(10, 10, 10, .88); }
         .custom-quick-controls.quick-mobile.quick-fullscreen .quick-btn { height: 32px; padding: 0 6px; border: 0; background: transparent; color: #c4c4c4; font-size: 12px; }
         .custom-quick-controls.quick-mobile.quick-fullscreen .quick-outer { gap: 2px; }
