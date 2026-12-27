@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      3.3.0
+// @version      3.4.0
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -2138,17 +2138,13 @@
         "默认": "Default",
         "自定义": "Custom",
         "开启": "On",
-        "关闭：": "Off",
         "成功": "Success",
         "失败": "Failed",
         "完成": "Done",
-        "进行中": "In progress",
         "已启用": "Enabled",
-        "已禁用": "Disabled",
         "取消收藏": "Unfavorite",
         "收藏": "Favorite",
         "删除片单": "Delete playlist",
-        "清空片单": "Clear playlist",
         "新建": "New",
         "新建片单": "New playlist",
         "重命名": "Rename",
@@ -2156,12 +2152,8 @@
         "加入片单": "Add to playlist",
         "导出本片单": "Export playlist",
         "播放设置": "Playback",
-        "字幕设置": "Subtitles",
         "音量设置": "Volume",
-        "过滤设置": "Filter",
-        "情报设置": "Info",
         "追番关注": "Follow",
-        "设置与外观": "Settings & appearance",
         "字幕": "Subtitles",
         "音量": "Volume",
         "过滤": "Filter",
@@ -2171,85 +2163,28 @@
         "倍速": "Speed",
         "按住加速": "Hold to speed up",
         "双击跳转": "Double-tap seek",
-        "跳转秒数": "Seek seconds",
-        "记住播放位置": "Remember position",
         "断点续播": "Resume playback",
-        "自动连播": "Autoplay next",
-        "循环播放": "Loop",
-        "单集循环": "Loop one",
-        "列表循环": "Loop all",
-        "随机播放": "Shuffle",
-        "顺序播放": "Play in order",
         "区间循环": "A-B loop",
-        "设置起点": "Set start",
-        "设置终点": "Set end",
-        "清除区间": "Clear range",
         "全屏": "Fullscreen",
         "画中画": "Picture in picture",
         "网页全屏": "Page fullscreen",
-        "影院模式": "Theater mode",
-        "截图": "Screenshot",
-        "录制": "Record",
-        "镜像": "Mirror",
-        "旋转": "Rotate",
-        "倍速播放": "Speed playback",
-        "恢复默认": "Restore defaults",
-        "图片增强": "Image enhancement",
-        "画面缩放": "Zoom",
-        "亮度": "Brightness",
-        "对比度": "Contrast",
-        "饱和度": "Saturation",
         "锐化": "Sharpen",
-        "画面旋转": "Rotate",
-        "水平翻转": "Flip horizontal",
-        "垂直翻转": "Flip vertical",
-        "字幕开关": "Subtitles",
-        "字幕大小": "Subtitle size",
-        "字幕位置": "Subtitle position",
-        "时间偏移": "Time offset",
-        "提前": "Earlier",
-        "延后": "Later",
         "加载本地": "Load local",
         "清除字幕": "Clear subtitles",
         "字幕源": "Subtitle source",
-        "字幕名称": "Subtitle name",
-        "匹配字幕": "Match subtitles",
         "下载字幕": "Download subtitle",
         "双语字幕": "Bilingual subtitles",
-        "字幕描边": "Subtitle outline",
-        "字幕背景": "Subtitle background",
         "音频增益": "Audio gain",
-        "声道模式": "Channel mode",
-        "双声道": "Stereo",
-        "单声道": "Mono",
-        "左声道": "Left channel",
-        "右声道": "Right channel",
         "音量增强": "Volume boost",
         "输出设备": "Output device",
-        "静音": "Mute",
-        "取消静音": "Unmute",
-        "启用过滤": "Enable filter",
         "过滤已开启": "Filter on",
-        "过滤已关闭": "Filter off",
         "黑名单": "Blacklist",
-        "女优屏蔽": "Actress block",
-        "题材屏蔽": "Genre block",
-        "番号屏蔽": "Code block",
-        "已屏蔽": "Blocked",
-        "显示已屏蔽": "Show blocked",
-        "隐藏已屏蔽": "Hide blocked",
-        "添加规则": "Add rule",
-        "规则列表": "Rule list",
         "逗号或换行分隔": "Separate by comma or newline",
-        "全部時間": "All time",
-        "已觀看": "Watched",
-        "黑名單": "Blacklist",
         "影片信息": "Video info",
         "女优信息": "Actress info",
         "番号": "Code",
         "标题": "Title",
         "时长": "Duration",
-        "发行日期": "Release date",
         "发行商": "Studio",
         "厂牌": "Label",
         "系列": "Series",
@@ -2263,12 +2198,8 @@
         "评论": "Comments",
         "剧照": "Stills",
         "影单": "Lists",
-        "关联作品": "Related",
-        "相似影片": "Similar",
         "复制番号": "Copy code",
         "在 JavDB 搜索该番号": "Search on JavDB",
-        "在 JavBus 搜索": "Search on JavBus",
-        "打开原站": "Open source site",
         "数据大屏": "Dashboard",
         "影片收藏大屏": "Favorites dashboard",
         "收藏总数": "Total favorites",
@@ -2277,7 +2208,6 @@
         "补全": "Enrich",
         "批量选择": "Select multiple",
         "全选": "Select all",
-        "取消全选": "Clear selection",
         "加载更多": "Load more",
         "没有匹配的影片": "No matching videos",
         "还没有收藏数据": "No favorites yet",
@@ -2293,25 +2223,16 @@
         "点此批量归类": "Tap to file them",
         "还有未归类": "Unfiled videos",
         "片单管理：重命名或删除": "Playlist: rename or delete",
-        "只看片单内": "Playlist only",
-        "清除筛选": "Clear filter",
         "已追番": "Following",
         "关注本页": "Follow page",
         "取消关注": "Unfollow",
         "收藏女优": "Favorite actress",
-        "全部已读": "Mark all read",
-        "有新作品": "New releases",
-        "追番列表": "Follow list",
-        "批量管理": "Batch manage",
         "重新同步收藏页": "Re-sync favorites page",
         "重新抓取": "Re-fetch",
         "女优收藏": "Actress favorites",
         "女优资料": "Actress profile",
-        "作品数量": "Works",
-        "出道年份": "Debut year",
         "生日": "Birthday",
         "身高": "Height",
-        "三围": "Measurements",
         "罩杯": "Cup",
         "刚刚": "Just now",
         "分钟前": "min ago",
@@ -2323,8 +2244,6 @@
         "已看完": "Watched",
         "观看中": "Watching",
         "未观看": "Unwatched",
-        "加载中": "Loading",
-        "处理中": "Processing",
         "准备中": "Preparing",
         "已完成": "Completed",
         "共": "Total",
@@ -2339,16 +2258,12 @@
         "主题": "Theme",
         "外观": "Appearance",
         "语言": "Language",
-        "透明度": "Opacity",
-        "模糊": "Blur",
-        "紧凑模式": "Compact mode",
         "面板宽度": "Panel width",
         "保存设置": "Save settings",
         "重置位置": "Reset position",
         "本站": "This site",
         "站外": "External",
         "简体中文": "Simplified Chinese",
-        "英语": "English",
         "日语": "Japanese",
         "JavBus 影片": "JavBus video",
         "JavDB 收录": "Indexed on JavDB",
@@ -2579,7 +2494,6 @@
         "随机一部": "Random pick",
         "隐藏已看": "Hide watched",
         "隐藏已看过的视频": "Hide watched videos",
-        "隐藏过滤条": "Hide filter bar",
         "面板外观": "Panel appearance",
         "音量 {0}": "Volume {0}",
         "音量增益": "Volume gain",
@@ -2621,13 +2535,11 @@
         "✅ 同步完成：{0} · 库内共 {1} 部": "✅ Sync complete: {0} · {1} in library",
         "✅ 当前没有待补全的条目": "✅ Nothing left to enrich",
         "✅ 收藏列表完成：{0} 条": "✅ Favorites list done: {0} items",
-        "✅ 站点片单读取完成：{0} 个": "✅ Site playlists loaded: {0}",
         "✨ 开始补全：{0} / {1} 个番号（只走站内详情页）": "✨ Enriching: {0} / {1} codes (site detail pages only)",
         "✨ 没有需要补全的番号": "✨ No codes need enriching",
         "❌ {0}出错：{1}": "❌ {0} error: {1}",
         "仅 Wi-Fi / 宽带下生效": "Only applies on Wi-Fi / broadband",
         "从 JSON 恢复女优收藏（同名合并，不会删除现有条目）": "Restore actress favorites from JSON (merges by name, keeps existing entries)",
-        "从站点拉取「我的片单」，导入为站点片单": "Fetch \"My Playlists\" from the site and import them",
         "关掉则回到系统默认输出（不影响增益）": "Turn off to use the system default output (gain is unaffected)",
         "关闭后不再抓取与显示情报面板": "When off, the info panel stops fetching and hides",
         "关闭后所有过滤与屏蔽立即失效": "When off, all filtering and blocking stops immediately",
@@ -2642,7 +2554,6 @@
         "压缩行高与间距，一屏放下更多设置": "Tighter rows and spacing to fit more settings per screen",
         "双击视频左/右两侧前后 10 秒，双击中间播放或暂停": "Double-tap left/right to seek 10s, double-tap center to play/pause",
         "取消标题截断，列表与海报墙显示完整片名": "Show full titles instead of truncating in lists and posters",
-        "另一个站点请到它自己的页面打开本大屏，两份数据互不影响": "Open this dashboard on the other site's own page; the two datasets stay independent",
         "只从当前片单移出，不取消收藏": "Remove from this playlist only; favorites are kept",
         "只清空当前站点的已看标记，不影响另一个站点": "Clears watched marks for this site only",
         "可检查浏览器的麦克风权限": "Check the browser's microphone permission",
@@ -2710,7 +2621,6 @@
         "留空自动识别，或粘贴收藏/片单地址": "Leave blank to auto-detect, or paste a favorites/playlist URL",
         "确定从{0}收藏中移除选中的 {1} 位女优？": "Remove the {1} selected actresses from {0} favorites?",
         "确定删除 {0} 条已不在收藏中的条目吗？\n只影响本站数据。": "Delete {0} entries that are no longer favorited?\nAffects this site only.",
-        "确定清空{0}的全部 {1} 位女优收藏？此操作无法撤销。": "Clear all {1} actress favorites for {0}? This cannot be undone.",
         "确定要移除番号 {0} 的观看记录吗？": "Remove the watch record for {0}?",
         "粘贴演员/导演/题材/厂商/系列页面链接": "Paste an actress / director / genre / studio / series page URL",
         "获取影单影片列表超时或失败。": "Fetching the list's videos timed out or failed.",
@@ -2737,7 +2647,6 @@
         "📤 开始同步「{0}」：待加入 {1} 部": "📤 Syncing \"{0}\": {1} to add",
         "📥 已读取片单「{0}」：{1} 部": "📥 Loaded playlist \"{0}\": {1} videos",
         "📥 当前站点没有片单功能": "📥 This site has no playlist feature",
-        "📥 正在读取站点片单…": "📥 Loading site playlists…",
         "ℹ️ 检测到站点限流/验证（{0}），已自动降速为串行模式": "ℹ️ Site rate limit/challenge detected ({0}); switched to serial mode",
         "⏳ 站点片单正在同步中，请稍候…": "⏳ Site playlists are already syncing, please wait…",
         "🔄 正在全量刷新片单「{0}」…": "🔄 Refreshing all pages of playlist \"{0}\"…",
@@ -2800,7 +2709,6 @@
         "发现 {0} 个重复番号（多出 {1} 条），可能是不同语言路径的同一部": "Found {0} duplicate codes ({1} extra entries), possibly the same video under different language paths",
         "取消收藏{0}：成功 {1} · 失败 {2} · 未处理 {3}": "Unfavorite {0}: {1} succeeded · {2} failed · {3} skipped",
         "只从大屏移除，并加入忽略列表（不影响站点收藏，同步也不再收录）": "Removes from the dashboard only and adds to the ignore list (site favorites unaffected; sync skips it)",
-        "只统计 {0} 的收藏，数据只保存在本机（GM 存储），不会上传": "Counts only {0} favorites; data stays on this device (GM storage) and is never uploaded",
         "同步片单{0}：成功 {1} · 失败 {2} · 未处理 {3}": "Playlist sync {0}: {1} succeeded · {2} failed · {3} skipped",
         "周{0} {1}:00 - {2}:59：{3} 部 · {4}": "{0} {1}:00–{2}:59 · {3} videos · {4}",
         "把收藏的名称、缩略图、番号、女优、类型、发行商批量打包下载到本地": "Download titles, thumbnails, codes, actresses, genres and studios from your favorites as a batch",
@@ -2828,10 +2736,9 @@
         "；如果大屏里找不到想加的影片，请先点右上角「同步收藏」再回来操作。": "; if you can't find the video you want to add, click \"Sync favorites\" in the top right first, then come back.",
         "片单": "Playlist",
         "确定清空{0}的全部 {1} 位女优收藏？此操作不可撤销。": "Clear all {1} actress favorites for {0}? This cannot be undone.",
-        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "Click a source name to search the current code; \"Apply\" loads it on screen and \"Download\" saves it locally. SubHD / JavSub only provide detail pages (the button reads \"Open\").<br>If a subtitle name is truncated, drag the hatched handle at the bottom-right to widen or heighten the panel; double-click to reset.",
+        "点源名即按当前番号搜索；「预览」看内容，「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "Click a source name to search the current code; \"Preview\" shows the content, \"Apply\" loads it on screen and \"Download\" saves it locally. SubHD / JavSub only provide detail pages (the button reads \"Open\").<br>If a subtitle name is truncated, drag the hatched handle at the bottom-right to widen or heighten the panel; double-click to reset.",
         "JavDB 网页端启用了 Cloudflare 人机验证，暂时无法在站内解析影单影片，请直接前往原站浏览。": "JavDB's site has Cloudflare human verification enabled, so its list videos can't be parsed in-page right now. Please browse the source site directly.",
         "保存设置：把当前所有开关与数值写入浏览器存储，下次打开自动恢复。重置位置：面板回到左上角默认位置。": "Save settings: writes every toggle and value to browser storage and restores them next time. Reset position: returns the panel to the default top-left spot.",
-        "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文会自动刷新一次页面": "Switching takes effect immediately and translates the rendered UI in place; switching back to Simplified Chinese reloads the page once.",
         "音频增益按站点独立保存；设备路由需浏览器支持 setSinkId。": "Audio gain is saved per site; device routing requires browser support for setSinkId.",
         "同一部作品同框即连线，线越粗合作越多；点节点可在海报墙筛选": "Two actresses in the same work are linked, and thicker lines mean more collaborations; click a node to filter the poster wall.",
         "例如：FC2, SIRO, LUXU（逗号或换行分隔）": "e.g. FC2, SIRO, LUXU (separate with commas or newlines)",
@@ -3203,17 +3110,12 @@
         "海报墙": "Poster wall",
         "上次同步": "Last sync",
         "数据仅存本机": "Data stays on this device",
-        "共 0 页": "0 pages",
         "全部影片": "All titles",
         "已识别 {0} 部": "{0} titles identified",
-        "{0} 月": "Month {0}",
         "{0}月": "{0}",
-        "最近 {0} 个月的新增节奏": "New titles over the last {0} months",
         "累计 {0} 小时": "{0} hours total",
-        "累计 {0} 部": "{0} titles in total",
         "共 {0} 页": "{0} pages",
         "共 {0} 部": "{0} titles",
-        "暂停中": "Paused",
         "第 {0} 页": "Page {0}",
         "{0} 部新片": "{0} new releases",
         "{0} 小时": "{0} h",
@@ -3222,22 +3124,6 @@
         "{0} 天前": "{0} days ago",
         "{0} 小时前": "{0} hours ago",
         "{0} 分钟前": "{0} minutes ago",
-        "1月": "Jan",
-        "2月": "Feb",
-        "3月": "Mar",
-        "4月": "Apr",
-        "5月": "May",
-        "6月": "Jun",
-        "7月": "Jul",
-        "8月": "Aug",
-        "9月": "Sep",
-        "10月": "Oct",
-        "11月": "Nov",
-        "12月": "Dec",
-        "所以": "So",
-        "多人": "Multiple",
-        "👉 稍后重试；若持续失败，请手动打开站点片单页确认能正常访问": "👉 Retry later; if it keeps failing, open the site’s playlist page manually to confirm it loads",
-        "单人": "Single",
         "检查 {0} 个关注，发现 {1} 部新片": "Checked {0} follows, found {1} new releases",
         "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文同样即时还原，不会刷新页面": "Applies immediately: already-rendered text is translated in place, and switching back to Chinese restores it just as fast without a page reload",
         "打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "Open any Jable actress page and click “Favorite actress” to the right of the name.",
@@ -3248,22 +3134,12 @@
         "还没有收藏。打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "Nothing favorited yet. Open any Jable actress page and click “Favorite actress” next to the name.",
         "还没有收藏。点上方「重新同步收藏页」，在弹出的 123AV「我的女优」页里登录后，脚本会自动同步。": "Nothing favorited yet. Click “Re-sync favorites page” above, sign in on the 123AV page that opens, and the script syncs automatically.",
         "还没有收藏。点上方「重新同步收藏页」，在弹出的 MissAV 收藏页里登录后，脚本会自动同步。": "Nothing favorited yet. Click “Re-sync favorites page” above, sign in on the MissAV page that opens, and the script syncs automatically.",
-        "再同步收藏页": "Re-sync favorites page",
         "全部时长": "All durations",
-        "≥ 5 分钟": "≥ 5 min",
-        "≥ 10 分钟": "≥ 10 min",
-        "≥ 20 分钟": "≥ 20 min",
-        "≥ 30 分钟": "≥ 30 min",
-        "≥ 60 分钟": "≥ 60 min",
         "项脚本缓存，约": " script cache entries, about ",
         "清除后下次进入详情页会重新抓取。": " they are re-fetched the next time you open a detail page.",
         "当前站点有": "This site has ",
-        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。": "Clicking a source name searches by the current code; “Apply” loads it, “Download” saves it locally. SubHD / JavSub only open detail pages (button reads “Open”).",
+        "点源名即按当前番号搜索；「预览」看内容，「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。": "Clicking a source name searches by the current code; “Preview” shows the content, “Apply” loads it, “Download” saves it locally. SubHD / JavSub only open detail pages (button reads “Open”).",
         "字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "If a subtitle name is cut off, drag the hatched handle in the bottom-right corner to widen it; double-click to reset.",
-        "全量画像": "Full profile",
-        "全量畫像": "Full profile",
-        "观影画像": "Viewing profile",
-        "观风陋习": "Habits",
         "专注品味鉴赏家": "Focused Connoisseur",
         "暗夜沉浸品鉴家": "Midnight Immersive",
         "晚间深度鉴赏者": "Evening Deep Diver",
@@ -3294,17 +3170,10 @@
         "多元厂牌": "Mixed studios",
         "常驻": "mostly ",
         "题材基因": "Genre DNA",
-        "观看节律洞察": "Viewing rhythm",
-        "品味忠诚度": "Taste loyalty",
-        "喜欢的口味": "Taste range",
-        "总计观看数量": "Total videos watched",
-        "有效观看时长": "Effective watch time",
         "小时": "h",
         "近 30 天": "Last 30 days",
         "近 7 天": "Last 7 days",
         "观影行为数据大屏": "Watch behaviour dashboard",
-        "观看节律热力图 (近 365 天)": "Viewing rhythm heatmap (last 365 days)",
-        "按播放位置排序，点卡片可从断点继续": "Sorted by playback position; click a card to resume from where you left off",
         "当前站点有 {0} 项脚本缓存，约 {1}；清除后下次进入详情页会重新抓取。": "This site has {0} script cache entries, about {1}; they are re-fetched the next time you open a detail page.",
         "共 {0} 部 · 已显示 {1} 部": "{0} titles · showing {1}",
         "已显示 {0} / 共 {1} 条短评": "Showing {0} of {1} reviews",
@@ -3380,7 +3249,6 @@
         "过滤已暂停，点击开启": "Filtering paused, click to enable",
         "出演作品": "Titles appeared in",
         "作品列表": "Title list",
-        "过滤条已隐藏，可在面板「内容过滤与屏蔽」中重新显示": "Filter bar hidden; turn it back on under “Content filter & blocking” in the panel",
         "登录失败": "Sign-in failed",
         "⚠️ 自动登录：账号或密码为空": "⚠️ Auto sign-in: username or password is empty",
         "需要完成人机验证：请在页面右上角手动登录一次": "Human verification required: sign in manually once at the top-right of the page",
@@ -3492,7 +3360,6 @@
         "{0} 部": "{0} videos",
         "本地没有收藏缓存，先到 {0} 打开一次收藏大屏并同步": "No local favorites cache — open the favorites dashboard on {0} and sync once first",
         "在大屏里合并显示其他站点收藏": "Show other sites' favorites in this dashboard",
-        "勾选后，大屏的海报墙、筛选和统计会把其他站点收藏的影片一起显示（同一番号只出现一次），并标注来源站点。只影响本机显示，不会改动其他站点。": "When on, the poster wall, filters and stats also include favorites from other sites (each title shown once, tagged with its source site). Display only — nothing on other sites is changed.",
         "进度": "Progress",
         "合并显示": "Merged view",
         "女优：{0}": "Actress: {0}",
@@ -3516,7 +3383,6 @@
         "没有需要加入的新影片": "No new videos to add",
         "开始跨站同步：{0}": "Starting cross-site sync: {0}",
         "正在加入 {0} / {1}": "Adding {0} / {1}",
-        "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 失败 {2} 部": "Cross-site sync done: added {0}, skipped {1}, failed {2}",
         "遇到站点验证会自动暂停": "Pauses automatically if a site challenge appears",
         "遇到站点验证时建议先完成验证，再重新点「跨站同步」只补剩余部分": "Complete the site challenge, then run Cross-site sync again to add the remaining ones",
         "无法读取详情页": "Cannot read the detail page",
@@ -3700,7 +3566,34 @@
         "🧭 123AV 收藏共 {0} 页": "🧭 123AV favorites: {0} pages",
         "🪟 后台已打开收藏页，首屏 {0} 条": "🪟 Opened favorites page in background: {0} items on first screen",
         "↪️ 按分页链接加载第 {0} 页": "↪️ Loading page {0} via pagination link",
-        "✅ 已接管站内翻页响应（第 {0} 页）": "✅ Captured in-site pagination response (page {0})"
+        "✅ 已接管站内翻页响应（第 {0} 页）": "✅ Captured in-site pagination response (page {0})",
+        "1月": "Jan",
+        "2月": "Feb",
+        "3月": "Mar",
+        "4月": "Apr",
+        "5月": "May",
+        "6月": "Jun",
+        "7月": "Jul",
+        "8月": "Aug",
+        "9月": "Sep",
+        "10月": "Oct",
+        "11月": "Nov",
+        "12月": "Dec",
+        "预览": "Preview",
+        "已预览": "Previewed",
+        "预览字幕内容": "Preview subtitle content",
+        "已预览，点击可再次查看": "Previewed — click to view again",
+        "该格式暂不支持预览": "Preview is not available for this format",
+        "时长 {0}": "Duration {0}",
+        "字幕预览": "Subtitle preview",
+        "关闭字幕预览": "Close subtitle preview",
+        "上一个": "Previous",
+        "下一个": "Next",
+        "字幕文件地址为空": "Subtitle file URL is empty",
+        "网络错误，无法获取字幕文件": "Network error: unable to fetch the subtitle file",
+        "字幕内容为空": "Subtitle content is empty",
+        "👁️ 正在读取字幕预览{0}…": "👁️ Loading subtitle preview{0}…",
+        "❌ 字幕预览失败: {0}": "❌ Subtitle preview failed: {0}"
         },
         ja: {
         "播放": "再生",
@@ -3730,17 +3623,13 @@
         "默认": "デフォルト",
         "自定义": "カスタム",
         "开启": "オン",
-        "关闭：": "オフ",
         "成功": "成功",
         "失败": "失敗",
         "完成": "完了",
-        "进行中": "進行中",
         "已启用": "有効",
-        "已禁用": "無効",
         "取消收藏": "お気に入り解除",
         "收藏": "お気に入り",
         "删除片单": "プレイリストを削除",
-        "清空片单": "プレイリストをクリア",
         "新建": "新規",
         "新建片单": "新規プレイリスト",
         "重命名": "名前を変更",
@@ -3748,12 +3637,8 @@
         "加入片单": "プレイリストに追加",
         "导出本片单": "プレイリストを書き出す",
         "播放设置": "再生設定",
-        "字幕设置": "字幕設定",
         "音量设置": "音量設定",
-        "过滤设置": "フィルター設定",
-        "情报设置": "情報設定",
         "追番关注": "フォロー",
-        "设置与外观": "設定と外観",
         "字幕": "字幕",
         "音量": "音量",
         "过滤": "フィルター",
@@ -3763,85 +3648,28 @@
         "倍速": "再生速度",
         "按住加速": "長押しで加速",
         "双击跳转": "ダブルタップで移動",
-        "跳转秒数": "移動秒数",
-        "记住播放位置": "再生位置を記憶",
         "断点续播": "続きから再生",
-        "自动连播": "自動再生",
-        "循环播放": "ループ",
-        "单集循环": "1本リピート",
-        "列表循环": "全件リピート",
-        "随机播放": "シャッフル",
-        "顺序播放": "順番に再生",
         "区间循环": "区間リピート",
-        "设置起点": "開始位置を設定",
-        "设置终点": "終了位置を設定",
-        "清除区间": "区間を解除",
         "全屏": "全画面",
         "画中画": "ピクチャ・イン・ピクチャ",
         "网页全屏": "ページ全画面",
-        "影院模式": "シアターモード",
-        "截图": "スクリーンショット",
-        "录制": "録画",
-        "镜像": "ミラー",
-        "旋转": "回転",
-        "倍速播放": "倍速再生",
-        "恢复默认": "初期値に戻す",
-        "图片增强": "画像補強",
-        "画面缩放": "ズーム",
-        "亮度": "明るさ",
-        "对比度": "コントラスト",
-        "饱和度": "彩度",
         "锐化": "シャープ",
-        "画面旋转": "回転",
-        "水平翻转": "左右反転",
-        "垂直翻转": "上下反転",
-        "字幕开关": "字幕",
-        "字幕大小": "字幕サイズ",
-        "字幕位置": "字幕位置",
-        "时间偏移": "タイミング調整",
-        "提前": "早める",
-        "延后": "遅らせる",
         "加载本地": "ローカルを読み込む",
         "清除字幕": "字幕をクリア",
         "字幕源": "字幕ソース",
-        "字幕名称": "字幕名",
-        "匹配字幕": "字幕を検索",
         "下载字幕": "字幕をダウンロード",
         "双语字幕": "二言語字幕",
-        "字幕描边": "字幕の縁取り",
-        "字幕背景": "字幕の背景",
         "音频增益": "音声ゲイン",
-        "声道模式": "チャンネルモード",
-        "双声道": "ステレオ",
-        "单声道": "モノラル",
-        "左声道": "左チャンネル",
-        "右声道": "右チャンネル",
         "音量增强": "音量ブースト",
         "输出设备": "出力デバイス",
-        "静音": "ミュート",
-        "取消静音": "ミュート解除",
-        "启用过滤": "フィルターを有効化",
         "过滤已开启": "フィルター有効",
-        "过滤已关闭": "フィルター無効",
         "黑名单": "ブラックリスト",
-        "女优屏蔽": "女優ブロック",
-        "题材屏蔽": "ジャンルブロック",
-        "番号屏蔽": "品番ブロック",
-        "已屏蔽": "ブロック済み",
-        "显示已屏蔽": "ブロック済みを表示",
-        "隐藏已屏蔽": "ブロック済みを隠す",
-        "添加规则": "ルールを追加",
-        "规则列表": "ルール一覧",
         "逗号或换行分隔": "カンマまたは改行で区切る",
-        "全部時間": "全期間",
-        "已觀看": "視聴済み",
-        "黑名單": "ブラックリスト",
         "影片信息": "作品情報",
         "女优信息": "女優情報",
         "番号": "品番",
         "标题": "タイトル",
         "时长": "再生時間",
-        "发行日期": "配信日",
         "发行商": "メーカー",
         "厂牌": "レーベル",
         "系列": "シリーズ",
@@ -3855,12 +3683,8 @@
         "评论": "コメント",
         "剧照": "スチル",
         "影单": "リスト",
-        "关联作品": "関連作品",
-        "相似影片": "類似作品",
         "复制番号": "品番をコピー",
         "在 JavDB 搜索该番号": "JavDB で検索",
-        "在 JavBus 搜索": "JavBus で検索",
-        "打开原站": "元サイトを開く",
         "数据大屏": "ダッシュボード",
         "影片收藏大屏": "お気に入りダッシュボード",
         "收藏总数": "お気に入り総数",
@@ -3869,7 +3693,6 @@
         "补全": "補完",
         "批量选择": "複数選択",
         "全选": "すべて選択",
-        "取消全选": "選択解除",
         "加载更多": "さらに読み込む",
         "没有匹配的影片": "一致する作品がありません",
         "还没有收藏数据": "お気に入りがまだありません",
@@ -3885,25 +3708,16 @@
         "点此批量归类": "タップして分類",
         "还有未归类": "未分類の作品",
         "片单管理：重命名或删除": "プレイリスト：名前変更または削除",
-        "只看片单内": "プレイリスト内のみ",
-        "清除筛选": "フィルター解除",
         "已追番": "フォロー中",
         "关注本页": "このページをフォロー",
         "取消关注": "フォロー解除",
         "收藏女优": "女優をお気に入り",
-        "全部已读": "すべて既読",
-        "有新作品": "新着あり",
-        "追番列表": "フォロー一覧",
-        "批量管理": "一括管理",
         "重新同步收藏页": "お気に入りページを再同期",
         "重新抓取": "再取得",
         "女优收藏": "女優お気に入り",
         "女优资料": "女優プロフィール",
-        "作品数量": "作品数",
-        "出道年份": "デビュー年",
         "生日": "誕生日",
         "身高": "身長",
-        "三围": "スリーサイズ",
         "罩杯": "カップ",
         "刚刚": "たった今",
         "分钟前": "分前",
@@ -3915,8 +3729,6 @@
         "已看完": "視聴済み",
         "观看中": "視聴中",
         "未观看": "未視聴",
-        "加载中": "読み込み中",
-        "处理中": "処理中",
         "准备中": "準備中",
         "已完成": "完了",
         "共": "合計",
@@ -3931,16 +3743,12 @@
         "主题": "テーマ",
         "外观": "外観",
         "语言": "言語",
-        "透明度": "不透明度",
-        "模糊": "ぼかし",
-        "紧凑模式": "コンパクトモード",
         "面板宽度": "パネル幅",
         "保存设置": "設定を保存",
         "重置位置": "位置をリセット",
         "本站": "このサイト",
         "站外": "外部",
         "简体中文": "簡体字中国語",
-        "英语": "英語",
         "日语": "日本語",
         "JavBus 影片": "JavBus 作品",
         "JavDB 收录": "JavDB 収録",
@@ -4171,7 +3979,6 @@
         "随机一部": "ランダム再生",
         "隐藏已看": "視聴済みを隠す",
         "隐藏已看过的视频": "視聴済み作品を隠す",
-        "隐藏过滤条": "フィルターバーを隠す",
         "面板外观": "パネルの外観",
         "音量 {0}": "音量 {0}",
         "音量增益": "音量ゲイン",
@@ -4213,13 +4020,11 @@
         "✅ 同步完成：{0} · 库内共 {1} 部": "✅ 同期完了：{0} · ライブラリ合計 {1} 本",
         "✅ 当前没有待补全的条目": "✅ 補完が必要な項目はありません",
         "✅ 收藏列表完成：{0} 条": "✅ お気に入り一覧完了：{0} 件",
-        "✅ 站点片单读取完成：{0} 个": "✅ サイトのプレイリスト読み込み完了：{0} 件",
         "✨ 开始补全：{0} / {1} 个番号（只走站内详情页）": "✨ 補完開始：{0} / {1} 品番（サイト内の詳細ページのみ）",
         "✨ 没有需要补全的番号": "✨ 補完が必要な品番はありません",
         "❌ {0}出错：{1}": "❌ {0} でエラー：{1}",
         "仅 Wi-Fi / 宽带下生效": "Wi-Fi / ブロードバンド接続時のみ有効",
         "从 JSON 恢复女优收藏（同名合并，不会删除现有条目）": "JSON から女優お気に入りを復元（同名は統合、既存項目は削除しません）",
-        "从站点拉取「我的片单」，导入为站点片单": "サイトの「マイプレイリスト」を取得して取り込みます",
         "关掉则回到系统默认输出（不影响增益）": "オフにするとシステム既定の出力に戻ります（ゲインには影響しません）",
         "关闭后不再抓取与显示情报面板": "オフにすると情報パネルの取得と表示を停止します",
         "关闭后所有过滤与屏蔽立即失效": "オフにするとフィルターとブロックが即座に無効になります",
@@ -4234,7 +4039,6 @@
         "压缩行高与间距，一屏放下更多设置": "行間と余白を詰めて、1 画面に多くの設定を表示",
         "双击视频左/右两侧前后 10 秒，双击中间播放或暂停": "左右のダブルタップで 10 秒移動、中央のダブルタップで再生/一時停止",
         "取消标题截断，列表与海报墙显示完整片名": "タイトルを省略せず、リストとポスターに完全表示",
-        "另一个站点请到它自己的页面打开本大屏，两份数据互不影响": "もう一方のサイトではそのサイトのページでこの画面を開いてください。データは互いに独立しています",
         "只从当前片单移出，不取消收藏": "このプレイリストからのみ外し、お気に入りは解除しません",
         "只清空当前站点的已看标记，不影响另一个站点": "このサイトの視聴済みマークのみ消去します",
         "可检查浏览器的麦克风权限": "ブラウザのマイク権限を確認できます",
@@ -4302,7 +4106,6 @@
         "留空自动识别，或粘贴收藏/片单地址": "空欄で自動認識、またはお気に入り / プレイリストの URL を貼り付け",
         "确定从{0}收藏中移除选中的 {1} 位女优？": "{0} のお気に入りから選択した {1} 名を削除しますか？",
         "确定删除 {0} 条已不在收藏中的条目吗？\n只影响本站数据。": "お気に入りにない {0} 件を削除しますか？\nこのサイトのデータのみに影響します。",
-        "确定清空{0}的全部 {1} 位女优收藏？此操作无法撤销。": "{0} の女優お気に入り {1} 名をすべて消去しますか？この操作は取り消せません。",
         "确定要移除番号 {0} 的观看记录吗？": "品番 {0} の視聴記録を削除しますか？",
         "粘贴演员/导演/题材/厂商/系列页面链接": "女優 / 監督 / ジャンル / メーカー / シリーズのページ URL を貼り付け",
         "获取影单影片列表超时或失败。": "リスト作品の取得がタイムアウトまたは失敗しました。",
@@ -4329,7 +4132,6 @@
         "📤 开始同步「{0}」：待加入 {1} 部": "📤 「{0}」の同期開始：{1} 本を追加予定",
         "📥 已读取片单「{0}」：{1} 部": "📥 プレイリスト「{0}」を読み込み：{1} 本",
         "📥 当前站点没有片单功能": "📥 このサイトにはプレイリスト機能がありません",
-        "📥 正在读取站点片单…": "📥 サイトのプレイリストを読み込み中…",
         "ℹ️ 检测到站点限流/验证（{0}），已自动降速为串行模式": "ℹ️ サイトの制限・認証を検出（{0}）、直列モードに自動切替しました",
         "⏳ 站点片单正在同步中，请稍候…": "⏳ サイトのプレイリストを同期中です。しばらくお待ちください…",
         "🔄 正在全量刷新片单「{0}」…": "🔄 プレイリスト「{0}」を全件更新中…",
@@ -4392,7 +4194,6 @@
         "发现 {0} 个重复番号（多出 {1} 条），可能是不同语言路径的同一部": "重複品番 {0} 件（{1} 件多い）を検出しました。言語別パスの同一作品の可能性があります",
         "取消收藏{0}：成功 {1} · 失败 {2} · 未处理 {3}": "お気に入り解除 {0}：成功 {1} · 失敗 {2} · 未処理 {3}",
         "只从大屏移除，并加入忽略列表（不影响站点收藏，同步也不再收录）": "ダッシュボードからのみ削除し、無視リストに追加します（サイトのお気に入りには影響せず、同期でも取り込みません）",
-        "只统计 {0} 的收藏，数据只保存在本机（GM 存储），不会上传": "{0} のお気に入りのみを集計します。データは本機（GM ストレージ）にのみ保存され、アップロードされません",
         "同步片单{0}：成功 {1} · 失败 {2} · 未处理 {3}": "プレイリスト同期 {0}：成功 {1} · 失敗 {2} · 未処理 {3}",
         "周{0} {1}:00 - {2}:59：{3} 部 · {4}": "{0} {1}:00〜{2}:59 · {3} 本 · {4}",
         "把收藏的名称、缩略图、番号、女优、类型、发行商批量打包下载到本地": "お気に入りのタイトル・サムネイル・品番・女優・ジャンル・メーカーを一括でローカルにダウンロードします",
@@ -4420,10 +4221,9 @@
         "；如果大屏里找不到想加的影片，请先点右上角「同步收藏」再回来操作。": "。追加したい作品が見つからない場合は、右上の「お気に入りを同期」を押してから戻って操作してください。",
         "片单": "プレイリスト",
         "确定清空{0}的全部 {1} 位女优收藏？此操作不可撤销。": "{0} の女優お気に入り {1} 名をすべて消去しますか？この操作は取り消せません。",
-        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "ソース名をクリックすると現在の品番で検索します。「適用」で表示、「ダウンロード」でローカルに保存します。SubHD / JavSub は詳細ページのみ提供します（ボタンは「開く」）。<br>字幕名が省略されている場合は、右下の斜線ハンドルをドラッグして幅や高さを広げられます。ダブルクリックでリセットします。",
+        "点源名即按当前番号搜索；「预览」看内容，「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "ソース名をクリックすると現在の品番で検索します。「プレビュー」で内容を表示、「適用」で読み込み、「ダウンロード」でローカルに保存します。SubHD / JavSub は詳細ページのみ提供します（ボタンは「開く」）。<br>字幕名が省略されている場合は、右下の斜線ハンドルをドラッグして幅や高さを広げられます。ダブルクリックでリセットします。",
         "JavDB 网页端启用了 Cloudflare 人机验证，暂时无法在站内解析影单影片，请直接前往原站浏览。": "JavDB のサイトでは Cloudflare の人間確認が有効なため、現在このページ内でリスト作品を解析できません。元サイトで直接ご覧ください。",
         "保存设置：把当前所有开关与数值写入浏览器存储，下次打开自动恢复。重置位置：面板回到左上角默认位置。": "設定を保存：現在のすべてのスイッチと数値をブラウザに保存し、次回起動時に自動で復元します。位置をリセット：パネルを左上の既定位置に戻します。",
-        "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文会自动刷新一次页面": "切り替えるとすぐに反映され、表示済みの画面はその場で翻訳されます。簡体字中国語に戻すとページが 1 回再読み込みされます。",
         "音频增益按站点独立保存；设备路由需浏览器支持 setSinkId。": "音声ゲインはサイトごとに保存されます。デバイスのルーティングには setSinkId へのブラウザ対応が必要です。",
         "同一部作品同框即连线，线越粗合作越多；点节点可在海报墙筛选": "同じ作品に共演すると線で結ばれ、線が太いほど共演が多いことを示します。ノードをクリックするとポスターウォールで絞り込めます。",
         "例如：FC2, SIRO, LUXU（逗号或换行分隔）": "例：FC2, SIRO, LUXU（カンマまたは改行で区切る）",
@@ -4795,17 +4595,12 @@
         "海报墙": "ポスターウォール",
         "上次同步": "前回の同期",
         "数据仅存本机": "データはこの端末のみ",
-        "共 0 页": "0 ページ",
         "全部影片": "すべての作品",
         "已识别 {0} 部": "{0} 本を認識",
-        "{0} 月": "{0}月",
         "{0}月": "{0}月",
-        "最近 {0} 个月的新增节奏": "直近 {0} か月の追加ペース",
         "累计 {0} 小时": "累計 {0} 時間",
-        "累计 {0} 部": "累計 {0} 本",
         "共 {0} 页": "{0} ページ",
         "共 {0} 部": "{0} 本",
-        "暂停中": "一時停止中",
         "第 {0} 页": "{0} ページ",
         "{0} 部新片": "{0} 本の新作",
         "{0} 小时": "{0} 時間",
@@ -4814,22 +4609,6 @@
         "{0} 天前": "{0} 日前",
         "{0} 小时前": "{0} 時間前",
         "{0} 分钟前": "{0} 分前",
-        "1月": "1月",
-        "2月": "2月",
-        "3月": "3月",
-        "4月": "4月",
-        "5月": "5月",
-        "6月": "6月",
-        "7月": "7月",
-        "8月": "8月",
-        "9月": "9月",
-        "10月": "10月",
-        "11月": "11月",
-        "12月": "12月",
-        "所以": "つまり",
-        "多人": "多人",
-        "👉 稍后重试；若持续失败，请手动打开站点片单页确认能正常访问": "👉 後で再試行してください。繰り返し失敗する場合は、サイトのプレイリストページを手動で開いて表示できるか確認してください",
-        "单人": "単体",
         "检查 {0} 个关注，发现 {1} 部新片": "{0} 件をフォロー確認、{1} 本の新作を発見",
         "切换语言后立即生效，已渲染的界面会就地翻译；切回简体中文同样即时还原，不会刷新页面": "切り替えは即時反映されます。描画済みのテキストはその場で翻訳され、簡体字中国語に戻すときも再読み込みなしで即座に復元されます",
         "打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "Jable の女優ページを開き、女優名の右にある「女優をお気に入り」をクリックしてください。",
@@ -4840,22 +4619,12 @@
         "还没有收藏。打开任意 Jable 女优页，点女优名右侧的「收藏女优」即可加入。": "まだお気に入りがありません。Jable の女優ページで女優名の右の「女優をお気に入り」をクリックしてください。",
         "还没有收藏。点上方「重新同步收藏页」，在弹出的 123AV「我的女优」页里登录后，脚本会自动同步。": "まだお気に入りがありません。上の「お気に入りページを再同期」をクリックし、開いた 123AV ページでログインすると自動同期されます。",
         "还没有收藏。点上方「重新同步收藏页」，在弹出的 MissAV 收藏页里登录后，脚本会自动同步。": "まだお気に入りがありません。上の「お気に入りページを再同期」をクリックし、開いた MissAV ページでログインすると自動同期されます。",
-        "再同步收藏页": "お気に入りページを再同期",
         "全部时长": "すべての再生時間",
-        "≥ 5 分钟": "≥ 5 分",
-        "≥ 10 分钟": "≥ 10 分",
-        "≥ 20 分钟": "≥ 20 分",
-        "≥ 30 分钟": "≥ 30 分",
-        "≥ 60 分钟": "≥ 60 分",
         "项脚本缓存，约": " 件のスクリプトキャッシュ、約",
         "清除后下次进入详情页会重新抓取。": " 削除後は次に詳細ページを開いたときに再取得します。",
         "当前站点有": "このサイトには ",
-        "点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。": "ソース名をクリックすると現在の品番で検索します。「適用」で読み込み、「ダウンロード」でローカル保存。SubHD / JavSub は詳細ページのみ（ボタンは「開く」）。",
+        "点源名即按当前番号搜索；「预览」看内容，「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。": "ソース名をクリックすると現在の品番で検索します。「プレビュー」で内容を表示、「適用」で読み込み、「ダウンロード」でローカル保存。SubHD / JavSub は詳細ページのみ（ボタンは「開く」）。",
         "字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。": "字幕名が切れている場合は右下の斜線ハンドルをドラッグして幅と高さを広げ、ダブルクリックで元に戻せます。",
-        "全量画像": "全体プロフィール",
-        "全量畫像": "全体プロフィール",
-        "观影画像": "視聴プロフィール",
-        "观风陋习": "視聴傾向",
         "专注品味鉴赏家": "こだわり鑑賞家",
         "暗夜沉浸品鉴家": "深夜の没入派",
         "晚间深度鉴赏者": "夜の深掘り派",
@@ -4886,17 +4655,10 @@
         "多元厂牌": "多彩なメーカー",
         "常驻": "常連 ",
         "题材基因": "ジャンル DNA",
-        "观看节律洞察": "視聴リズム",
-        "品味忠诚度": "好みの一貫性",
-        "喜欢的口味": "好みの幅",
-        "总计观看数量": "総視聴本数",
-        "有效观看时长": "実効視聴時間",
         "小时": "時間",
         "近 30 天": "過去 30 日",
         "近 7 天": "過去 7 日",
         "观影行为数据大屏": "視聴行動ダッシュボード",
-        "观看节律热力图 (近 365 天)": "視聴リズムヒートマップ（過去 365 日）",
-        "按播放位置排序，点卡片可从断点继续": "再生位置順。カードをクリックすると続きから再生します",
         "当前站点有 {0} 项脚本缓存，约 {1}；清除后下次进入详情页会重新抓取。": "このサイトには {0} 件のスクリプトキャッシュ、約 {1} あります。削除後は次に詳細ページを開いたときに再取得します。",
         "共 {0} 部 · 已显示 {1} 部": "全 {0} 本 · {1} 本を表示",
         "已显示 {0} / 共 {1} 条短评": "レビュー {0} / {1} 件を表示",
@@ -4972,7 +4734,6 @@
         "过滤已暂停，点击开启": "フィルター停止中。クリックで有効化",
         "出演作品": "出演作品",
         "作品列表": "作品リスト",
-        "过滤条已隐藏，可在面板「内容过滤与屏蔽」中重新显示": "フィルターバーは非表示です。パネルの「コンテンツフィルター」から再表示できます",
         "登录失败": "ログイン失敗",
         "⚠️ 自动登录：账号或密码为空": "⚠️ 自動ログイン：ユーザー名またはパスワードが空です",
         "需要完成人机验证：请在页面右上角手动登录一次": "人認証が必要です。ページ右上から一度手動でログインしてください",
@@ -5084,7 +4845,6 @@
         "{0} 部": "{0} 件",
         "本地没有收藏缓存，先到 {0} 打开一次收藏大屏并同步": "ローカルにお気に入りキャッシュがありません。先に {0} でお気に入りダッシュボードを開いて同期してください",
         "在大屏里合并显示其他站点收藏": "ダッシュボードに他サイトのお気に入りも統合表示する",
-        "勾选后，大屏的海报墙、筛选和统计会把其他站点收藏的影片一起显示（同一番号只出现一次），并标注来源站点。只影响本机显示，不会改动其他站点。": "オンにすると、ポスターウォール・絞り込み・統計に他サイトのお気に入りも表示されます（同じ品番は 1 件のみ、取得元サイトを表示）。表示のみの変更で、他サイトは変更されません。",
         "进度": "進捗",
         "合并显示": "統合表示",
         "女优：{0}": "女優：{0}",
@@ -5108,7 +4868,6 @@
         "没有需要加入的新影片": "追加が必要な作品はありません",
         "开始跨站同步：{0}": "クロスサイト同期を開始：{0}",
         "正在加入 {0} / {1}": "追加中 {0} / {1}",
-        "跨站同步完成：加入 {0} 部 · 跳过 {1} 部 · 失败 {2} 部": "クロスサイト同期完了：追加 {0} 件・スキップ {1} 件・失敗 {2} 件",
         "遇到站点验证会自动暂停": "サイトの検証が表示されたら自動で一時停止します",
         "遇到站点验证时建议先完成验证，再重新点「跨站同步」只补剩余部分": "サイト検証を完了してから、もう一度「クロスサイト同期」を押すと残りだけ追加できます",
         "无法读取详情页": "詳細ページを読み取れません",
@@ -5292,7 +5051,34 @@
         "🧭 123AV 收藏共 {0} 页": "🧭 123AV お気に入り：全 {0} ページ",
         "🪟 后台已打开收藏页，首屏 {0} 条": "🪟 バックグラウンドでお気に入りページを開きました：初回 {0} 件",
         "↪️ 按分页链接加载第 {0} 页": "↪️ ページ送りリンクで {0} ページ目を読み込み",
-        "✅ 已接管站内翻页响应（第 {0} 页）": "✅ サイト内のページ送り応答を取得（{0} ページ目）"
+        "✅ 已接管站内翻页响应（第 {0} 页）": "✅ サイト内のページ送り応答を取得（{0} ページ目）",
+        "1月": "1月",
+        "2月": "2月",
+        "3月": "3月",
+        "4月": "4月",
+        "5月": "5月",
+        "6月": "6月",
+        "7月": "7月",
+        "8月": "8月",
+        "9月": "9月",
+        "10月": "10月",
+        "11月": "11月",
+        "12月": "12月",
+        "预览": "プレビュー",
+        "已预览": "プレビュー済み",
+        "预览字幕内容": "字幕の内容をプレビュー",
+        "已预览，点击可再次查看": "プレビュー済み（クリックで再表示）",
+        "该格式暂不支持预览": "この形式はプレビューに対応していません",
+        "时长 {0}": "再生時間 {0}",
+        "字幕预览": "字幕プレビュー",
+        "关闭字幕预览": "字幕プレビューを閉じる",
+        "上一个": "前へ",
+        "下一个": "次へ",
+        "字幕文件地址为空": "字幕ファイルのURLが空です",
+        "网络错误，无法获取字幕文件": "ネットワークエラー：字幕ファイルを取得できません",
+        "字幕内容为空": "字幕の内容が空です",
+        "👁️ 正在读取字幕预览{0}…": "👁️ 字幕プレビューを読み込み中{0}…",
+        "❌ 字幕预览失败: {0}": "❌ 字幕プレビューの読み込みに失敗: {0}"
         }
     };
     let currentLang = (() => {
@@ -6205,6 +5991,7 @@
         bound: false,
         subtitleEl: null,
         subtitlePicker: null,
+        subtitlePreview: null,
         favoriteBackup: null,
         actressPage: null,
         actressWatchIndex: null,
@@ -7545,7 +7332,7 @@
         .avx-subtitle-picker-row.has-acts { display: flex; align-items: center; gap: 8px; padding: 7px 8px; }
         .avx-subtitle-picker-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; }
         .avx-subtitle-picker-acts { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; }
-        .avx-subtitle-picker-act { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: auto; height: 26px; min-width: 46px; padding: 0 9px; margin: 0; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; font: 600 12px/1 var(--av-font); letter-spacing: .2px; white-space: nowrap; text-shadow: none; cursor: pointer; appearance: none; -webkit-appearance: none; transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
+        .avx-subtitle-picker-act { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: auto; height: 26px; min-width: 42px; padding: 0 8px; margin: 0; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; font: 600 12px/1 var(--av-font); letter-spacing: .2px; white-space: nowrap; text-shadow: none; cursor: pointer; appearance: none; -webkit-appearance: none; transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
         .avx-subtitle-picker-act:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.32); color: #fff; }
         .avx-subtitle-picker-act.is-primary { background: rgba(96,165,250,.2); border-color: rgba(96,165,250,.45); color: #bfdbfe; }
         .avx-subtitle-picker-act.is-primary:hover { background: rgba(96,165,250,.34); border-color: rgba(96,165,250,.68); color: #fff; }
@@ -7558,6 +7345,28 @@
         .avx-subtitle-picker-grip:hover, .avx-subtitle-picker-grip.is-active { color: rgba(255,255,255,.85); }
         .avx-subtitle-picker-grip svg { display: block; pointer-events: none; }
         .avx-subtitle-picker.is-resizing { user-select: none; -webkit-user-select: none; }
+        .avx-subtitle-picker-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .avx-subtitle-picker-nameline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .avx-subtitle-picker-info .avx-subtitle-picker-name { flex: 0 1 auto; }
+        .avx-subtitle-picker-ext { flex: 0 0 auto; padding: 1px 6px; border: 1px solid rgba(255,255,255,.16); border-radius: 6px; background: rgba(255,255,255,.08); color: var(--avui-sub); font: 700 11px/1.3 var(--av-font); letter-spacing: .2px; }
+        .avx-subtitle-picker-meta { color: var(--avui-sub); font-size: 12px; line-height: 1.3; }
+        .avx-subtitle-picker-act.is-previewed { background: rgba(34,197,94,.2); border-color: rgba(74,222,128,.55); color: #86efac; }
+        .avx-subtitle-picker-act.is-previewed:hover { background: rgba(34,197,94,.32); border-color: rgba(74,222,128,.75); color: #dcfce7; }
+        .avx-subtitle-picker-act.is-previewed[disabled] { color: #86efac; }
+        .avx-subpreview-overlay { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+        .avx-subpreview-panel { display: flex; flex-direction: column; width: min(820px, 94vw); max-height: 86vh; overflow: hidden; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(22,24,32,.97); box-shadow: 0 20px 60px rgba(0,0,0,.6); color: #e6ecf7; outline: none; }
+        .avx-subpreview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.35); }
+        .avx-subpreview-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #93c5fd; font-size: 14px; font-weight: 700; }
+        .avx-subpreview-close { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; font: 700 15px/1 var(--av-font); cursor: pointer; touch-action: manipulation; }
+        .avx-subpreview-close:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.32); color: #fff; }
+        .avx-subpreview-pre { flex: 1 1 auto; min-height: 220px; max-height: 64vh; margin: 0; padding: 14px 16px; overflow: auto; overscroll-behavior: contain; background: #0d1117; color: #dce6f2; font: 12px/1.6 ui-monospace, Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-word; tab-size: 4; }
+        .avx-subpreview-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.25); }
+        .avx-subpreview-nav, .avx-subpreview-actions { display: flex; align-items: center; gap: 8px; }
+        .avx-subpreview-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 30px; min-width: 60px; padding: 0 12px; margin: 0; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; font: 600 12px/1 var(--av-font); white-space: nowrap; cursor: pointer; touch-action: manipulation; appearance: none; -webkit-appearance: none; transition: background-color .15s, border-color .15s, color .15s, opacity .15s; }
+        .avx-subpreview-btn:hover:enabled { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.32); color: #fff; }
+        .avx-subpreview-btn:disabled { opacity: .42; cursor: default; }
+        .avx-subpreview-download { background: rgba(96,165,250,.2); border-color: rgba(96,165,250,.45); color: #bfdbfe; }
+        .avx-subpreview-download:hover:enabled { background: rgba(96,165,250,.34); border-color: rgba(96,165,250,.68); color: #fff; }
         .av-audio-win { width: 322px; max-height: min(78vh, 560px); }
         .av-audio-site { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 4px; font-size: 12px; font-weight: 600; }
         .av-audio-site-name { color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -8244,7 +8053,13 @@
             .avx-subtitle-picker-row.has-acts { padding: 9px; gap: 6px; }
             .avx-subtitle-picker-name { max-width: none; }
             .avx-subtitle-picker-acts { gap: 6px; }
-            .avx-subtitle-picker-act { height: 30px; min-width: 52px; padding: 0 8px; font-size: 12px; }
+            .avx-subtitle-picker-act { height: 30px; min-width: 46px; padding: 0 7px; font-size: 12px; }
+            .avx-subtitle-picker-ext { padding: 1px 5px; font-size: 11px; }
+            .avx-subpreview-overlay { align-items: flex-end; padding: 8px; }
+            .avx-subpreview-panel { width: 100%; max-height: calc(100dvh - 16px); border-radius: 12px; }
+            .avx-subpreview-close { width: 40px; height: 40px; }
+            .avx-subpreview-pre { min-height: 160px; max-height: 58vh; }
+            .avx-subpreview-btn { height: 40px; min-width: 64px; }
             .custom-control-panel.avx2 .avx-note.av-sub-hint { font-size: 12px; line-height: 1.55; }
             .avx-subtitle-picker.is-resizable .avx-subtitle-picker-grip { width: 26px; height: 26px; padding: 0 4px 4px 0; }
             .avx-subtitle-picker.is-resizable .avx-subtitle-picker-body { padding-bottom: 28px; }
@@ -12192,7 +12007,7 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
             srcChips.appendChild(chip);
         }
         srcCard.appendChild(srcChips);
-        srcCard.appendChild(avxEl('div', 'avx-note av-sub-hint', t('点源名即按当前番号搜索；「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。')));
+        srcCard.appendChild(avxEl('div', 'avx-note av-sub-hint', t('点源名即按当前番号搜索；「预览」看内容，「应用」加载显示，「下载」存到本地。SubHD / JavSub 只给详情页（按钮为「打开」）。<br>字幕名被截断时，拖动右下角斜纹手柄可拉宽拉高，双击复位。')));
         subPane.appendChild(srcCard);
 
         const styleCard = avxCard(t('样式与时间轴'), t('按站点独立记忆'));
@@ -15040,7 +14855,12 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const list = JSON.parse(text)?.data ?? [];
         return list
             .filter(item => item?.url && SUPPORTED_SUBTITLE_EXT.test(item.url))
-            .map(item => ({ url: item.url, name: item.name || item.url.split('/').pop() || '未命名字幕' }));
+            .map(item => ({
+                url: item.url,
+                name: item.name || item.url.split('/').pop() || '未命名字幕',
+                ext: String(item.ext || '').replace(/^\./, '').trim().toLowerCase(),
+                duration: Number(item.duration) || 0
+            }));
     }
     async function fetchCatSubtitles(code) {
         const html = await gmRequest(`https://www.subtitlecat.com/index.php?search=${encodeURIComponent(code)}`, { timeout: 8000 });
@@ -16094,8 +15914,236 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         });
     }
     function closeSubtitlePicker() {
+        if (state.subtitlePreview) closeSubtitlePreview();
         state.subtitlePicker?.remove();
         state.subtitlePicker = null;
+    }
+    const SUBTITLE_PREVIEW_EXTS = ['srt', 'vtt', 'ass', 'ssa'];
+    const SUBTITLE_PREVIEW_CACHE_MAX = 8;
+    const subtitlePreviewCache = new Map();
+    const subtitlePreviewedKeys = new Set();
+    function subtitleItemExt(item) {
+        const raw = String(item && item.ext || '').replace(/^\./, '').trim().toLowerCase();
+        if (raw) return raw;
+        return subtitleExtFromName(item && (item.name || item.url || '')) || '';
+    }
+    function subtitlePreviewExt(item) {
+        if (!item || item.external) return '';
+        const ext = subtitleItemExt(item);
+        return SUBTITLE_PREVIEW_EXTS.includes(ext) ? ext : '';
+    }
+    function subtitleDurationLabel(ms) {
+        const total = Math.round(Number(ms) / 1000);
+        if (!Number.isFinite(total) || total <= 0) return '';
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        const seconds = total % 60;
+        const tail = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        return hours > 0 ? `${hours}:${tail}` : tail;
+    }
+    function subtitlePreviewKey(item) {
+        return `${item && item.url ? item.url : ''}\n${item && item.name ? item.name : ''}`;
+    }
+    function subtitlePreviewReady(item) {
+        return subtitlePreviewedKeys.has(subtitlePreviewKey(item));
+    }
+    function subtitlePreviewStyleButton(button, item) {
+        if (!button) return;
+        if (!subtitlePreviewReady(item)) {
+            button.classList.remove('is-previewed');
+            button.textContent = t('预览');
+            button.title = t('预览字幕内容');
+            return;
+        }
+        button.classList.add('is-previewed');
+        button.textContent = t('已预览');
+        button.title = t('已预览，点击可再次查看');
+    }
+    function markSubtitlePreviewed(button, item) {
+        subtitlePreviewedKeys.add(subtitlePreviewKey(item));
+        subtitlePreviewStyleButton(button, item);
+    }
+    function subtitlePreviewNumbered(text) {
+        const lines = String(text || '').split(/\r?\n/);
+        const width = String(lines.length).length;
+        return lines.map((line, index) => `${String(index + 1).padStart(width, ' ')}. ${line}`).join('\n');
+    }
+    async function fetchSubtitlePreviewText(item) {
+        const url = item && item.url;
+        if (!url) throw new Error(t('字幕文件地址为空'));
+        if (subtitlePreviewCache.has(url)) {
+            const cached = subtitlePreviewCache.get(url);
+            subtitlePreviewCache.delete(url);
+            subtitlePreviewCache.set(url, cached);
+            return cached;
+        }
+        const payload = await fetchSubtitlePayload(url);
+        if (payload === null) throw new Error(t('网络错误，无法获取字幕文件'));
+        const text = String(await decodeSubtitleBuffer(payload) || '');
+        if (!text.trim()) throw new Error(t('字幕内容为空'));
+        subtitlePreviewCache.set(url, text);
+        while (subtitlePreviewCache.size > SUBTITLE_PREVIEW_CACHE_MAX) {
+            const oldest = subtitlePreviewCache.keys().next().value;
+            subtitlePreviewCache.delete(oldest);
+        }
+        return text;
+    }
+    function closeSubtitlePreview() {
+        const pv = state.subtitlePreview;
+        if (!pv) return;
+        state.subtitlePreview = null;
+        try { pv.trap?.release(); } catch (error) { debugLog(error, 'subtitle-preview'); }
+        pv.overlay.remove();
+    }
+    async function previewSubtitleItem(entry, entries, index, button) {
+        if (!entry || !entry.item) return;
+        if (button && button.dataset.busy === '1') return;
+        if (button) {
+            button.dataset.busy = '1';
+            button.disabled = true;
+            button.textContent = t('读取中…');
+        }
+        log(tv('👁️ 正在读取字幕预览{0}…', [entry.item.name ? tv('：{0}', [entry.item.name]) : '']));
+        try {
+            const text = await fetchSubtitlePreviewText(entry.item);
+            if (button && !button.isConnected) return;
+            markSubtitlePreviewed(button, entry.item);
+            openSubtitlePreview(entries, index, text);
+        } catch (error) {
+            log(tv('❌ 字幕预览失败: {0}', [error.message]));
+        } finally {
+            if (button) {
+                button.dataset.busy = '';
+                button.disabled = false;
+                if (!button.classList.contains('is-previewed')) button.textContent = t('预览');
+            }
+        }
+    }
+    function openSubtitlePreview(entries, index, text) {
+        if (!Array.isArray(entries) || !entries.length) return;
+        const safeIndex = Math.max(0, Math.min(entries.length - 1, Number(index) || 0));
+        closeSubtitlePreview();
+        const entry = entries[safeIndex];
+        const overlay = document.createElement('div');
+        overlay.className = 'avx-subpreview-overlay';
+        const panel = document.createElement('div');
+        panel.className = 'avx-subpreview-panel';
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        panel.setAttribute('aria-label', t('字幕预览'));
+        const head = document.createElement('div');
+        head.className = 'avx-subpreview-head';
+        const titleEl = document.createElement('div');
+        titleEl.className = 'avx-subpreview-title';
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'avx-subpreview-close';
+        closeBtn.textContent = '✕';
+        closeBtn.title = t('关闭字幕预览');
+        closeBtn.setAttribute('aria-label', t('关闭字幕预览'));
+        head.append(titleEl, closeBtn);
+        const pre = document.createElement('pre');
+        pre.className = 'avx-subpreview-pre';
+        const foot = document.createElement('div');
+        foot.className = 'avx-subpreview-foot';
+        const nav = document.createElement('div');
+        nav.className = 'avx-subpreview-nav';
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'avx-subpreview-btn avx-subpreview-prev';
+        prevBtn.textContent = t('上一个');
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'avx-subpreview-btn avx-subpreview-next';
+        nextBtn.textContent = t('下一个');
+        nav.append(prevBtn, nextBtn);
+        const actions = document.createElement('div');
+        actions.className = 'avx-subpreview-actions';
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'avx-subpreview-btn avx-subpreview-download';
+        dlBtn.textContent = t('下载');
+        actions.appendChild(dlBtn);
+        foot.append(nav, actions);
+        panel.append(head, pre, foot);
+        overlay.appendChild(panel);
+        const pv = {
+            overlay, panel, titleEl, pre, prevBtn, nextBtn, dlBtn,
+            entries, index: safeIndex, text: String(text || ''), token: 0, trap: null,
+            code: getCurrentVideoID() || ''
+        };
+        state.subtitlePreview = pv;
+        const render = () => {
+            const current = pv.entries[pv.index];
+            if (!current) return;
+            const caption = current.item.name || '';
+            const heading = pv.code ? `${caption} · ${pv.code}` : caption;
+            titleEl.textContent = heading;
+            titleEl.title = heading;
+            pre.textContent = subtitlePreviewNumbered(pv.text);
+            pre.scrollTop = 0;
+            prevBtn.disabled = pv.index <= 0;
+            nextBtn.disabled = pv.index >= pv.entries.length - 1;
+        };
+        const loadAt = async target => {
+            if (target < 0 || target >= pv.entries.length || target === pv.index) return;
+            const token = (pv.token += 1);
+            const targetEntry = pv.entries[target];
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+            titleEl.textContent = (targetEntry.item.name || '') + ' · ' + t('读取中…');
+            try {
+                const nextText = await fetchSubtitlePreviewText(targetEntry.item);
+                if (state.subtitlePreview !== pv || pv.token !== token) return;
+                pv.index = target;
+                pv.text = nextText;
+                markSubtitlePreviewed(targetEntry.button, targetEntry.item);
+                render();
+            } catch (error) {
+                if (state.subtitlePreview !== pv || pv.token !== token) return;
+                render();
+                log(tv('❌ 字幕预览失败: {0}', [error.message]));
+            }
+        };
+        prevBtn.addEventListener('click', event => {
+            event.stopPropagation();
+            loadAt(pv.index - 1);
+        });
+        nextBtn.addEventListener('click', event => {
+            event.stopPropagation();
+            loadAt(pv.index + 1);
+        });
+        dlBtn.addEventListener('click', event => {
+            event.stopPropagation();
+            const current = pv.entries[pv.index];
+            if (current) downloadSubtitleFile(current.item, dlBtn);
+        });
+        closeBtn.addEventListener('click', event => {
+            event.stopPropagation();
+            closeSubtitlePreview();
+        });
+        overlay.addEventListener('click', event => {
+            if (event.target === overlay) closeSubtitlePreview();
+        });
+        overlay.addEventListener('keydown', event => {
+            if (event.key === 'ArrowLeft' && !prevBtn.disabled) {
+                event.preventDefault();
+                prevBtn.click();
+            } else if (event.key === 'ArrowRight' && !nextBtn.disabled) {
+                event.preventDefault();
+                nextBtn.click();
+            }
+            event.stopPropagation();
+        });
+        for (const type of ['mousedown', 'mouseup', 'dblclick', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel']) {
+            overlay.addEventListener(type, event => event.stopPropagation());
+        }
+        getUiLayer(2147483647).appendChild(overlay);
+        render();
+        pv.trap = trapDialogFocus(panel, {
+            onEscape: () => closeSubtitlePreview(),
+            returnFocus: entry && entry.button ? entry.button : undefined
+        });
     }
     function showSubtitlePicker(items) {
         closeSubtitlePicker();
@@ -16115,13 +16163,34 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
         const body = document.createElement('div');
         body.className = 'avx-subtitle-picker-body';
         list.appendChild(body);
+        const previewEntries = [];
         for (const item of items) {
             const row = document.createElement('div');
             row.className = 'avx-subtitle-picker-row has-acts';
+            const info = document.createElement('span');
+            info.className = 'avx-subtitle-picker-info';
+            const nameLine = document.createElement('span');
+            nameLine.className = 'avx-subtitle-picker-nameline';
             const name = document.createElement('span');
             name.className = 'avx-subtitle-picker-name';
             name.textContent = `${item.external ? '🌐' : '📄'} ${item.name}`;
             name.title = item.external ? `${item.name} · ${t('打开详情页')}` : item.name;
+            nameLine.appendChild(name);
+            const ext = item.external ? '' : subtitleItemExt(item);
+            if (ext) {
+                const badge = document.createElement('span');
+                badge.className = 'avx-subtitle-picker-ext';
+                badge.textContent = ext.toUpperCase();
+                nameLine.appendChild(badge);
+            }
+            info.appendChild(nameLine);
+            const durationText = item.external ? '' : subtitleDurationLabel(item.duration);
+            if (durationText) {
+                const meta = document.createElement('span');
+                meta.className = 'avx-subtitle-picker-meta';
+                meta.textContent = tv('时长 {0}', [durationText]);
+                info.appendChild(meta);
+            }
             const acts = document.createElement('span');
             acts.className = 'avx-subtitle-picker-acts';
             const makeAct = (text, primary, hint, onClick) => {
@@ -16144,11 +16213,25 @@ html[lang="ja"] .avx2 .avx-chips--lang .avx-chip {
                     openTabCompat(item.url, { active: true });
                 }));
             } else {
+                const canPreview = Boolean(subtitlePreviewExt(item));
+                let entry = null;
+                const pvBtn = makeAct(t('预览'), false, canPreview ? (subtitlePreviewReady(item) ? t('已预览，点击可再次查看') : t('预览字幕内容')) : t('该格式暂不支持预览'), () => {
+                    if (!entry) return;
+                    previewSubtitleItem(entry, previewEntries, previewEntries.indexOf(entry), pvBtn);
+                });
+                if (canPreview) {
+                    entry = { item, button: pvBtn };
+                    previewEntries.push(entry);
+                    subtitlePreviewStyleButton(pvBtn, item);
+                } else {
+                    pvBtn.disabled = true;
+                }
+                acts.appendChild(pvBtn);
                 acts.appendChild(makeAct(t('应用'), true, t('加载这条字幕并立即显示'), () => loadRemoteSubtitle(item.url, item.name)));
                 const dlBtn = makeAct(t('下载'), false, t('把这条字幕保存到本地'), () => downloadSubtitleFile(item, dlBtn));
                 acts.appendChild(dlBtn);
             }
-            row.append(name, acts);
+            row.append(info, acts);
             row.addEventListener('click', event => {
                 if (event.target && event.target.closest && event.target.closest('.avx-subtitle-picker-acts')) return;
                 if (item.external) {
