@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MissAV & Jable & 123AV 综合增强助手 — 观影行为数据、影片收藏、女优收藏大屏/进度条关键帧预览/多源字幕加载、偏移、字号高度
 // @namespace    http://tampermonkey.net/
-// @version      3.4.0
+// @version      3.4.1
 // @description  三站点（MissAV / Jable / 123AV）适配。移动端/桌面端双识别：自动判断运行环境并切换到对应的策略。多语言界面（简体中文 / English / 日本語，切换即时生效不刷新页面）。广告清理、进度条关键帧预览、字幕加载/偏移/字号高度、音量增强与声音设备路由、站点独立记忆与统计、自动最高清晰度播放、倍速与HUD、画面锐化、原生画中画、剧照画廊、短评聚合、女优社交直达、女优收藏管理、观影行为数据大屏、影片收藏大屏、片单分类与站点片单同步、追番关注（女优/男优/导演/题材/厂牌/系列新片提醒）、JavDB/JavBus/维基百科档案补全、断点续播、内容过滤与屏蔽、切屏检测屏蔽、站内自动登录、收藏批量备份、临时加速、快进倒退、区间循环、可拖拽可隐藏UI、实时日志、字幕文件下载到本地；移动端专属：屏幕常亮、锁屏与耳机键控制、双击视频左右两侧快进快退。
 // @author       Momomo
 // @icon         https://jable.tv/favicon.ico
@@ -1478,6 +1478,12 @@
         'ins[data-zoneid]',
         'a[href*="magsrv.com"]',
         '[class*="eas6a97888e6"]',
+        'iframe[src*="vx323" i]',
+        'a[real-href*="magsrv.com"]',
+        'a[real-href*="vx323.com"]',
+        'div[class*="msg-native-widget"]',
+        'div[class*="exo-native-widget"]',
+        'ins[class*="eas6a97888e"]',
     ].join(',');
     const PLAY_ENTRY_SELECTORS = ACTIVE_SELECTORS.playEntry.slice();
     const clamp = (value, min, max) => (value < min ? min : value > max ? max : value);
@@ -6277,7 +6283,7 @@
         'adsterra', 'juicyads', 'popads', 'popcash', 'tsyndicate', 'twinrdengine', 'smartpop', 'snaptrckr',
         'mavrtracktor', 'myavlive', 'wy2026', 'mayzaent', 'rallytrckr', 'rmishe', 'mgid', 'nativeads',
         'revcontent', 'outbrain', 'taboola', 'adnxs', 'propellerads', 'hilltopads', 'clickadu', 'imasdk',
-        'labadena', 'adxadserv', 'greentrafsa', 'gasipedibexide', 'smarbup', 'mobileslider', 'tybacogytygogi', 'fluxtrck', 'javhd-trk', 'magsrv', 'rallytrck'
+        'labadena', 'adxadserv', 'greentrafsa', 'gasipedibexide', 'smarbup', 'mobileslider', 'tybacogytygogi', 'fluxtrck', 'javhd-trk', 'magsrv', 'rallytrck', 'vx323'
     ].join('|'), 'i');
     const iframeSrcOf = frame => {
         try {
@@ -6783,11 +6789,14 @@
             } catch (_) { debugLog(_, 'killMedia'); }
         };
         const killFrame = frame => {
-            if (!frame || isProtectedNode(frame) || isProtectedFrame(frame)) return;
+            if (!frame || isProtectedNode(frame)) return;
+            if (isProtectedFrame(frame) && !adFrameDocMatch(frame)) return;
+            const parent = frame.parentElement;
             try {
                 frame.setAttribute('src', 'about:blank');
                 frame.remove();
             } catch (_) { debugLog(_, 'killFrame'); }
+            if (parent) collapseAdShells(parent, true);
         };
         if (root.tagName === 'VIDEO' || root.tagName === 'AUDIO') {
             killMedia(root);
@@ -6802,11 +6811,54 @@
             for (const frame of root.querySelectorAll('iframe')) killFrame(frame);
         }
     }
+    const AD_SHELL_MEDIA_SEL = 'img, video, audio, canvas, iframe, picture, embed, object, svg, form, input, select, textarea, button';
+    function adNodeVisible(node) {
+        try {
+            const style = getComputedStyle(node);
+            if (!style || style.display === 'none' || style.visibility === 'hidden') return false;
+            return node.getClientRects().length > 0;
+        } catch (_) {
+            return true;
+        }
+    }
+    function isBlankAdShell(element) {
+        if (!element || element.nodeType !== 1) return false;
+        const tag = element.tagName;
+        if (tag === 'BODY' || tag === 'HTML' || tag === 'MAIN' || tag === 'HEAD') return false;
+        if (isOwnUiNode(element) || isProtectedNode(element)) return false;
+        if (element.matches && element.matches(OWN_UI_GUARD)) return false;
+        if ((element.textContent || '').replace(/[\s\u00a0\u3000]+/g, '')) return false;
+        if (element.querySelector) {
+            if (element.querySelector(OWN_UI_GUARD)) return false;
+            for (const node of element.querySelectorAll(AD_SHELL_MEDIA_SEL)) {
+                if (isOwnUiNode(node)) return false;
+                if (adNodeVisible(node)) return false;
+            }
+        }
+        return true;
+    }
+    function collapseAdShells(node, includeSelf = false) {
+        let current = includeSelf ? node : (node && node.parentElement);
+        let depth = 0;
+        while (current && current.nodeType === 1 && depth < 6) {
+            if (!isBlankAdShell(current)) break;
+            try {
+                current.style.setProperty('display', 'none', 'important');
+            } catch (_) {
+                debugLog(_, 'collapseAdShells');
+                break;
+            }
+            current = current.parentElement;
+            depth += 1;
+        }
+    }
     function hideAdNode(element) {
         if (!element || !element.style) return;
         disposeAdMedia(element);
-        if (element.style.getPropertyValue('display') === 'none') return;
-        element.style.setProperty('display', 'none', 'important');
+        if (element.style.getPropertyValue('display') !== 'none') {
+            element.style.setProperty('display', 'none', 'important');
+        }
+        collapseAdShells(element);
     }
     function isLiveWidgetRoot(element) {
         if (!element || element.nodeType !== 1 || isProtectedNode(element)) return false;
@@ -6849,7 +6901,7 @@
     const PROMO_HOSTS = [
         'bit.ly', 'mycomic.com', 'myavlive.com', 'mayzaent.com', 'fluxtrck.', 'javhd-trk.', 'zline0.com',
         'theporndude.com', '141jj.com', 'huu29.com', 'fuu78.com', 'greentrafsa.com', 'snaptrckr.',
-        'labadena.com', 'adxadserv.com'
+        'labadena.com', 'adxadserv.com', 'vx323.com', 'magsrv.com', 'exoclick.com'
     ];
     const PROMO_HREF_RE = new RegExp(`(?:${PROMO_HOSTS.map(host => host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'i');
     const PROMO_BOX_SEL = 'li, div.py-1, h6, div.text-center, p, dt, dd';
@@ -6868,13 +6920,134 @@
             hideAdNode(target);
         }
     }
+    const AD_TEXT_RE = /(?:限[時时][優优]惠|只需\s*\d+\s*元|無限下[載载]|无限下[载載]|免費下[載载]|免费下[载載]|立即下[載载]|立即下[载載]|點[擊击][進进]入|点击[进進]入|註[冊册]即送|注册即送|同城交友|約[炮炮]|裸聊|成人[网網][站站])/i;
+    const AD_TEXT_SAFE_SEL = '.plyr, .av-info-section, .av-panel, .av-quick, .av-cockpit, .av-ext-links, .av-hub-tabs, .av-analytics-page, .av-actress-page, .custom-ui-layer, .video-img-box, .thumbnail, .video-item, .video-list-item, article.video-card, .detail, .video-detail, .video-info, .video-title, .title, .av-review-list, .av-review-item, .av-stills-grid, .av-list-grid, [class*="comment"], [class*="review"], h1, h2, h3, h4, h5, h6';
+    function normalizeAdText(text) {
+        return String(text || '').replace(/[\s\u00a0\u3000]+/g, ' ').trim();
+    }
+    function findAdTextBlock(element) {
+        if (!element || element.nodeType !== 1) return null;
+        if (isOwnUiNode(element) || isProtectedNode(element)) return null;
+        const tag = element.tagName;
+        if (tag === 'BODY' || tag === 'HTML' || tag === 'MAIN' || tag === 'SCRIPT' || tag === 'STYLE') return null;
+        if (element.closest && element.closest(AD_TEXT_SAFE_SEL)) return null;
+        const own = normalizeAdText(element.textContent);
+        if (!own || own.length > 80 || !AD_TEXT_RE.test(own)) return null;
+        if (element.querySelector && element.querySelector('img, video, iframe, picture, svg')) return null;
+        let block = element;
+        let cur = element;
+        for (let i = 0; i < 4; i++) {
+            const parent = cur.parentElement;
+            if (!parent || parent === document.body || parent === document.documentElement) break;
+            if (parent.tagName === 'MAIN' || parent.tagName === 'BODY') break;
+            if (normalizeAdText(parent.textContent) !== own) break;
+            if (parent.querySelector && parent.querySelector('img, video, iframe, picture, svg, ' + OWN_UI_GUARD)) break;
+            if (parent.closest && parent.closest(AD_TEXT_SAFE_SEL)) break;
+            if (isProtectedNode(parent) || isOwnUiNode(parent)) break;
+            block = parent;
+            cur = parent;
+        }
+        return block;
+    }
+    function pruneAdTextRoot(element) {
+        const block = findAdTextBlock(element);
+        if (!block) return false;
+        if (isProtectedNode(block) || isOwnUiNode(block)) return false;
+        disposeAdMedia(block);
+        hideAdNode(block);
+        return true;
+    }
+    function pruneTextAds(scope = document) {
+        const root = scope === document ? document.body : scope;
+        if (!root || (root.nodeType !== 1 && root.nodeType !== 9)) return;
+        const doc = root.ownerDocument || document;
+        const view = doc.defaultView;
+        if (!doc.createTreeWalker || !view) return;
+        let walker;
+        try {
+            walker = doc.createTreeWalker(root, 4);
+        } catch (_) { debugLog(_, 'pruneTextAds'); return; }
+        let hits = 0;
+        let node = walker.nextNode();
+        while (node && hits < 80) {
+            const raw = node.nodeValue || '';
+            if (raw.length <= 80 && AD_TEXT_RE.test(raw)) {
+                hits += 1;
+                const el = node.parentElement;
+                if (el) pruneAdTextRoot(el);
+            }
+            node = walker.nextNode();
+        }
+    }
+    function adFrameDocMatch(frame) {
+        if (!frame || frame.tagName !== 'IFRAME') return false;
+        try {
+            const srcdoc = frame.getAttribute('srcdoc') || '';
+            if (srcdoc && /data-campaignuuid|vx323\.com/i.test(srcdoc)) return true;
+        } catch (_) { debugLog(_, 'adFrameDocMatch'); }
+        try {
+            const doc = frame.contentDocument;
+            if (!doc) return false;
+            if (doc.body && doc.body.hasAttribute('data-campaignuuid')) return true;
+            if (doc.querySelector && doc.querySelector('a[href*="vx323.com"], img[src*="vx323.com"]')) return true;
+        } catch (_) { debugLog(_, 'adFrameDocMatch'); }
+        return false;
+    }
+    const NATIVE_AD_WIDGET_SEL = 'div[class*="msg-native-widget"], div[class*="exo-native-widget"], [id^="msg-native-widget-"], ins[class*="eas6a97888e"], ins[data-zoneid]';
+    function isNativeAdWidget(element) {
+        if (!element || !element.matches) return false;
+        try {
+            return element.matches(NATIVE_AD_WIDGET_SEL);
+        } catch (_) {
+            return false;
+        }
+    }
+    function disposeNativeAdWidget(element) {
+        let host = element;
+        try {
+            const holder = element.closest && element.closest('[data-uid]');
+            if (holder && !isProtectedNode(holder) && !isOwnUiNode(holder)) host = holder;
+        } catch (_) { debugLog(_, 'disposeNativeAdWidget'); }
+        const parent = host.parentElement;
+        disposeAdMedia(host);
+        try {
+            host.remove();
+        } catch (_) {
+            hideAdNode(host);
+        }
+        if (parent) collapseAdShells(parent, true);
+    }
+    const AD_FRAME_SIZES = new Set(['300x250', '300x600', '336x280', '160x600', '120x600', '320x100', '320x50', '728x90', '970x90', '970x250', '468x60', '234x60', '250x250', '200x200', '125x125', '300x100', '300x300', '300x1050']);
+    const AD_FRAME_SAFE_SEL = '.plyr, .av-info-section, .av-panel, .av-quick, .av-cockpit, .av-ext-links, .av-hub-tabs';
+    function isAdSizedFrame(frame) {
+        if (!frame || frame.tagName !== 'IFRAME') return false;
+        if (isProtectedFrame(frame) || isProtectedNode(frame) || isOwnUiNode(frame)) return false;
+        try {
+            if (frame.closest && frame.closest(PLAYER_HOST_SELECTOR)) return false;
+            if (frame.closest && frame.closest(AD_FRAME_SAFE_SEL)) return false;
+            const rect = frame.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0 && AD_FRAME_SIZES.has(`${Math.round(rect.width)}x${Math.round(rect.height)}`)) return true;
+        } catch (_) { debugLog(_, 'isAdSizedFrame'); }
+        const w = parseFloat(frame.getAttribute('width') || '');
+        const h = parseFloat(frame.getAttribute('height') || '');
+        return w > 0 && h > 0 && AD_FRAME_SIZES.has(`${Math.round(w)}x${Math.round(h)}`);
+    }
+    function pruneAdSizedFrames() {
+        if (IN_IFRAME || !document.body) return;
+        for (const frame of document.querySelectorAll('iframe')) {
+            if (!isAdSizedFrame(frame)) continue;
+            disposeAdMedia(frame);
+        }
+    }
     function pruneAdNodes(scope) {
         if (!scope || !scope.querySelectorAll) return;
         for (const element of scope.querySelectorAll(AD_SELECTORS)) {
             if (isProtectedNode(element)) continue;
             if (element.tagName === 'IFRAME') {
-                if (isProtectedFrame(element)) continue;
+                if (isProtectedFrame(element) && !adFrameDocMatch(element)) continue;
                 disposeAdMedia(element);
+            } else if (isNativeAdWidget(element)) {
+                disposeNativeAdWidget(element);
             } else {
                 hideAdNode(element);
             }
@@ -6888,14 +7061,21 @@
         pruneLiveWidgets();
         prunePromoLinks();
         pruneFakeAppNotice();
+        pruneAdSizedFrames();
+        pruneTextAds(document);
     }
     function sweepAdNodes(root) {
         if (!root || root.nodeType !== 1) return;
         pruneAdNodes(root);
         if (isProtectedNode(root)) return;
         if (root.tagName === 'IFRAME') {
-            if (!isProtectedFrame(root) && AD_IFRAME_SRC_RE.test(iframeSrcOf(root))) disposeAdMedia(root);
+            if (adFrameDocMatch(root) || (!isProtectedFrame(root) && (AD_IFRAME_SRC_RE.test(iframeSrcOf(root)) || isAdSizedFrame(root)))) disposeAdMedia(root);
             return;
+        }
+        if (root.querySelectorAll) {
+            for (const frame of root.querySelectorAll('iframe')) {
+                if (isAdSizedFrame(frame)) disposeAdMedia(frame);
+            }
         }
         if (isLiveWidgetRoot(root)) {
             disposeAdMedia(root);
@@ -6903,11 +7083,16 @@
             return;
         }
         pruneLiveWidgets(root);
-        if (root.matches && root.matches(AD_SELECTORS)) hideAdNode(root);
+        if (root.matches && root.matches(AD_SELECTORS)) {
+            if (isNativeAdWidget(root)) disposeNativeAdWidget(root);
+            else hideAdNode(root);
+        }
         if (root.matches && root.matches(FAKE_APP_NOTICE_SEL) && isFakeAppNotice(root)) hideAdNode(root);
         for (const node of root.querySelectorAll(FAKE_APP_NOTICE_SEL)) {
             if (isFakeAppNotice(node)) hideAdNode(node);
         }
+        pruneAdTextRoot(root);
+        pruneTextAds(root);
     }
     const AD_SIGNATURE_RE = /(?:^|[\s_-])(?:ad|ads|adv|advert|adserver|popup|popunder|sponsor|traffic|campaign)/i;
     const AD_SAFE_CLOSEST = '.plyr, .av-info-section, .av-panel, .av-quick, .av-cockpit, .av-ext-links, .av-hub-tabs';
@@ -7007,6 +7192,8 @@
                 }
                 pruneLiveWidgets();
                 prunePromoLinks();
+                pruneAdSizedFrames();
+                pruneTextAds();
             }
             if (!state.bound) initPlayer();
         }, MUTATION_THROTTLE);
