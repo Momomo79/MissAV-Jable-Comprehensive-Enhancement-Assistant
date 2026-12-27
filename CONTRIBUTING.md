@@ -29,7 +29,7 @@
 
 ### 开始之前
 
-- 一个 PR 只解决一个问题，改动尽量小且聚焦；不要顺手格式化整份约 3.7 万行的脚本。
+- 一个 PR 只解决一个问题，改动尽量小且聚焦；不要顺手格式化整份约 3.8 万行的脚本。
 - 新功能或较大的改动，建议先开 Issue 讨论方案，避免完成后返工。
 - 不引入打包器、前端框架或 npm 运行时依赖；脚本必须能直接粘贴进油猴管理器运行。
 - 普通 PR **不要**修改版本号、更新日志或脚本元数据（`@name`、`@author`、`@namespace`、`@license` 等），这些由维护者在发版时统一处理；除非维护者明确要求。
@@ -59,23 +59,23 @@ localStorage.setItem('avSub:debugLog', '1')
 
 ### 代码约定
 
-- 脚本是单个 IIFE、严格模式；不要新增全局变量，对外只暴露 `window.__avFavScreen`。
+- 脚本是单个 IIFE、严格模式；不要新增全局变量，对外只暴露 `window.__avFavScreen`（收藏大屏入口）与 `unsafeWindow.__avResumeNotes`（断点续播诊断记录）。
 - 保持现有风格：4 空格缩进、单引号、语句带分号、`const` / `let`，不写注释。
 - 站点差异统一走现有常量和工具（`IS_JABLE`、`IS_123AV`、`IS_123AV_SITE`、`SITE_LABEL`、`AV_PLATFORM` 等），不要在业务代码里重复判断域名。
 - 123AV 的播放器位于跨域 iframe（`sadie-shop.site`），跨帧交互走现有 `postMessage` 桥接；不要在顶层页面直接访问 iframe 内的 DOM。
 - 收藏大屏等浮层运行在 Shadow DOM（`#fav-screen-root`）中，事件和查询要基于对应 root，不能假设 `document.querySelector` 一定查得到。
 - 样式遵守设计令牌：层级用 `--av-z-*`、颜色/字体/圆角用 `--av-*` 令牌或现有类名，不新造零散的 `z-index` 与写死的主题色；改动令牌时同步检查 `designTokenCss()` / `ensureDesignTokens()`。
-- 弹窗必须补 `role="dialog"`、`aria-modal="true"` 与可访问名称；焦点用 `trapDialogFocus()` 约束在弹窗内并在关闭后归还触发元素；可点击控件保证足够的触控热区（约 44px）；动效尊重 `prefers-reduced-motion`。
+- 弹窗必须补 `role="dialog"`、`aria-modal="true"` 与可访问名称；焦点用 `trapDialogFocus()` 约束在弹窗内并在关闭后归还触发元素（可参考女优档案、片单确认、剧照画廊、字幕预览层、跨站同步等弹窗）；可点击控件保证足够的触控热区（约 44px）；动效尊重 `prefers-reduced-motion`。
 - 异常处理：不允许空 `catch`，至少调用 `debugLog(error, '标签')`；面向用户的错误提示必须可翻译。
 - 性能：DOM 变化、滚动、输入等高频路径要合并（rAF / 防抖）或节流；避免整页/整屏重扫；跨站请求复用现有的 host 限流、缓存与冷却逻辑，不要新增无必要的轮询。
-- 隐私与安全：所有数据只存本机（`GM_setValue` / `localStorage`，前缀为 `avSub:`），不要新增任何上报、遥测或第三方统计；禁止提交账号、密码、Cookie、Token、密钥；跨域请求统一走 `GM_xmlhttpRequest`，新增目标域名要在元数据里补 `@connect` 并在 PR 说明用途。
+- 隐私与安全：所有数据只存本机（`GM_setValue` / `localStorage`，前缀为 `avSub:`），不要新增任何上报、遥测或第三方统计；禁止提交账号、密码、Cookie、Token、密钥；跨域请求统一走 `GM_xmlhttpRequest`；元数据已列出主要域名并保留 `@connect *` 兜底，新增目标域名仍要显式补 `@connect` 并在 PR 说明用途。
 - 站点适配：站点 DOM 经常变动，选择器要留兜底；遇到 Cloudflare 验证页或 429 必须暂停/冷却，不要硬重试（参考现有 `targetSearchGate` 与限流冷却逻辑）。
 
 ### 国际化（i18n）
 
 - 所有用户可见文字都必须走 `t()` 或 `tv()`：按钮、标题、标签、`aria-label`、`placeholder`、`title`、`confirm` / `alert` / `prompt`、状态提示与日志。
 - 带变量的句子用 `tv('...{0}...', [...])`；不要把中文直接拼进模板字符串，否则英文/日文界面会残留中文。
-- 词表位于脚本顶部的 `I18N` 对象：`en` 与 `ja` 的键必须完全对齐，键为中文原文、值为译文，每行一条、8 空格缩进。
+- 词表位于脚本顶部的 `I18N` 对象：`en` 与 `ja` 的键必须完全对齐，键为中文原文、值为译文，每行一条、8 空格缩进；当前快照为 `en` / `ja` 各 1482 条、`t()` / `tv()` 在用 1005 个 key。
 - 新增或修改文案时，三处同时处理：代码改为 `t()` / `tv()`、`en` 词表、`ja` 词表。
 - 日志同样要可翻译：不要写裸中文模板；`scripts/check-i18n.mjs` 会检查 `t()` / `tv()` 的键是否齐全、en/ja 键是否对齐、`pushLog` 是否有裸中文模板，并给出「含插值模板未覆盖词条」的参考提示。
 - 修改 README 时同步更新 `README.md`、`README.en.md`、`README.ja.md`。
@@ -105,7 +105,7 @@ localStorage.setItem('avSub:debugLog', '1')
 
 - [ ] `node --check "MissAV & Jable & 123AV 综合增强助手.js"` 通过
 - [ ] `node scripts/check-i18n.mjs --strict` 通过
-- [ ] 改动相关功能回归通过（播放、字幕、音频、过滤、追番、数据大屏、收藏/片单/跨站同步等按影响范围检查）
+- [ ] 改动相关功能回归通过（播放、字幕搜索与预览、音频、过滤、追番、数据大屏、收藏 / 片单 / 跨站同步等按影响范围检查）
 - [ ] 桌面端与移动端（或改动对应的平台）均验证
 - [ ] 简体中文 / English / 日本語 三语界面无残留中文、无文字截断/溢出
 - [ ] 键盘可用：焦点可见、模态弹窗内 Tab 不逃出、Esc 可关闭、关闭后焦点回到触发按钮
@@ -144,7 +144,7 @@ By participating (issues, pull requests, documentation changes, etc.) you agree 
 
 ### Before You Start
 
-- One PR should solve one problem, with a small, focused diff. Do not reformat the whole ~37,000-line script.
+- One PR should solve one problem, with a small, focused diff. Do not reformat the whole ~38,000-line script.
 - For new features or larger changes, open an issue to discuss the approach first so you do not have to rework it afterwards.
 - Do not add bundlers, UI frameworks, or npm runtime dependencies; the script must run when pasted straight into a userscript manager.
 - Regular PRs must **not** change the version number, changelog, or script metadata (`@name`, `@author`, `@namespace`, `@license`, etc.). The maintainer updates those at release time unless explicitly asked otherwise.
@@ -174,23 +174,23 @@ localStorage.setItem('avSub:debugLog', '1')
 
 ### Coding Conventions
 
-- The script is a single strict-mode IIFE. Do not add new globals; the only external export is `window.__avFavScreen`.
+- The script is a single strict-mode IIFE. Do not add new globals; the only external exports are `window.__avFavScreen` (favorites dashboard entry) and `unsafeWindow.__avResumeNotes` (resume-playback diagnostics).
 - Follow the existing style: 4-space indentation, single quotes, semicolons, `const` / `let`, and no comments.
 - Use the existing site constants and helpers (`IS_JABLE`, `IS_123AV`, `IS_123AV_SITE`, `SITE_LABEL`, `AV_PLATFORM`, etc.) instead of re-checking hostnames in feature code.
 - On 123AV the player lives in a cross-origin iframe (`sadie-shop.site`). Cross-frame interaction goes through the existing `postMessage` bridge; never touch the iframe DOM directly from the top page.
 - Overlays such as the favorites dashboard live in Shadow DOM (`#fav-screen-root`). Query and listen relative to the right root; do not assume `document.querySelector` can reach them.
 - Use design tokens for styling: `--av-z-*` for layering, `--av-*` tokens or existing classes for colors, fonts, and radii. Do not introduce scattered `z-index` values or hard-coded theme colors. When changing tokens, review `designTokenCss()` / `ensureDesignTokens()`.
-- Dialogs must have `role="dialog"`, `aria-modal="true"`, and an accessible name. Keep focus inside with `trapDialogFocus()` and restore focus to the trigger on close. Interactive controls need adequate touch targets (~44px), and motion must respect `prefers-reduced-motion`.
+- Dialogs must have `role="dialog"`, `aria-modal="true"`, and an accessible name. Keep focus inside with `trapDialogFocus()` and restore focus to the trigger on close (see the actress profile, playlist confirm, stills gallery, subtitle preview overlay, and cross-site sync dialogs for reference). Interactive controls need adequate touch targets (~44px), and motion must respect `prefers-reduced-motion`.
 - Error handling: empty `catch` blocks are not allowed; call at least `debugLog(error, 'tag')`. User-facing failure messages must be translatable.
 - Performance: coalesce or throttle DOM-heavy work (rAF / debounce) on mutation, scroll, and input paths; avoid full-page or full-dashboard rescans; reuse existing host rate limits, caches, and cooldowns for cross-site requests; do not add unnecessary polling.
-- Privacy and security: all data stays on the device (`GM_setValue` / `localStorage`, prefixed with `avSub:`). Do not add telemetry, analytics, or third-party reporting. Never commit accounts, passwords, cookies, tokens, or keys. Cross-origin requests must go through `GM_xmlhttpRequest`; when adding a new host, add it to `@connect` and explain why in the PR.
+- Privacy and security: all data stays on the device (`GM_setValue` / `localStorage`, prefixed with `avSub:`). Do not add telemetry, analytics, or third-party reporting. Never commit accounts, passwords, cookies, tokens, or keys. Cross-origin requests must go through `GM_xmlhttpRequest`; the metadata lists the main hosts and keeps `@connect *` as a fallback, but new hosts must still be added explicitly to `@connect` with an explanation in the PR.
 - Site adapters: site DOM changes often, so selectors need fallbacks. On Cloudflare challenge pages or HTTP 429, pause or cool down instead of retrying aggressively (see the existing `targetSearchGate` and cooldown logic).
 
 ### Internationalization (i18n)
 
 - Every user-visible string must go through `t()` or `tv()`: buttons, titles, labels, `aria-label`, `placeholder`, `title`, `confirm` / `alert` / `prompt`, status messages, and logs.
 - Sentences with variables must use `tv('...{0}...', [...])`. Do not concatenate Chinese text into template literals; the English and Japanese UI would leak Chinese characters.
-- The dictionary is the `I18N` object near the top of the script. `en` and `ja` keys must match exactly; the key is the Chinese source text, one entry per line with 8-space indentation.
+- The dictionary is the `I18N` object near the top of the script. `en` and `ja` keys must match exactly; the key is the Chinese source text, one entry per line with 8-space indentation. Current snapshot: 1482 entries each for `en` / `ja`, with 1005 keys used by `t()` / `tv()`.
 - When adding or editing copy, update all three places together: code (`t()` / `tv()`), the `en` table, and the `ja` table.
 - Logs must be translatable as well: no bare Chinese templates. `scripts/check-i18n.mjs` verifies that every `t()` / `tv()` key exists, that en and ja keys stay aligned, that `pushLog` has no bare Chinese template, and reports interpolated templates that have no dictionary entry.
 - When updating documentation, keep `README.md`, `README.en.md`, and `README.ja.md` in sync.
@@ -220,7 +220,7 @@ localStorage.setItem('avSub:debugLog', '1')
 
 - [ ] `node --check "MissAV & Jable & 123AV 综合增强助手.js"` passes
 - [ ] `node scripts/check-i18n.mjs --strict` passes
-- [ ] Affected features still work (playback, subtitles, audio, filtering, follow list, analytics, favorites/playlists/cross-site sync as applicable)
+- [ ] Affected features still work (playback, subtitle search and preview, audio, filtering, follow list, analytics, favorites/playlists/cross-site sync as applicable)
 - [ ] Verified on both desktop and mobile (or the platform your change targets)
 - [ ] Simplified Chinese / English / Japanese UI has no leftover Chinese text, truncation, or overflow
 - [ ] Keyboard works: visible focus, Tab stays inside modal dialogs, Esc closes them, focus returns to the trigger
