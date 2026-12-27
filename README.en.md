@@ -1,6 +1,6 @@
 # 🚀 MissAV & Jable & 123AV Comprehensive Enhancement Assistant
 
-![Version](https://img.shields.io/badge/version-3.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-3.4.1-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
@@ -108,7 +108,7 @@ Five built-in online sources:
 
 ### Ads & promotions
 
-- **Ad cleanup**: removes ad iframes, floating overlays, sponsor links, `adsbygoogle`, ad containers and more via selectors and patterns; `MutationObserver` keeps scanning new nodes; `fixed / sticky` overlays are detected heuristically.
+- **Ad cleanup**: removes ad iframes, floating overlays, sponsor links, `adsbygoogle`, ad containers and more via selectors and patterns; `MutationObserver` keeps scanning new nodes; `fixed / sticky` overlays are detected heuristically; clears `vx323.com` (`data-campaignuuid`) and common-size (300×250 etc.) ad iframes; removes ExoClick / MagSrv native video-card ads (`msg-native-widget` / `exo-native-widget`) so the video card in the same tile shows again; clears text ads ("限時優惠 / 只需 N 元 / 無限下載" etc.) and collapses emptied ad-slot wrappers automatically after removal.
 - **Promo cleanup**: removes promotional outbound links and fake "open in app to watch" notices.
 
 ### Popups & tab-switch

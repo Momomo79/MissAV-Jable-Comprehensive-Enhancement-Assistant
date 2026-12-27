@@ -1,6 +1,6 @@
 # 🚀 MissAV & Jable & 123AV 综合增强助手
 
-![Version](https://img.shields.io/badge/version-3.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-3.4.1-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
@@ -108,7 +108,7 @@
 
 ### 广告与推广
 
-- **广告清理**：按选择器与模式移除广告 iframe、浮层、赞助链接、`adsbygoogle`、广告容器等，`MutationObserver` 持续扫描新增节点；启发式识别 `fixed / sticky` 浮层广告。
+- **广告清理**：按选择器与模式移除广告 iframe、浮层、赞助链接、`adsbygoogle`、广告容器等，`MutationObserver` 持续扫描新增节点；启发式识别 `fixed / sticky` 浮层广告；清理 `vx323.com`（`data-campaignuuid`）与常规尺寸（300×250 等）广告 iframe；移除 ExoClick / MagSrv 原生视频卡片广告（`msg-native-widget` / `exo-native-widget`），同格视频卡片随即恢复显示；清理文字广告（「限時優惠 / 只需 N 元 / 無限下載」等文案），并自动折叠移除广告后变空的占位容器。
 - **推广清理**：清理推广外链与伪造的「打开 App 观看」提示层。
 
 ### 弹窗与切屏

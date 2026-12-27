@@ -1,6 +1,6 @@
 # 🚀 MissAV & Jable & 123AV 総合強化アシスタント
 
-![Version](https://img.shields.io/badge/version-3.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-3.4.1-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
@@ -108,7 +108,7 @@
 
 ### 広告とプロモーション
 
-- **広告の除去**：セレクタとパターンで広告 iframe、フローティング広告、スポンサーリンク、`adsbygoogle`、広告コンテナなどを削除。`MutationObserver` で追加ノードを継続走査し、`fixed / sticky` 広告はヒューリスティックに検出します。
+- **広告の除去**：セレクタとパターンで広告 iframe、フローティング広告、スポンサーリンク、`adsbygoogle`、広告コンテナなどを削除。`MutationObserver` で追加ノードを継続走査し、`fixed / sticky` 広告はヒューリスティックに検出します。`vx323.com`（`data-campaignuuid`）や一般的な広告サイズ（300×250 など）の iframe を整理し、ExoClick / MagSrv のネイティブ動画カード広告（`msg-native-widget` / `exo-native-widget`）を除去して同じ枠の動画カードを再表示します。テキスト広告（「限時優惠 / 只需 N 元 / 無限下載」など）も除去し、広告削除で空になった枠コンテナは自動的に折りたたみます。
 - **プロモーションの除去**：プロモーション用の外部リンクと偽の「アプリで開く」案内を削除します。
 
 ### ポップアップとタブ切替
