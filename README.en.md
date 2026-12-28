@@ -1,6 +1,6 @@
 # 🚀 MissAV & Jable & 123AV Comprehensive Enhancement Assistant
 
-![Version](https://img.shields.io/badge/version-3.4.1-blue.svg)
+![Version](https://img.shields.io/badge/version-3.5.0-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
@@ -64,7 +64,7 @@ Covers playback enhancement, subtitles (local files / 5 online sources / preview
 
 - **Formats**: load local `.srt` / `.vtt` / `.ass` / `.ssa` files via the panel's "Load local" button.
 - **Encoding & archives**: auto-detects UTF-8 (with BOM), UTF-16LE, UTF-16BE, and GB18030 without mojibake; ZIP archives are unpacked to the first readable subtitle automatically.
-- **Timeline & style**: offset `-60s` – `+60s` (0.5s steps, remembered per site), font size `12px` – `64px`, vertical position `0%` – `80%`; changes apply live.
+- **Timeline & style**: offset `-60s` – `+60s` (0.5s steps), font size `12px` – `64px`, vertical position `0%` – `80%`; all three are remembered per site, apply live, and save automatically.
 - **Reset & clear**: "Reset offset" zeroes this site's offset; "Clear subtitle" removes the current subtitle and its local snapshot.
 - **Snapshot restore**: applying a subtitle saves a snapshot keyed by code (up to 400,000 characters); revisiting the same code restores that subtitle automatically, and clearing the subtitle also removes the snapshot.
 
@@ -151,7 +151,7 @@ Five built-in online sources:
 
 - Video pages automatically mount an "Official stills & community reviews" section (can be disabled under Settings → Module switches; when off it stops fetching and hides), with three tabs:
   - **Stills**: official still grid; clicking opens a fullscreen lightbox (arrow keys to switch, `Esc` to close).
-  - **Reviews**: merges on-page comments with JavDB, JavBus, and JavLibrary reviews, deduplicated; shows "showing x of y" with load-more.
+- **Reviews**: merges on-page comments with JavDB, JavBus, and JavLibrary reviews, deduplicated; shows "showing x of y" (y is the number loaded so far, at most 400 rendered per pass) with load-more.
   - **Lists**: JavDB curated lists that expand into movie lists; retry or open JavDB directly when Cloudflare blocks or a timeout occurs; with no entry you can search MissAV.
 - **Rating badge**: the header shows a 10-point rating and rating count (count on hover). Data prefers JavDB (app V2 API, falling back to the detail page) with JAVLibrary as a final fallback; the header also shows stills, review, and list counts.
 
@@ -257,7 +257,7 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 - **Batch actions**: select all, batch tag (comma separated), batch remove, clear selection; can clear all actress favorites for the current site (irreversible).
 - **Export / import**: JSON (rating, tags, notes, profile); import merges by name without deleting existing entries.
 - **Follow integration**: followed actresses show a "new N" badge, and the favorite / follow buttons toggle in sync.
-- **Cache limits**: 400 profiles, 600 extended meta, 120 avatars (30 days).
+- **Cache limits**: 400 profile snapshots; 600 extended meta entries (rating / tags / notes); 120 avatars (30 days).
 
 ## 10. Resume Playback
 
@@ -289,7 +289,7 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 
 ### Data management
 
-- **JSON export / import**: analytics dashboard's Export JSON / Import JSON, actress favorites Export / Import, favorites dashboard Export, and playlist export.
+- **JSON export / import**: analytics dashboard's Export JSON / Import JSON, actress favorites Export / Import, favorites dashboard Export, playlist export and playlist import (a favorites backup JSON or a single-playlist JSON).
 - **Clear & cleanup**: "Clear this site's watched list" affects only the current site; "Clear this site's cache" drops script caches only (stills / reviews / lists / keyframes / actress data, etc.) and keeps all three dashboards and settings; the panel shows cache count and approximate size.
 - **Direct slider input**: click the number, `Enter` to confirm, `Esc` to cancel, `↑` / `↓` to step.
 
@@ -319,12 +319,12 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 
 - **Management**: "My playlists" in the favorites dashboard supports create / rename / delete / export; up to 50 playlists, 500 titles each.
 - **Adding & editing**: add via batch selection → "Add to playlist", or the "Add to playlist" button on a poster card; the detail page can remove videos, rename, export, or delete.
-- **Export**: "Export this playlist" writes the code list as JSON; playlist cards show title count, visible-in-wall count, and update time.
+- **Export / import**: "Export this playlist" writes the code list as JSON; "Import playlists" reads a favorites backup JSON or a single-playlist JSON (same-name local playlists merge codes, new names create playlists); playlist cards show title count, visible-in-wall count, and update time.
 
 ### Site playlists (MissAV only)
 
 - **Load**: "Load site playlists" fetches existing site playlists — up to 40 directory pages and 200 pages per playlist, 4 workers, automatic slowdown when throttled.
-- **Smart incremental**: skips unchanged playlists using a first-page signature; `Shift`-click forces a full rescan; each playlist card and detail page also has an individual "Refresh this playlist".
+- **Smart incremental**: skips unchanged playlists using first- and last-page signatures (a changed last page triggers a full rescan); `Shift`-click forces a full rescan; each playlist card and detail page also has an individual "Refresh this playlist".
 - **Push to site**: local playlists are added code by code through a hidden frame with real clicks, about 3 seconds per title, existing ones skipped, stoppable anytime.
 - **Site differences**: Jable / 123AV have no site playlists, so that button becomes "Export this playlist".
 
@@ -348,7 +348,7 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 
 - **Platform**: auto / force mobile / force desktop (reloads on change); or use `?avplat=mobile` / `?avplat=desktop`.
 - **Focus management**: dialogs (cross-site sync, subtitle preview, playlist input and confirm, actress profile, stills lightbox, etc.) share a focus trap; `Esc` closes and returns focus to the trigger.
-- **Accessibility**: tabs support `role=tablist / tab / tabpanel` and arrow-key navigation; touch targets are 40 – 44px; `prefers-contrast`, `forced-colors`, and `prefers-reduced-motion` are supported (transitions and number animations are disabled when reduced motion is requested).
+- **Accessibility**: tabs support `role=tablist / tab / tabpanel` and arrow-key navigation; touch targets are 40 – 44px; the main panel and the favorites dashboard support `prefers-contrast` / `forced-colors` high contrast and `prefers-reduced-motion` (transitions and number animations are disabled when reduced motion is requested); native site UI is unaffected.
 - **Actress-page button layout**: MissAV's Follow button sits right of "Favorite / Actress news"; Jable's "Favorite actress" and "Follow" sit side by side aligned with the actress name's left edge; 123AV's Follow button shares the row and height of the native favorite button.
 
 ## 15. Cross-site Sync
