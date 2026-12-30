@@ -6,7 +6,7 @@
 
 ## 简体中文
 
-感谢你愿意改进 **MissAV & Jable & 123AV 综合增强助手**。这是一个运行在 Tampermonkey / Violentmonkey 里的单文件油猴脚本，覆盖 MissAV、Jable、123AV 三个站点，支持桌面端与移动端，以及简体中文 / English / 日本語 三语界面。
+感谢你愿意改进 **MissAV & Jable & 123AV 综合增强助手**。这是一个运行在 Tampermonkey / Violentmonkey 里的单文件油猴脚本（源码位于 `src/`，由 `build.mjs` 内联生成），覆盖 MissAV、Jable、123AV 三个站点，支持桌面端与移动端，以及简体中文 / English / 日本語 三语界面。
 
 参与本项目（提交 Issue、Pull Request、文档修改等）即表示你同意遵守本指南，并同意你的贡献按 [MIT 许可](LICENSE) 发布。
 
@@ -21,15 +21,20 @@
 
 | 路径 | 说明 |
 |:---|:---|
-| `MissAV & Jable & 123AV 综合增强助手.js` | 全部用户脚本逻辑，单文件、无构建步骤 |
+| `src/main.js` | 用户脚本逻辑源码（播放器、净化、字幕、情报、数据大屏、收藏大屏等模块） |
+| `src/i18n.js` | 界面词表（en / ja） |
+| `src/styles/*.css` | 界面样式（主题、追番面板、数据大屏、收藏大屏） |
+| `build.mjs` | 把 `src/` 内联为单文件用户脚本，无第三方依赖 |
+| `MissAV & Jable & 123AV 综合增强助手.js` | 构建产物：单文件用户脚本，直接安装到油猴 |
 | `README.md` / `README.en.md` / `README.ja.md` | 三语说明，文档改动需同步三处 |
 | `scripts/check-i18n.mjs` | i18n 词表与文案检查脚本 |
+| `黑名单规则包.json` | 内置黑名单规则包示例（可在过滤页订阅或导入） |
 | `.github/workflows/check.yml` | CI：语法检查 + i18n 严格检查 |
 | `.gitattributes` | Git 换行符规则：`* text=auto eol=lf`，文本文件提交与检出都统一为 LF（`\n`），避免 Windows 下混入 CRLF |
 
 ### 开始之前
 
-- 一个 PR 只解决一个问题，改动尽量小且聚焦；不要顺手格式化整份约 3.8 万行的脚本。
+- 一个 PR 只解决一个问题，改动尽量小且聚焦；不要顺手格式化整份约 3.5 万行的 `src/main.js`。
 - 新功能或较大的改动，建议先开 Issue 讨论方案，避免完成后返工。
 - 不引入打包器、前端框架或 npm 运行时依赖；脚本必须能直接粘贴进油猴管理器运行。
 - 普通 PR **不要**修改版本号、更新日志或脚本元数据（`@name`、`@author`、`@namespace`、`@license` 等），这些由维护者在发版时统一处理；除非维护者明确要求。
@@ -39,11 +44,12 @@
 需要 Node.js 24+（与 CI 一致），无需 `npm install`。
 
 ```bash
+node build.mjs
 node --check "MissAV & Jable & 123AV 综合增强助手.js"
 node scripts/check-i18n.mjs --strict
 ```
 
-以上两条必须全部通过，与 `.github/workflows/check.yml` 的检查一致。
+修改 `src/` 后先运行 `node build.mjs` 重新生成单文件脚本；后两条必须全部通过，与 `.github/workflows/check.yml` 的检查一致。
 
 文件与代码卫生要求：
 
@@ -68,17 +74,17 @@ localStorage.setItem('avSub:debugLog', '1')
 - 弹窗必须补 `role="dialog"`、`aria-modal="true"` 与可访问名称；焦点用 `trapDialogFocus()` 约束在弹窗内并在关闭后归还触发元素（可参考女优档案、片单确认、剧照画廊、字幕预览层、跨站同步等弹窗）；可点击控件保证足够的触控热区（约 44px）；动效尊重 `prefers-reduced-motion`。
 - 异常处理：不允许空 `catch`，至少调用 `debugLog(error, '标签')`；面向用户的错误提示必须可翻译。
 - 性能：DOM 变化、滚动、输入等高频路径要合并（rAF / 防抖）或节流；避免整页/整屏重扫；跨站请求复用现有的 host 限流、缓存与冷却逻辑，不要新增无必要的轮询。
-- 隐私与安全：所有数据只存本机（`GM_setValue` / `localStorage`，前缀为 `avSub:`），不要新增任何上报、遥测或第三方统计；禁止提交账号、密码、Cookie、Token、密钥；跨域请求统一走 `GM_xmlhttpRequest`；元数据已列出主要域名并保留 `@connect *` 兜底，新增目标域名仍要显式补 `@connect` 并在 PR 说明用途。
+- 隐私与安全：所有数据只存本机（`GM_setValue` / `localStorage`，前缀为 `avSub:`；大缓存另存浏览器 IndexedDB `avSub-cache`），不要新增任何上报、遥测或第三方统计；禁止提交账号、密码、Cookie、Token、密钥；跨域请求统一走 `GM_xmlhttpRequest`；元数据已列出主要域名并保留 `@connect *` 兜底，新增目标域名仍要显式补 `@connect` 并在 PR 说明用途。
 - 站点适配：站点 DOM 经常变动，选择器要留兜底；遇到 Cloudflare 验证页或 429 必须暂停/冷却，不要硬重试（参考现有 `targetSearchGate` 与限流冷却逻辑）。
 
 ### 国际化（i18n）
 
 - 所有用户可见文字都必须走 `t()` 或 `tv()`：按钮、标题、标签、`aria-label`、`placeholder`、`title`、`confirm` / `alert` / `prompt`、状态提示与日志。
 - 带变量的句子用 `tv('...{0}...', [...])`；不要把中文直接拼进模板字符串，否则英文/日文界面会残留中文。
-- 词表位于脚本顶部的 `I18N` 对象：`en` 与 `ja` 的键必须完全对齐，键为中文原文、值为译文，每行一条、8 空格缩进；当前快照为 `en` / `ja` 各 1482 条、`t()` / `tv()` 在用 1005 个 key。
+- 词表位于脚本顶部的 `I18N` 对象：`en` 与 `ja` 的键必须完全对齐，键为中文原文、值为译文，每行一条、8 空格缩进；当前快照为 `en` / `ja` 各 1610 条、`t()` / `tv()` 在用 1132 个 key。
 - 新增或修改文案时，三处同时处理：代码改为 `t()` / `tv()`、`en` 词表、`ja` 词表。
 - 日志同样要可翻译：不要写裸中文模板；`scripts/check-i18n.mjs` 会检查 `t()` / `tv()` 的键是否齐全、en/ja 键是否对齐、`pushLog` 是否有裸中文模板，并给出「含插值模板未覆盖词条」的参考提示。
-- 修改 README 时同步更新 `README.md`、`README.en.md`、`README.ja.md`。
+- 修改 README 时同步更新 `README.md`、`README.en.md`、`README.ja.md`、`README.html`。
 
 ### 提交 Issue
 
@@ -103,6 +109,7 @@ localStorage.setItem('avSub:debugLog', '1')
 
 ### 手工测试清单
 
+- [ ] `node build.mjs` 重新生成产物无报错
 - [ ] `node --check "MissAV & Jable & 123AV 综合增强助手.js"` 通过
 - [ ] `node scripts/check-i18n.mjs --strict` 通过
 - [ ] 改动相关功能回归通过（播放、字幕搜索与预览、音频、过滤、追番、数据大屏、收藏 / 片单 / 跨站同步等按影响范围检查）
@@ -121,7 +128,7 @@ localStorage.setItem('avSub:debugLog', '1')
 
 ## English
 
-Thanks for helping improve **MissAV & Jable & 123AV Comprehensive Enhancement Assistant**. It is a single-file userscript for Tampermonkey / Violentmonkey covering MissAV, Jable, and 123AV, with automatic desktop / mobile detection and a Simplified Chinese / English / Japanese interface.
+Thanks for helping improve **MissAV & Jable & 123AV Comprehensive Enhancement Assistant**. It is a single-file userscript for Tampermonkey / Violentmonkey (source lives in `src/` and is inlined by `build.mjs`) covering MissAV, Jable, and 123AV, with automatic desktop / mobile detection and a Simplified Chinese / English / Japanese interface.
 
 By participating (issues, pull requests, documentation changes, etc.) you agree to follow this guide and to license your contributions under the [MIT License](LICENSE).
 
@@ -136,7 +143,11 @@ By participating (issues, pull requests, documentation changes, etc.) you agree 
 
 | Path | Purpose |
 |:---|:---|
-| `MissAV & Jable & 123AV 综合增强助手.js` | All userscript logic in one file; no build step |
+| `src/main.js` | Userscript logic source (player, ad cleanup, subtitles, info, data dashboard, favorites dashboard, …) |
+| `src/i18n.js` | UI dictionaries (en / ja) |
+| `src/styles/*.css` | UI styles (theme, follow panel, data dashboard, favorites dashboard) |
+| `build.mjs` | Inlines `src/` into the single-file userscript; no third-party dependencies |
+| `MissAV & Jable & 123AV 综合增强助手.js` | Build output: the single-file userscript to install |
 | `README.md` / `README.en.md` / `README.ja.md` | Trilingual docs; keep all three in sync |
 | `scripts/check-i18n.mjs` | i18n dictionary and copy checker |
 | `.github/workflows/check.yml` | CI: syntax check + strict i18n check |
@@ -144,7 +155,7 @@ By participating (issues, pull requests, documentation changes, etc.) you agree 
 
 ### Before You Start
 
-- One PR should solve one problem, with a small, focused diff. Do not reformat the whole ~38,000-line script.
+- One PR should solve one problem, with a small, focused diff. Do not reformat the whole ~35,000-line `src/main.js`.
 - For new features or larger changes, open an issue to discuss the approach first so you do not have to rework it afterwards.
 - Do not add bundlers, UI frameworks, or npm runtime dependencies; the script must run when pasted straight into a userscript manager.
 - Regular PRs must **not** change the version number, changelog, or script metadata (`@name`, `@author`, `@namespace`, `@license`, etc.). The maintainer updates those at release time unless explicitly asked otherwise.
@@ -154,11 +165,12 @@ By participating (issues, pull requests, documentation changes, etc.) you agree 
 You need Node.js 24+ (same as CI). No `npm install` is required.
 
 ```bash
+node build.mjs
 node --check "MissAV & Jable & 123AV 综合增强助手.js"
 node scripts/check-i18n.mjs --strict
 ```
 
-Both commands must pass; they are exactly what `.github/workflows/check.yml` runs.
+After editing `src/`, run `node build.mjs` to regenerate the single-file userscript; the last two commands must pass, and they are exactly what `.github/workflows/check.yml` runs.
 
 File and code hygiene requirements:
 
@@ -183,17 +195,17 @@ localStorage.setItem('avSub:debugLog', '1')
 - Dialogs must have `role="dialog"`, `aria-modal="true"`, and an accessible name. Keep focus inside with `trapDialogFocus()` and restore focus to the trigger on close (see the actress profile, playlist confirm, stills gallery, subtitle preview overlay, and cross-site sync dialogs for reference). Interactive controls need adequate touch targets (~44px), and motion must respect `prefers-reduced-motion`.
 - Error handling: empty `catch` blocks are not allowed; call at least `debugLog(error, 'tag')`. User-facing failure messages must be translatable.
 - Performance: coalesce or throttle DOM-heavy work (rAF / debounce) on mutation, scroll, and input paths; avoid full-page or full-dashboard rescans; reuse existing host rate limits, caches, and cooldowns for cross-site requests; do not add unnecessary polling.
-- Privacy and security: all data stays on the device (`GM_setValue` / `localStorage`, prefixed with `avSub:`). Do not add telemetry, analytics, or third-party reporting. Never commit accounts, passwords, cookies, tokens, or keys. Cross-origin requests must go through `GM_xmlhttpRequest`; the metadata lists the main hosts and keeps `@connect *` as a fallback, but new hosts must still be added explicitly to `@connect` with an explanation in the PR.
+- Privacy and security: all data stays on the device (`GM_setValue` / `localStorage`, prefixed with `avSub:`; large caches also use the browser IndexedDB `avSub-cache`). Do not add telemetry, analytics, or third-party reporting. Never commit accounts, passwords, cookies, tokens, or keys. Cross-origin requests must go through `GM_xmlhttpRequest`; the metadata lists the main hosts and keeps `@connect *` as a fallback, but new hosts must still be added explicitly to `@connect` with an explanation in the PR.
 - Site adapters: site DOM changes often, so selectors need fallbacks. On Cloudflare challenge pages or HTTP 429, pause or cool down instead of retrying aggressively (see the existing `targetSearchGate` and cooldown logic).
 
 ### Internationalization (i18n)
 
 - Every user-visible string must go through `t()` or `tv()`: buttons, titles, labels, `aria-label`, `placeholder`, `title`, `confirm` / `alert` / `prompt`, status messages, and logs.
 - Sentences with variables must use `tv('...{0}...', [...])`. Do not concatenate Chinese text into template literals; the English and Japanese UI would leak Chinese characters.
-- The dictionary is the `I18N` object near the top of the script. `en` and `ja` keys must match exactly; the key is the Chinese source text, one entry per line with 8-space indentation. Current snapshot: 1482 entries each for `en` / `ja`, with 1005 keys used by `t()` / `tv()`.
+- The dictionary is the `I18N` object near the top of the script. `en` and `ja` keys must match exactly; the key is the Chinese source text, one entry per line with 8-space indentation. Current snapshot: 1610 entries each for `en` / `ja`, with 1132 keys used by `t()` / `tv()`.
 - When adding or editing copy, update all three places together: code (`t()` / `tv()`), the `en` table, and the `ja` table.
 - Logs must be translatable as well: no bare Chinese templates. `scripts/check-i18n.mjs` verifies that every `t()` / `tv()` key exists, that en and ja keys stay aligned, that `pushLog` has no bare Chinese template, and reports interpolated templates that have no dictionary entry.
-- When updating documentation, keep `README.md`, `README.en.md`, and `README.ja.md` in sync.
+- When updating documentation, keep `README.md`, `README.en.md`, `README.ja.md`, and `README.html` in sync.
 
 ### Reporting Issues
 
@@ -218,6 +230,7 @@ localStorage.setItem('avSub:debugLog', '1')
 
 ### Manual Test Checklist
 
+- [ ] `node build.mjs` regenerates the artifact without errors
 - [ ] `node --check "MissAV & Jable & 123AV 综合增强助手.js"` passes
 - [ ] `node scripts/check-i18n.mjs --strict` passes
 - [ ] Affected features still work (playback, subtitle search and preview, audio, filtering, follow list, analytics, favorites/playlists/cross-site sync as applicable)
