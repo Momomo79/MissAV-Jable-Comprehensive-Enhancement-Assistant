@@ -1,6 +1,6 @@
 # 🚀 MissAV & Jable & 123AV Comprehensive Enhancement Assistant
 
-![Version](https://img.shields.io/badge/version-3.5.0-blue.svg)
+![Version](https://img.shields.io/badge/version-3.6.0-blue.svg)
 ![Platform](https://img.shields.io/badge/platform-PC%20(Desktop)-orange.svg)
 ![Mobile](https://img.shields.io/badge/mobile-Android%20%2F%20iOS-brightgreen.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
@@ -34,6 +34,7 @@ Covers playback enhancement, subtitles (local files / 5 online sources / preview
 - **Hold to speed up**: hold `Z` or long-press the video (about 240ms to trigger) to play at the boost rate; release to restore. A HUD at the top shows the current rate in real time.
 - **Boost rate**: defaults to `3×`, adjustable from `0.1× – 16×` (0.1 steps) in the panel; "Hold key to speed up" can be turned off.
 - **Seek forward / backward**: `X` / `C` default to ±5s, range `1 – 600` seconds, supporting continuous seeking while held; all three keys can be rebound in the panel.
+- **Rate guard**: if the site's own script resets the playback rate during a hold-to-speed-up, it is applied again automatically; switching the video source (`emptied`) ends the boost and restores the previous rate.
 - **Draggable quick bar**: on by default (Settings → Module switches → Quick bar). Contains core `±10s` buttons, outer `±1 / ±5 / ±10 min` long-step buttons, play / pause, picture-in-picture, and A-B loop. Drag the `⠿` grip to move it, double-click to reset. It docks below the player and becomes a centered floating bar in fullscreen or when no dock is available.
 - **Responsive width**: hides buttons as space shrinks (`±10 min → ±5 min → ±1 min → ±10 s → play only`) and restores them automatically when space returns.
 - **A-B loop**: the `↻` button offers 5s / 10s / 60s presets or a custom number of seconds; loops that duration from the current position and can be turned off at any time.
@@ -42,9 +43,9 @@ Covers playback enhancement, subtitles (local files / 5 online sources / preview
 
 ### Quality, picture & preview
 
-- **Auto highest quality**: switches to the best available quality after playback starts; only active on Wi-Fi / broadband.
+- **Auto highest quality**: switches to the best available quality after playback starts; only active on Wi-Fi / broadband; attempts pause while the page is in the background or the network is offline and resume when the page returns / the network recovers.
 - **Picture sharpening**: four levels `Off / Light / Medium / Strong`; Strong uses an SVG convolution filter and automatically drops to Medium when FPS stays below 40.
-- **Seek-bar keyframe preview**: hovering the progress bar shows thumbnail frames for that timestamp (data from whos.tv, cached per video, toggle in the panel).
+- **Seek-bar keyframe preview**: hovering the progress bar shows thumbnail frames for that timestamp (data from whos.tv, cached per video, toggle in the panel); retries up to 2 times when whos.tv returns no results.
 - **iOS web fullscreen**: takes over the fullscreen key; hold-to-speed-up and external subtitles keep working in fullscreen.
 
 ### Mobile-only
@@ -55,7 +56,7 @@ Covers playback enhancement, subtitles (local files / 5 online sources / preview
 
 ### 123AV cross-frame bridge
 
-- **Synced over postMessage**: on 123AV the player runs in a cross-origin iframe (`sadie-shop.site`); the outer page and the embedded page exchange messages both ways — pushing the quick bar, sharpening, audio gain and output routing (160ms debounce), auto quality, keyframe preview and settings, and returning playback state, code, and progress for display and statistics.
+- **Synced over postMessage**: on 123AV the player runs in a cross-origin iframe (`sadie-shop.site`); the outer page and the embedded page exchange messages both ways — pushing the quick bar, sharpening, audio gain and output routing (160ms debounce), auto quality, keyframe preview and settings (message-driven, with a 2500ms fallback sync; pointer-following updates per frame), and returning playback state, code, and progress for display and statistics.
 - **Standalone & deduped**: everything also works when the embedded page is opened directly; when outer and embedded pages load together, a dedupe guard prevents duplicate quick bars.
 
 ## 2. Subtitles
@@ -109,7 +110,7 @@ Five built-in online sources:
 ### Ads & promotions
 
 - **Ad cleanup**: removes ad iframes, floating overlays, sponsor links, `adsbygoogle`, ad containers and more via selectors and patterns; `MutationObserver` keeps scanning new nodes; `fixed / sticky` overlays are detected heuristically; clears `vx323.com` (`data-campaignuuid`) and common-size (300×250 etc.) ad iframes; removes ExoClick / MagSrv native video-card ads (`msg-native-widget` / `exo-native-widget`) so the video card in the same tile shows again; clears text ads ("限時優惠 / 只需 N 元 / 無限下載" etc.) and collapses emptied ad-slot wrappers automatically after removal.
-- **Promo cleanup**: removes promotional outbound links and fake "open in app to watch" notices.
+- **Promo cleanup**: removes promotional outbound links.
 
 ### Popups & tab-switch
 
@@ -133,6 +134,8 @@ Five built-in online sources:
 - **Minimum duration**: 0 – 3600 seconds (60s steps); videos shorter than the setting are filtered.
 - **Hide watched**: hides watched videos using a per-site watched library; opening or playing marks videos automatically (can be turned off on the Data page).
 - **Dim mode**: instead of hiding, shows filtered cards translucent and grayscale, restored on hover.
+- **Rule packs & subscriptions**: 1 built-in pack (AI deepfake; off by default — tick it on the Filter tab to enable); subscribe via JSON URL, refresh, toggle or remove packs, or paste JSON to import. Packs merge with your manual keywords/prefixes without overriding them.
+  - Official rule pack subscription URL (10 categorized packs): `https://raw.githubusercontent.com/Momomo79/MissAV-Jable-Comprehensive-Enhancement-Assistant/main/黑名单规则包.json` — paste it into the "Subscribe to rule packs" field on the Filter tab and click "Subscribe".
 
 ### Filter bar
 
@@ -153,7 +156,9 @@ Five built-in online sources:
   - **Stills**: official still grid; clicking opens a fullscreen lightbox (arrow keys to switch, `Esc` to close).
 - **Reviews**: merges on-page comments with JavDB, JavBus, and JavLibrary reviews, deduplicated; shows "showing x of y" (y is the number loaded so far, at most 400 rendered per pass) with load-more.
   - **Lists**: JavDB curated lists that expand into movie lists; retry or open JavDB directly when Cloudflare blocks or a timeout occurs; with no entry you can search MissAV.
+- **In-page "My notes" card**: placed after the title / external-link row and before the site's native action bar (favorite, playlist, download, share); all three sites share one blue-purple skin (#8fb2ff, matching the script's design token). Collapsed by default into a summary strip (e.g. `4★ Recommend · 2 tags · has notes`; empty: "Tap to rate, add tags or write notes"); click to expand: personal rating (1★–5★, clearable), custom tags (comma / Enter to add, click × to remove), auto-saved watch notes (0.5 s debounce, "Saving… / Saved"), and a bottom row with export `.nfo`, copy yt-dlp command, "Open in IINA", "Open in PotPlayer" and "Copy stream URL".
 - **Rating badge**: the header shows a 10-point rating and rating count (count on hover). Data prefers JavDB (app V2 API, falling back to the detail page) with JAVLibrary as a final fallback; the header also shows stills, review, and list counts.
+- **Refresh**: the info header has a "Refresh" button that bypasses the cache to fetch stills and reviews again.
 
 ### Code recognition & shortcuts
 
@@ -164,7 +169,7 @@ Five built-in online sources:
 
 ### Cache & requests
 
-- **Cache policy**: metadata is cached per code for 24 hours; only cached when stills, reviews, lists, or rating is non-empty — empty results are not cached.
+- **Cache policy**: metadata is cached per code for 24 hours; only cached when stills, reviews, lists, or rating is non-empty — empty results are not cached. Large caches live in the browser's IndexedDB (`avSub-cache` database, `entries` store, 240 entries / 16MB cap), warmed at startup and read asynchronously, falling back to GM / localStorage when unavailable; "Clear cache" also empties IndexedDB.
 - **Load order**: the first pass fetches JavDB, then JavBus and JavLibrary in parallel shortly after, merging and refreshing live.
 
 ## 7. Watch Analytics
@@ -173,7 +178,7 @@ Panel → Data → Open watch analytics dashboard, or visit `#av-analytics` on a
 
 ### Header & range
 
-- **Header**: "Watch behaviour data / Data pro"; stats range (**All time / Last 30 days / Last 7 days**); actions: refresh, export JSON, import JSON, clear, enrich info (fill missing titles and studios), and close.
+- **Header**: "Watch behaviour data / Data pro"; stats range (**All time / Last 30 days / Last 7 days**); actions: refresh, export JSON, import JSON, clear, enrich info (fill missing titles and studios, with progress and a cancel button), clean old data, and close.
 
 ### Metrics & charts
 
@@ -184,6 +189,7 @@ Panel → Data → Open watch analytics dashboard, or visit `#av-analytics` on a
 - **Weekly time-slot heatmap**: a 24×7 weekday × hour matrix.
 - **Distribution charts**: 24-hour activity distribution and per-video time investment model, switchable between frequency and duration.
 - **Rankings**: Top 10 actresses (frequency / duration toggle), Top 15 genres, Top 8 studios.
+- **Rating insights**: rated works, average rating, 5★ count, 4★+ share, star distribution, frequent tags, and top-rated actresses / studios / genres / picks.
 - **Watch record details**: search by code / title / actress / genre; loads 25 rows at a time with load-more; stray embedded-page records can be purged, and each record links to the video.
 
 ### Recording & storage
@@ -191,7 +197,7 @@ Panel → Data → Open watch analytics dashboard, or visit `#av-analytics` on a
 - **Sampling & flushing**: samples a heartbeat every 2 seconds on video pages; flushes on pause / ended / background / page close. Records merge by code, tracking watch count, cumulative seconds, furthest progress, and last watched time.
 - **Completion & states**: furthest progress ≥ 95% is marked "Finished" on the favorites dashboard; > 2% is "Watching".
 - **Cross-frame & compatibility**: on 123AV, records cross the frame and merge by code; old records get codes backfilled; deleted records leave tombstones so old data cannot revive them.
-- **Export, import & clear**: export / import JSON covers watch stats, playback progress, and behaviour data; "Clear" affects only the current site and cannot be undone.
+- **Export, import & clear**: export / import JSON covers watch stats, playback progress, and behaviour data, with a preview of the playback-record count change before importing; "Clean old data" deletes records by age in days or by count; "Clear" affects only the current site and cannot be undone.
 
 ## 8. Favorites Dashboard
 
@@ -217,7 +223,7 @@ Panel → Data → Open favorites dashboard, or open the current site's favorite
 ### Wall & actions
 
 - **Views & filters**: poster / list views; search box plus actress / genre / prefix / missing-field filters, progress filter (All / Unseen / Watching / Finished), and source filter (when merged view is on).
-- **Sort & paging**: Favorite order / Recently added / Code / Duration / Recently watched; loads 48 at a time.
+- **Sort & paging**: Favorite order / Recently added / Code / Duration / Recently watched; loads 48 at a time, and the poster wall renders in batches of 60.
 - **Poster cards**: show watch progress (percentage, or "Finished"); buttons copy the code, search JavDB, or add to a playlist; clicking a poster opens the original page.
 - **Batch selection**: clicking "Select multiple" opens a bottom action bar:
   - Select all (up to 500) / invert / exit
@@ -258,6 +264,7 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 - **Export / import**: JSON (rating, tags, notes, profile); import merges by name without deleting existing entries.
 - **Follow integration**: followed actresses show a "new N" badge, and the favorite / follow buttons toggle in sync.
 - **Cache limits**: 400 profile snapshots; 600 extended meta entries (rating / tags / notes); 120 avatars (30 days).
+- **Watched average & unwatched filter**: card meta shows the average rating of watched works (mean of personal ratings); the "Favorited, unwatched" toolbar filter shows only actresses you haven't watched yet.
 
 ## 10. Resume Playback
 
@@ -279,18 +286,19 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 
 - **Setup**: under Settings → Site account, enter username / email and password; with Auto-login enabled it submits automatically when signed out; no retry within 120 seconds after a failure.
 - **Credential storage**: prefers GM private storage; when unavailable it falls back to XOR + Base64 obfuscation — not real encryption.
+- **Save credentials switch**: turning off "Save login credentials" keeps the username / password in the current page session only; they are cleared on refresh or when the page closes.
 - **Status**: login status updates live.
 
 ### Batch backup
 
-- **Entry & options**: Data → Backup & cleanup → Favorites batch backup; choose a favorites page (auto-detected if blank, or paste any favorites / playlist URL), fields (name / thumbnail / code / actress / genre / studio), and count limit 1 – 2000 (default 50).
+- **Entry & options**: Data → Backup & cleanup → Favorites batch backup; choose a favorites page (auto-detected if blank, or paste any favorites / playlist URL), fields (name / thumbnail / code / actress / genre / studio), and count limit 1 – 2000 (default 50); supports resuming from where it stopped and an "only back up new favorites (incremental)" mode.
 - **Output**: progress and logs stream live and can be stopped; the ZIP contains `info.csv` (UTF-8 with BOM), `info.json`, and `img/NNN_code.ext` when thumbnails are selected (missing covers are fetched from JavDB when possible).
 - **Local packing**: happens locally without third-party services.
 
 ### Data management
 
 - **JSON export / import**: analytics dashboard's Export JSON / Import JSON, actress favorites Export / Import, favorites dashboard Export, playlist export and playlist import (a favorites backup JSON or a single-playlist JSON).
-- **Clear & cleanup**: "Clear this site's watched list" affects only the current site; "Clear this site's cache" drops script caches only (stills / reviews / lists / keyframes / actress data, etc.) and keeps all three dashboards and settings; the panel shows cache count and approximate size.
+- **Clear & cleanup**: "Clear this site's watched list" affects only the current site; "Clear this site's cache" drops script caches only (stills / reviews / lists / keyframes / actress data, etc., including large caches in IndexedDB) and keeps all three dashboards and settings; the panel shows cache count and approximate size.
 - **Direct slider input**: click the number, `Enter` to confirm, `Esc` to cancel, `↑` / `↓` to step.
 
 ### Tampermonkey menu
@@ -308,7 +316,7 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 
 ### Checks & integration
 
-- **New-release checks**: every 6 hours (the first run only builds a baseline), or manually via "Check updates"; a 60-second cross-tab lock prevents concurrent runs; keeps 400 seen codes and up to 100 "new" entries; skips automatically on Cloudflare challenges or host cooldown.
+- **New-release checks**: every 6 hours (the first run only builds a baseline), or manually via "Check updates"; checks run 3 requests concurrently and can be stopped at any time; a 60-second cross-tab lock prevents concurrent runs; keeps 400 seen codes and up to 100 "new" entries; skips automatically on Cloudflare challenges or host cooldown.
 - **Unread badges**: the Follow tab and capsule show the unread count (capped at `99+`); followed actresses in the actress dashboard show a "new N" badge that clears once the page is opened.
 - **Two-way sync**: the favorite and follow buttons stay in sync with actress favorites.
 - **Languages**: switching the interface language updates follow buttons, kind labels, and release hints instantly; follow card avatars follow the same cascade order as actress profiles.
@@ -320,6 +328,11 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 - **Management**: "My playlists" in the favorites dashboard supports create / rename / delete / export; up to 50 playlists, 500 titles each.
 - **Adding & editing**: add via batch selection → "Add to playlist", or the "Add to playlist" button on a poster card; the detail page can remove videos, rename, export, or delete.
 - **Export / import**: "Export this playlist" writes the code list as JSON; "Import playlists" reads a favorites backup JSON or a single-playlist JSON (same-name local playlists merge codes, new names create playlists); playlist cards show title count, visible-in-wall count, and update time.
+
+### Smart playlists
+
+- **Create**: the favorites dashboard's filter bar has "Save as smart playlist", which stores the current actress / genre / code / progress / source / rating / tag / search / sort conditions as a rule.
+- **Use**: smart playlist cards appear in the playlist area; clicking one applies its rule and filters live; rules update automatically as favorites and ratings change, and can be deleted.
 
 ### Site playlists (MissAV only)
 
@@ -339,7 +352,7 @@ Panel → Data → Open actress favorites dashboard, or visit `#av-actress` on t
 ### Languages
 
 - **Switch**: Settings → Language offers three chips (Simplified Chinese / English / Japanese) that apply **instantly without reload**, and switching back restores just as fast.
-- **Dictionaries**: 1482 entries each for `en` / `ja` with fully aligned keys; all 1005 keys used by `t()` / `tv()` have entries; CI (`scripts/check-i18n.mjs --strict`) verifies key alignment, key coverage, and bare Chinese in logs.
+- **Dictionaries**: 1610 entries each for `en` / `ja` with fully aligned keys; all 1132 keys used by `t()` / `tv()` have entries; CI (`scripts/check-i18n.mjs --strict`) verifies key alignment, key coverage, and bare Chinese in logs.
 - **Matching fallback**: five stages — exact → number normalization → prefix stripping → trailing punctuation stripping → segment translation.
 - **Translation scope**: only script-owned UI is translated; site navigation, titles, and video names stay untouched; user data (playlist names, actress names, codes) is in the skip list.
 - **Integration**: switching language refreshes follow buttons, kind labels, and filter options, and updates `<html lang>`.
@@ -415,6 +428,8 @@ Disabled inside input fields; boost key, forward / backward keys, boost rate, an
 </a>
 
 Thanks to everyone who filed issues and sent feedback.
+
+The script source lives in `src/` and is bundled into the single file by `build.mjs`; see [CONTRIBUTING.md](CONTRIBUTING.md) for development details.
 
 ## License
 
